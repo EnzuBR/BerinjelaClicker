@@ -48,11 +48,12 @@ function Missao() {
   useTique('lento')
   const m = missaoAtual(app.jogo.e)
   const ir = m.aba
+  const conta = `${curto(m.feito)}/${curto(m.alvo)}`
   const miolo = (
     <>
-      <span class="missao-topo"><span>Missão {m.numero}</span><span>{curto(PREMIO_MISSAO)} <Sprite nome="i_gema" escala={1} /></span></span>
+      <span class="missao-topo"><span>Missão {m.numero}</span><span class="missao-premio">{curto(PREMIO_MISSAO)} <Sprite nome="i_gema" escala={1} /></span><span class="missao-conta">{conta}</span></span>
       <span class="missao-texto">{fala(m.texto)}</span>
-      <span class="missao-barra"><Barra k={m.feito / m.alvo} rotulo="Progresso da missão" /><span>{curto(m.feito)}/{curto(m.alvo)}</span></span>
+      <span class="missao-barra"><Barra k={m.feito / m.alvo} rotulo="Progresso da missão" /><span>{conta}</span></span>
     </>
   )
   return ir ? <button type="button" class="missao" onClick={(ev) => { soltar(ev); irPara(ir) }}>{miolo}</button> : <div class="missao">{miolo}</div>

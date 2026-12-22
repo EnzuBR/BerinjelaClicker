@@ -105,6 +105,8 @@ canvas { image-rendering: pixelated; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 :focus { outline: none; }
 :focus-visible { outline: 4px solid var(--foco); outline-offset: 2px; }
+/* o que encosta na borda da caixa mostra o foco por dentro */
+:is(.item, .gaveta, .aba, .letreiro, .gene, .cabide):focus-visible { outline-offset: -4px; }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .invisivel { visibility: hidden; }

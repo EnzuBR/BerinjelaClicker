@@ -63,7 +63,8 @@
 .jornal { width: min(680px, 100%); margin-block: auto; padding: 20px 24px 24px; background: #f0e8d6; color: #231c28; box-shadow: 8px 8px rgb(0 0 0 / 0.35); }
 .jornal header { border-bottom: 4px double #231c28; padding-bottom: 8px; }
 .jornal header h2 { font: 72px/60px 'Jacquard 12', serif; text-align: center; }
-.jornal header p { display: flex; justify-content: space-between; margin-top: 8px; }
+.jornal header p { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
+.jornal header p span:last-child { white-space: nowrap; }
 .jornal h3 { margin-top: 16px; font-size: 50px; line-height: 44px; text-wrap: balance; }
 .jornal-linha { margin-top: 8px; font-size: 20px; line-height: 22px; color: #5a4d50; }
 .jornal-corpo { display: grid; grid-template-columns: 300px 1fr; gap: 12px 20px; margin-top: 16px; }
@@ -88,6 +89,8 @@
 .bilhete { display: grid; justify-items: center; gap: 16px; width: min(520px, 100%); padding: 24px 24px 28px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; }
 .bilhete h2 { font-size: 40px; line-height: 38px; text-wrap: balance; }
 .bilhete-largo { width: min(680px, 100%); text-align: left; }
+/* a lista de genes é comprida: o botão de seguir fica sempre à mão */
+.bilhete-pe { position: sticky; bottom: -28px; justify-self: stretch; margin: 0 -24px -28px; padding: 12px 24px 16px; background: #fff6dc; border-top: 4px solid #231c35; text-align: center; }
 .troca { display: grid; gap: 12px; width: 100%; text-align: left; }
 .troca div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; }
 .troca dt { color: #8a2333; }
@@ -101,7 +104,7 @@
 .fim .creditos { gap: 28px; justify-items: center; font-size: 30px; line-height: 32px; }
 .fim .creditos h3 { color: #ffe14d; font-size: 20px; line-height: 24px; }
 
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
   .titulo-nome { font-size: min(80px, 21vw); }
   .titulo-acoes { margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .titulo-clicker { font-size: 50px; }
@@ -120,5 +123,18 @@
   .jornal-corpo canvas { width: 100%; height: auto; }
   .placa ol { font-size: 20px; line-height: 24px; }
   .placa { padding: 20px 16px 24px; }
+}
+@media (max-width: 379px) {
+  .jornal header h2 { font-size: 36px; line-height: 36px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .titulo { padding-top: 12px; }
+  .titulo-nome { font-size: 60px; }
+  .titulo-clicker { font-size: 40px; }
+  .titulo-acoes { gap: 8px; margin-bottom: 12px; }
+  .titulo-acoes .botao { min-height: 56px; }
+  .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 132px; }
+  .fala { height: 132px; padding: 16px 24px 12px; font-size: 20px; line-height: 24px; }
+  .fala-nome { left: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .cortina, .seguir-pronto { animation: none; } }

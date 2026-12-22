@@ -25,6 +25,7 @@
 .missao-topo { display: flex; justify-content: space-between; color: var(--marca); }
 [data-ato='3'] .missao-topo { color: var(--marca-escura); }
 .missao-barra { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.missao-conta { display: none; }
 @media (hover: hover) { button.missao:hover { background: #fff; background-clip: padding-box; } }
 
 .bonus { position: absolute; top: 140px; left: 20px; display: grid; gap: 8px; width: 208px; pointer-events: none; }
@@ -95,14 +96,15 @@
 .ganhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
 .ganhos li { display: flex; align-items: center; gap: 8px; font-size: 30px; line-height: 32px; }
 
-/* ------------------------------------------------ celular em pé */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
-  .app { grid-template: 'palco' 42dvh 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
+/* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px) {
   .placar { top: calc(8px + env(safe-area-inset-top)); left: 12px; }
   .placar-total { font-size: 30px; line-height: 32px; gap: 4px; }
   .placar .largo { display: none; }
   .placar .estreito { display: inline; }
-  .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(46vw, 220px); padding: 4px 8px 8px; line-height: 20px; }
+  .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(46%, 220px); padding: 4px 8px 8px; line-height: 20px; }
+  .missao-premio, .missao-barra { display: none; }
+  .missao-conta { display: inline; color: #231c35; }
   .bonus { top: calc(100px + env(safe-area-inset-top)); left: 4px; width: auto; gap: 0; }
   .bonus li { gap: 0 8px; padding: 0 8px 4px; line-height: 20px; }
   .bonus-faz, .bonus .barra { display: none; }
@@ -113,6 +115,11 @@
   .aviso strong { display: inline; margin-right: 8px; font-size: 20px; line-height: 20px; }
   .aviso:nth-last-child(n + 2) { display: none; }
   .letreiro { height: 32px; }
+}
+
+/* ------------------------------------------------ celular em pé: palco em cima, banca embaixo */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
+  .app { grid-template: 'palco' max(300px, 42dvh) 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
 
   /* briga e conversa tomam a tela */
   .em-luta, .em-conversa { grid-template: 'palco' minmax(0, 1fr) / minmax(0, 1fr); }
@@ -122,18 +129,19 @@
   .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
   .em-luta .avisos { top: calc(120px + env(safe-area-inset-top)); bottom: auto; }
 }
-/* celular deitado: a banca fica do lado, mais magra */
+
+/* ------------------------------------------------ celular deitado: a banca continua do lado, mais magra */
 @media (max-height: 520px) and (orientation: landscape) {
-  :root { --painel-largura: 380px; }
-  .placar { top: 8px; left: 12px; }
-  .placar-total { font-size: 30px; line-height: 32px; }
-  .missao { top: 8px; right: 8px; width: 200px; }
-  .bonus { top: auto; bottom: 44px; left: 12px; }
-  .avisos { bottom: 44px; }
+  :root { --painel-largura: min(380px, 52vw); }
+  .app, .conversa { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .luta-topo { top: 8px; }
+  .luta-base { min-height: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .letreiro { height: auto; min-height: 36px; padding: 4px 12px; }
+  /* o letreiro parado pode ter duas linhas */
+  .avisos { bottom: 72px; }
   .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
   .aviso, .resultado { animation: none; }
   .barra-vida > span { transition: none; }

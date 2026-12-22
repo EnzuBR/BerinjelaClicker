@@ -7,6 +7,8 @@ export const ALTURA_CENA = 180
 export interface Medida {
   w: number
   h: number
+  /** quantos pixels de CSS tem um pixel do jogo */
+  px: number
   mudou: boolean
 }
 
@@ -26,7 +28,7 @@ export function medirTela(tela: HTMLCanvasElement, minW: number, minH: number): 
   }
   tela.style.width = `${(w * s) / dpr}px`
   tela.style.height = `${(h * s) / dpr}px`
-  return { w, h, mudou }
+  return { w, h, px: s / dpr, mudou }
 }
 
 /** Coloca a origem no meio da base, com a altura da cena alinhada por baixo. */

@@ -5,7 +5,7 @@ import { atoDaRegiao, type Rosto } from '../dados/regioes'
 import { temBonus } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
 import type { Dourada } from '../jogo/motor'
-import { desenhar, novaTela, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel, type Tela } from './atlas'
+import { desenhar, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
 import { BAYER, type Visao } from './visao'
@@ -34,6 +34,10 @@ export class Fazenda {
   private nuvens = new Map<string, Tela>()
   /** onde a dourada da vez aparece nesta tela */
   private vaga: { de: Dourada; x: number; y: number } | null = null
+
+  constructor() {
+    quandoPintar(() => this.nuvens.clear())
+  }
 
   /** A protagonista levou um clique. */
   cutucar(): void {
@@ -72,8 +76,8 @@ export class Fazenda {
    */
   private ondeDourada(d: Dourada, v: Visao): { x: number; y: number } {
     if (this.vaga?.de === d) return this.vaga
-    const estreita = v.hw < 80
-    const teto = v.topo + (estreita ? 46 : 42)
+    const estreita = v.livre > v.topo
+    const teto = estreita ? v.livre + 10 : v.topo + 42
     const esquerda = !v.jogo.e.bonus.length ? -0.8 : estreita ? -0.15 : -0.42
     this.vaga = {
       de: d,
@@ -172,7 +176,7 @@ export class Fazenda {
     this.douradas(v)
     // quem acabou de chegar precisa saber onde clicar; no terceiro clique já entendeu
     if (e.contadores.cliques < 3 && !jogo.noTitulo) noMeio(g, 'i_clique', 13, CHAO - 12 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
-    if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.topo + 2)
+    if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
   }
 
   /** A placa mudou e a pessoa ainda não releu? (ou nunca leu, quando a missão pede) */
@@ -202,7 +206,7 @@ export class Fazenda {
     }
   }
 
-  /** As nuvens pegam a luz do ato: brancas de dia, rosadas no fim da tarde, roxas de noite. */
+  /** As nuvens pegam a luz do ato: brancas de dia, rosadas no fim da tarde, na cor de quem manda de noite. */
   private nuvem(i: number, ato: number): Tela {
     const chave = `${i}|${ato}`
     let t = this.nuvens.get(chave)
@@ -212,7 +216,8 @@ export class Fazenda {
     g.drawImage(q, 0, 0)
     if (ato > 1) {
       g.globalCompositeOperation = 'source-atop'
-      g.fillStyle = ato === 2 ? 'rgba(255,168,136,.55)' : 'rgba(78,44,132,.82)'
+      const [r, v, b] = rampaDoPoder()[0]
+      g.fillStyle = ato === 2 ? 'rgba(255,168,136,.55)' : `rgba(${r},${v},${b},.78)`
       g.fillRect(0, 0, c.width, c.height)
     }
     t = c

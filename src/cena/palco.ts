@@ -11,15 +11,22 @@ import { ALTURA_CENA, medirTela, mirar, montarFundo } from './janela'
 import { Particulas } from './particulas'
 import type { Visao } from './visao'
 
+/** em pixels de CSS, numa tela pequena (palco.css) */
+const ALTURA_PLACAR = 98
+
 export class Palco {
   readonly fazenda = new Fazenda()
   readonly batalha = new Batalha()
   readonly part = new Particulas()
   /** qual fala do diálogo está na tela (a interface avança) */
   passoFala = 0
+  /** altura, em pixels de CSS, que os botões do título ocupam embaixo */
+  rodape = 0
   private g: Pincel
   private w = 200
   private h = 160
+  /** altura do placar e da missão quando eles tomam a largura toda */
+  private placar = 0
   /** chão a mais embaixo dela, pro botão do título não tapar ninguém */
   private folga = 0
   private t = 0
@@ -49,10 +56,11 @@ export class Palco {
   medir(): boolean {
     const largo = this.tela.parentElement!.clientWidth >= 640
     const m = medirTela(this.tela, 124, largo ? 150 : 114)
-    const folga = this.jogo.noTitulo ? Math.max(0, Math.round(m.h * 0.27) - 24) : 0
+    const folga = this.jogo.noTitulo ? Math.max(0, Math.ceil((this.rodape + 8) / m.px) - 2) : 0
     const mudou = m.mudou || folga !== this.folga
     this.w = m.w
     this.h = m.h
+    this.placar = largo ? 0 : Math.ceil(ALTURA_PLACAR / m.px)
     this.folga = folga
     if (mudou) this.fundo = null
     this.g.imageSmoothingEnabled = false
@@ -62,7 +70,8 @@ export class Palco {
   private visao(dt = 0): Visao {
     const calmo = this.calmo.matches
     this.part.reduzido = calmo
-    return { g: this.g, hw: Math.floor(this.w / 2), topo: ALTURA_CENA - this.h + this.folga, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
+    const topo = ALTURA_CENA - this.h + this.folga
+    return { g: this.g, hw: Math.floor(this.w / 2), topo, livre: topo + this.placar, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
   }
 
   // ---------------------------------------------------------------- toque

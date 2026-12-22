@@ -1,4 +1,5 @@
 // A entrada. A fazenda já está atrás, funcionando.
+import { useEffect, useRef } from 'preact/hooks'
 import { NOME_ATO, atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { curto } from '../jogo/numeros'
 import { alternarMudo } from './Mais'
@@ -11,6 +12,15 @@ export function Titulo() {
   const e = jogo.e
   const nova = e.colhidasSempre === 0 && e.contadores.cliques === 0
   const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
+  const acoes = useRef<HTMLDivElement>(null)
+  // a cena sobe o bastante pro botão não tapar a raposa
+  useEffect(() => {
+    const { palco } = app
+    const rodape = innerHeight - acoes.current!.getBoundingClientRect().top
+    if (!palco || palco.rodape === rodape) return
+    palco.rodape = rodape
+    palco.medir()
+  })
   const entrar = (): void => {
     som.ligar()
     som.efeito('abrir')
@@ -22,7 +32,7 @@ export function Titulo() {
   return (
     <div class="titulo">
       <h1><span class="titulo-nome">{ui.grafia}</span><span class="titulo-clicker">Clicker</span></h1>
-      <div class="titulo-acoes">
+      <div class="titulo-acoes" ref={acoes}>
         <Botao foco aoClicar={entrar}>{nova ? 'Começar a revolução' : 'Continuar'}</Botao>
         {!nova && <p>{e.ciclo > 1 && `Ciclo ${e.ciclo}. `}{e.regioes >= QTD_REGIOES ? 'O mundo é seu' : `${NOME_ATO[atoDaRegiao(e.regioes)]}, ${e.regioes} de ${QTD_REGIOES} regiões`}, {curto(e.berinjelas)} em caixa.</p>}
       </div>
