@@ -27,7 +27,6 @@
   border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--cartaz); background-clip: padding-box; color: var(--cartaz-letra);
 }
 .cartaz-topo { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; min-height: 32px; color: var(--cartaz-titulo); }
-.cartaz-topo .sprite { max-width: 36px; }
 .cartaz-faz { line-height: 20px; }
 .cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); line-height: 20px; padding-bottom: 40px; }
 .cartaz .preco { position: absolute; right: 8px; bottom: 8px; align-items: center; min-height: 32px; font-size: 30px; line-height: 28px; }
