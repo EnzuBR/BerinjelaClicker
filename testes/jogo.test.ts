@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest'
+import { MISSOES } from '../src/dados/missoes'
+import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
+import { novoEstado, type Estado } from '../src/jogo/estado'
+import { Jogo, type EventoJogo } from '../src/jogo/motor'
+import { sorteador } from '../src/jogo/numeros'
+import { codificar, decodificar, higienizar } from '../src/jogo/salvar'
+
+const MEIO_DIA = new Date(2026, 5, 1, 12).getTime()
+function novo(e = novoEstado(), agora = () => MEIO_DIA): { j: Jogo; ev: EventoJogo[] } {
+  const j = new Jogo(e, { r: sorteador(9), agora })
+  j.noTitulo = false
+  const ev: EventoJogo[] = []
+  j.ouvir((x) => ev.push(x))
+  return { j, ev }
+}
+const passar = (j: Jogo, s: number): void => { for (let t = 0; t < s; t += 0.05) j.tick(0.05) }
+function pularCenas(j: Jogo): string[] {
+  const vistas: string[] = []
+  while (j.cena && vistas.length < 20) {
+    vistas.push(j.cena.tipo)
+    j.avancarCena()
+  }
+  return vistas
+}
+
+describe('motor', () => {
+  it('clicar rende, cumpre missão e paga gemas', () => {
+    const { j, ev } = novo()
+    for (let i = 0; i < 10; i++) j.clicar(0, 120)
+    passar(j, 1)
+    expect(j.e.contadores.cliques).toBe(10)
+    expect(j.e.missao).toBe(1)
+    expect(j.e.gemas).toBeGreaterThanOrEqual(1000)
+    expect(ev.some((x) => x.tipo === 'missao')).toBe(true)
+  })
+
+  it('as missões vêm uma por vez, com respiro', () => {
+    const { j } = novo()
+    j.e.berinjelas = j.e.colhidas = 1e6
+    j.e.contadores.cliques = 50
+    j.comprarConstrucao(0, 10)
+    j.comprarMelhoria('click_1')
+    passar(j, 0.5)
+    expect(j.e.missao).toBe(1)
+    passar(j, 6)
+    expect(j.e.missao).toBe(4)
+  })
+
+  it('no título a fazenda rende, mas cliques não contam', () => {
+    const { j } = novo()
+    j.noTitulo = true
+    j.e.construcoes[0] = 10
+    j.clicar(0, 0)
+    passar(j, 2)
+    expect(j.e.contadores.cliques).toBe(0)
+    expect(j.e.berinjelas).toBeGreaterThan(3)
+  })
+
+  it('a dourada aparece, some e deixa pegar', () => {
+    const { j, ev } = novo()
+    passar(j, 80)
+    expect(ev.some((x) => x.tipo === 'douradaVeio')).toBe(true)
+    if (j.dourada) j.pegarDourada()
+    expect(ev.some((x) => x.tipo === 'douradaPegou')).toBe(true)
+    j.e.proximaDourada = 0.01
+    passar(j, 13)
+    expect(j.dourada).toBeNull()
+    expect(j.e.contadores.douradasPerdidas).toBe(1)
+  })
+
+  it('vence a escaramuça, vê o chefe, conquista a região e ganha a capa do jornal', () => {
+    const { j } = novo()
+    j.e.construcoes[0] = 2000
+    for (let i = 0; i < 3; i++) {
+      j.lutar()
+      expect(j.luta).not.toBeNull()
+      passar(j, 32)
+      expect(j.resultado?.venceu).toBe(true)
+    }
+    j.e.construcoes[0] = 5000
+    j.lutar()
+    expect(j.cena?.tipo).toBe('dialogo')
+    pularCenas(j)
+    expect(j.luta?.chefe).toBe(true)
+    passar(j, 47)
+    expect(j.e.regioes).toBe(1)
+    expect(pularCenas(j)).toEqual(['dialogo', 'conquista', 'jornal'])
+  })
+
+  it('perder não custa nada além do orgulho', () => {
+    const { j } = novo()
+    j.e.berinjelas = 50
+    j.lutar()
+    passar(j, 33)
+    expect(j.resultado).toMatchObject({ venceu: false })
+    expect(j.e.contadores.derrotas).toBe(1)
+    expect(j.e.berinjelas).toBeGreaterThanOrEqual(50)
+    expect(j.e.etapa).toBe(0)
+  })
+
+  it('a placa muda quieta, e reler depois vale conquista', () => {
+    const { j } = novo()
+    j.lerPlaca()
+    pularCenas(j)
+    expect(j.e.conquistas).not.toContain('placa')
+    j.e.regioes = 5
+    j.lerPlaca()
+    expect(j.e.conquistas).toContain('placa')
+  })
+
+  it('dez cutucadas acordam a raposa', () => {
+    const { j } = novo()
+    for (let i = 0; i < 10; i++) j.cutucarRaposa()
+    expect(j.e.skins).toContain('raposa')
+  })
+
+  it('paga o que a fazenda fez com o jogo fechado', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 100
+    e.salvoEm = MEIO_DIA - 9 * 3600_000
+    const { j } = novo(e)
+    j.voltar()
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 8 * 3600 })
+    expect(j.e.conquistas).toContain('voltou')
+  })
+})
+
+describe('campanha e replantio', () => {
+  const fimDeJogo = (): Estado => {
+    const e = novoEstado()
+    for (let i = 0; i < 48; i++) vencerBatalha(e)
+    return e
+  }
+
+  it('48 vitórias fecham as doze regiões e entregam as skins da história', () => {
+    const e = fimDeJogo()
+    expect(e.regioes).toBe(12)
+    expect(e.skins).toEqual(expect.arrayContaining(['general', 'mecha', 'imperatriz', 'astronauta', 'sombria']))
+    expect(sementesDoReplantio(e)).toBeGreaterThanOrEqual(6)
+  })
+
+  it('replantar zera a fazenda e guarda o que é seu', () => {
+    const e = fimDeJogo()
+    e.construcoes[3] = 40
+    e.gemas = 777
+    e.vistos.push('ciclo:antes:3', 'placa:0')
+    const n = replantar(e)
+    expect(n.ciclo).toBe(2)
+    expect(n.regioes).toBe(0)
+    expect(n.construcoes.every((x) => x === 0)).toBe(true)
+    expect(n.gemas).toBe(777)
+    expect(n.sementes).toBeGreaterThan(0)
+    expect(n.skins).toContain('abobrinha')
+    expect(n.vistos).toEqual(['placa:0'])
+  })
+
+  it('o segundo ciclo endurece, mais no fim do que no começo', () => {
+    const a = novoEstado()
+    const b = { ...novoEstado(), ciclo: 2 }
+    const vezes = (r: number): number => vidaInimigo(b, r, 3) / vidaInimigo(a, r, 3)
+    expect(vezes(0)).toBeGreaterThan(1.5)
+    expect(vezes(11)).toBeGreaterThan(vezes(0) * 2)
+  })
+
+  it('Memória de Planta e Semente Crioula valem na hora, sem acumular', () => {
+    const e = fimDeJogo()
+    e.melhorias.push('click_1', 'super_1', 'pesticida_1')
+    const { j } = novo(e)
+    j.replantar()
+    j.e.sementes = 20
+    j.comprarGene('memoria')
+    j.comprarGene('crioula')
+    expect(j.e.melhorias.sort()).toEqual(['click_1', 'super_1'])
+    expect(j.e.construcoes.slice(0, 2)).toEqual([10, 5])
+  })
+})
+
+describe('salvar', () => {
+  it('vai e volta inteiro', () => {
+    const e = novoEstado()
+    e.berinjelas = 1234.5
+    e.regioes = 3
+    e.melhorias.push('click_1')
+    e.vistos.push('ação:é')
+    const volta = decodificar(codificar(e))
+    expect(volta).toMatchObject({ berinjelas: 1234.5, regioes: 3, melhorias: ['click_1'], vistos: ['ação:é'] })
+  })
+  it('recusa lixo sem quebrar', () => {
+    for (const x of [null, 3, 'oi', [], {}, { versao: 99 }]) expect(higienizar(x)).toBeNull()
+    for (const x of ['', 'não é base64!!', btoa('{"versao":2}'), btoa('[1,2')]) expect(decodificar(x)).toBeNull()
+  })
+  it('conserta save editado na mão', () => {
+    const e = higienizar({
+      versao: 1, berinjelas: 'muitas', gemas: -5, regioes: 99, etapa: -2, construcoes: [3, 'x', null, 1e99], skin: 'inexistente', melhorias: ['click_1', 'click_1', 'hack', 7],
+      bonus: [{ tipo: 'safra', resta: 1e9, total: 1 }], conquistas: ['c1', 'nada'], recordes: 'oi', opcoes: { musica: 40 },
+    })!
+    expect(e.berinjelas).toBe(0)
+    expect(e.gemas).toBe(0)
+    expect(e.regioes).toBe(12)
+    expect(e.etapa).toBe(0)
+    expect(e.construcoes.slice(0, 4)).toEqual([3, 0, 0, 5000])
+    expect(e.construcoes).toHaveLength(12)
+    expect(e.skin).toBe('beri')
+    expect(e.melhorias).toEqual(['click_1'])
+    expect(e.conquistas).toEqual(['c1'])
+    expect(e.bonus).toEqual([])
+    expect(e.recordes).toHaveLength(12)
+    expect(e.opcoes.musica).toBe(1)
+  })
+  it('a fila tem 40 missões, como a conquista promete', () => {
+    expect(MISSOES).toHaveLength(40)
+  })
+})

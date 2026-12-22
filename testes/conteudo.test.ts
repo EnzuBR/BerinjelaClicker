@@ -1,0 +1,110 @@
+// O jogo tem uns quatrocentos textos e duzentos sprites. Aqui se garante que nenhum aponta pro vazio.
+import { describe, expect, it } from 'vitest'
+import atlas from '../src/arte/atlas.json'
+import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
+import { CONSTRUCOES } from '../src/dados/construcoes'
+import { GENES } from '../src/dados/genetica'
+import * as historia from '../src/dados/historia'
+import { falar, LEGUMES } from '../src/dados/legumes'
+import { MELHORIAS } from '../src/dados/melhorias'
+import { MISSOES, MISSOES_SEM_FIM } from '../src/dados/missoes'
+import { GRAFIAS, sortearGrafia } from '../src/dados/nomes'
+import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
+import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
+import { SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
+import { novoEstado } from '../src/jogo/estado'
+import { sorteador } from '../src/jogo/numeros'
+
+const quadros = new Set(Object.keys(atlas))
+const existe = (nome: string): void => expect(quadros.has(nome), `sprite "${nome}"`).toBe(true)
+const unicos = (l: { id: string }[]): void => expect(new Set(l.map((x) => x.id)).size).toBe(l.length)
+
+/** Junta todo texto que existe dentro de um objeto. */
+function textos(v: unknown, saida: string[] = []): string[] {
+  if (typeof v === 'string') saida.push(v)
+  else if (Array.isArray(v)) v.forEach((x) => textos(x, saida))
+  else if (v && typeof v === 'object') Object.values(v).forEach((x) => textos(x, saida))
+  return saida
+}
+
+describe('textos', () => {
+  const tudo = textos([
+    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
+    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS,
+    Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
+  ])
+
+  it('nenhum marcador fica sem tradução em nenhum ciclo', () => {
+    for (const t of tudo) for (let c = 1; c <= 6; c++) expect(falar(t, c)).not.toMatch(/[{}]/)
+  })
+  it('sem travessão, sem espaço dobrado, sem reticência colada errada', () => {
+    for (const t of tudo) {
+      expect(t).not.toMatch(/[—–]/)
+      expect(t).not.toMatch(/ {2}/)
+      expect(t).not.toMatch(/\s[,.!?](\s|$)/)
+    }
+  })
+  it('concorda com o legume no poder', () => {
+    expect(falar('{A} {n} e {as} {ls} {roxas}', 1)).toBe('A Beri e as berinjelas roxas')
+    expect(falar('{Nenhuma} {l} vai pra panela', 4)).toBe('Nenhum chuchu vai pra panela')
+    expect(falar('{Uma} {l} {dourada}', 5)).toBe('Um jiló dourado')
+    expect(falar('{A_seguinte} e {as_seguintes}', 5)).toBe('A berinjela e as berinjelas')
+  })
+  it('notícia sempre cabe em duas linhas de celular', () => {
+    for (const n of NOTICIAS) expect(falar(n.texto, 3).length, n.texto).toBeLessThanOrEqual(100)
+  })
+  it('sempre existe notícia nova pra dar, em qualquer ponto da história', () => {
+    const r = sorteador(4)
+    for (let regioes = 0; regioes <= 12; regioes++) {
+      const e = { ...novoEstado(), regioes }
+      const recentes: string[] = []
+      for (let i = 0; i < 15; i++) recentes.push(proximaNoticia(e, recentes, r))
+      expect(new Set(recentes).size).toBe(15)
+    }
+  })
+  it('as grafias batem com a conquista e não se repetem em seguida', () => {
+    expect(new Set(GRAFIAS).size).toBe(TOTAL_GRAFIAS)
+    const r = sorteador(1)
+    let ultima = ''
+    for (let i = 0; i < 50; i++) {
+      const g = sortearGrafia('berinjela', ultima, r)
+      expect(g).not.toBe(ultima)
+      ultima = g
+    }
+    for (const l of LEGUMES) expect(sortearGrafia(l.id, undefined, r)).toBeTruthy()
+  })
+  it('existe capa de jornal pra cada região que cai antes do fim, e uma página de diário a mais', () => {
+    expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
+    expect(historia.DIARIO).toHaveLength(REGIOES.length + 1)
+  })
+})
+
+describe('sprites', () => {
+  it('ids não se repetem', () => {
+    ;[CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, SKINS, REGIOES].forEach(unicos)
+  })
+  it('todo ícone existe no atlas', () => {
+    CONSTRUCOES.forEach((c) => existe(c.sprite))
+    MELHORIAS.forEach((m) => existe(m.icone))
+    GENES.forEach((g) => existe(g.icone))
+    CONQUISTAS.forEach((c) => existe(c.icone))
+  })
+  it('todo inimigo e chefe existe, com a pose de derrota', () => {
+    for (const g of REGIOES) {
+      g.inimigos.forEach((i) => existe(`inimigo_${i.id}`))
+      existe(g.chefe.sprite)
+      for (const f of [...g.chefe.antes, ...g.chefe.depois]) if (f.sprite) existe(f.sprite)
+    }
+  })
+  it('toda skin tem corpo, fantasia, rosto e partícula', () => {
+    for (const s of SKINS) {
+      if (s.corpo) existe(`corpo_${s.corpo}_alegre`)
+      if (s.fantasia) expect(quadros.has(`skin_${s.fantasia}_frente`) || quadros.has(`skin_${s.fantasia}_tras`), s.id).toBe(true)
+      if (s.rosto) existe(`rosto_${s.rosto}`)
+      s.particulas.forEach(existe)
+      expect(s.preco !== null || s.como, s.id).toBeTruthy()
+    }
+    for (const id of [...Object.values(SKIN_DA_REGIAO), ...Object.values(SKINS_DO_CICLO).flat()]) expect(SKIN.has(id)).toBe(true)
+    for (const l of LEGUMES) existe(`corpo_${l.corpo}_alegre`)
+  })
+})

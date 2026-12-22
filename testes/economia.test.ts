@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { CONSTRUCOES } from '../src/dados/construcoes'
+import * as eco from '../src/jogo/economia'
+import { novoEstado } from '../src/jogo/estado'
+import { curto, duracao, longo } from '../src/jogo/numeros'
+
+describe('números em português', () => {
+  it('escreve curto do jeito que se fala', () => {
+    expect(curto(0)).toBe('0')
+    expect(curto(4.27)).toBe('4,2')
+    expect(curto(9999)).toBe('9.999')
+    expect(curto(12_345)).toBe('12,3 mil')
+    expect(curto(1.5e6)).toBe('1,5 mi')
+    expect(curto(2e18)).toBe('2 qui')
+  })
+  it('nunca arredonda pra cima', () => {
+    expect(curto(99_999)).toBe('99,9 mil')
+    expect(longo(1_999_999)).toBe('1,999 milhão')
+  })
+  it('escreve longo com singular e plural', () => {
+    expect(longo(123_456)).toBe('123.456')
+    expect(longo(1.5e6)).toBe('1,500 milhão')
+    expect(longo(2.5e9)).toBe('2,500 bilhões')
+  })
+  it('mostra durações', () => {
+    expect(duracao(75)).toBe('1min 15s')
+    expect(duracao(3700)).toBe('1h 01min')
+  })
+})
+
+describe('fazenda', () => {
+  it('cobra 15% a mais por unidade e soma compras em lote', () => {
+    const e = novoEstado()
+    const um = eco.custoConstrucao(e, 0)
+    expect(um).toBe(CONSTRUCOES[0].custo)
+    const lote = eco.custoConstrucao(e, 0, 3)
+    e.berinjelas = 1e6
+    let soma = 0
+    for (let i = 0; i < 3; i++) {
+      soma += eco.custoConstrucao(e, 0)
+      eco.comprarConstrucao(e, 0)
+    }
+    expect(Math.abs(soma - lote)).toBeLessThanOrEqual(3) // só o arredondamento de cada uma
+  })
+
+  it('o máximo compravel cabe no bolso, e mais uma não', () => {
+    const e = novoEstado()
+    for (const dinheiro of [14, 15, 100, 12_345, 9e9]) {
+      e.berinjelas = dinheiro
+      const n = eco.maximoCompravel(e, 0)
+      if (n) expect(eco.custoConstrucao(e, 0, n)).toBeLessThanOrEqual(dinheiro)
+      expect(eco.custoConstrucao(e, 0, n + 1)).toBeGreaterThan(dinheiro)
+    }
+  })
+
+  it('não vende construção trancada nem fiado', () => {
+    const e = novoEstado()
+    e.berinjelas = 1e12
+    expect(eco.comprarConstrucao(e, 2)).toBe(false)
+    e.regioes = 1
+    expect(eco.comprarConstrucao(e, 2)).toBe(true)
+    e.berinjelas = 0
+    expect(eco.comprarConstrucao(e, 2)).toBe(false)
+  })
+
+  it('melhorias dobram, somam e fazem sinergia', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 10
+    const antes = eco.producaoBase(e)
+    e.melhorias.push('mudinha_1')
+    expect(eco.producaoBase(e)).toBeCloseTo(antes * 2)
+    e.construcoes[2] = 50
+    e.construcoes[3] = 1
+    const semKombi = eco.producaoPorConstrucao(e)[3]
+    e.melhorias.push('sin_kombi')
+    expect(eco.producaoPorConstrucao(e)[3]).toBeCloseTo(semKombi * 2)
+  })
+
+  it('os bônus dourados valem na fazenda e são contidos na luta', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 100
+    const p = eco.producao(e)
+    const d = eco.danoFazenda(e)
+    e.bonus.push({ tipo: 'safra', resta: 10, total: 30 })
+    expect(eco.producao(e)).toBeCloseTo(p * eco.SAFRA_VEZES)
+    expect(eco.danoFazenda(e)).toBeCloseTo(d * eco.SAFRA_NA_LUTA)
+  })
+
+  it('rende metade com o jogo fechado, até 8 horas', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 10
+    expect(eco.ganhoAusente(e, 100).ganho).toBeCloseTo(eco.producaoBase(e) * 50)
+    expect(eco.ganhoAusente(e, 1e9).segundos).toBe(8 * 3600)
+    expect(eco.ganhoAusente(e, -50).ganho).toBe(0)
+    e.genes.push('noturna')
+    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 24 * 3600, ganho: eco.producaoBase(e) * 24 * 3600 })
+  })
+})
