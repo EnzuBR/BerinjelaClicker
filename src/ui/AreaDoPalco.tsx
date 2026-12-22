@@ -150,7 +150,7 @@ function LutaBase() {
   if (!l) return null
   return (
     <div class={l.fim || calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
-      <p class="luta-dica">{l.chefe ? fala(REGIOES[l.regiao].chefe.dica) : 'Clique sem dó. A fazenda bate junto.'}</p>
+      <p class="luta-dica">{l.chefe ? fala(REGIOES[l.regiao].chefe.dica) : 'Acerte o alvo. A cada acerto seguido ele vale mais.'}</p>
       <Botao tipo="claro" aoClicar={() => jogo.fugir()}>Fugir</Botao>
     </div>
   )

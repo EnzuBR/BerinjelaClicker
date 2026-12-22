@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
 import { COMUM, palpite, robozada } from '../src/jogo/palpite'
 
@@ -18,6 +18,7 @@ function montar(truque: string, hp = 1e6): { l: Luta; a: Ajuda; ev: EventoLuta[]
   return { l, a, ev, ate }
 }
 const noCorpo = (l: Luta, a: Ajuda): boolean => cliqueLuta(l, LUGAR.chefe, 200, a, null)
+const correr = (l: Luta, a: Ajuda, s: number): void => { for (let t = 0; t < s; t += 0.05) passoLuta(l, 0.05, a) }
 
 describe('batalha', () => {
   it('vence quando a vida zera e perde quando o tempo acaba', () => {
@@ -33,12 +34,63 @@ describe('batalha', () => {
     expect(outra.l.fim).toBe('derrota')
   })
 
+  /** Espera o próximo ponto fraco de uma escaramuça. */
+  const ponto = (l: Luta, a: Ajuda): Alvo => {
+    for (let t = 0; t < 4 && !l.alvos.length; t += 0.05) passoLuta(l, 0.05, a)
+    return l.alvos[0]
+  }
+
+  it('escaramuça: acertar um ponto fraco atrás do outro vale cada vez mais, até deixar um passar', () => {
+    const { a } = montar('frigideira')
+    const l = novaLuta(0, 0, 1e6)
+    const valeu: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const p = ponto(l, a)
+      const hp = l.hp
+      cliqueLuta(l, p.x, p.y, a)
+      valeu.push((hp - l.hp) / a.clique)
+    }
+    expect(valeu).toEqual([4, 5, 6, 7, 8, 8])
+    ponto(l, a)
+    correr(l, a, 2)
+    expect(l.seguidos).toBe(0)
+    expect(valorDoPonto(l)).toBe(4)
+  })
+
+  it('escaramuça: bater parado no mesmo lugar não acerta ponto nenhum', () => {
+    const { a } = montar('frigideira')
+    for (let regiao = 0; regiao < REGIOES.length; regiao++) {
+      const l = novaLuta(regiao, 1, 1e6)
+      for (const [x, y] of [[24, 130], [10, 146], [40, 120], [0, 100]]) {
+        cliqueLuta(l, x, y, a)
+        const p = ponto(l, a)
+        expect(alvoEm(l, x, y)).toBeNull()
+        cliqueLuta(l, p.x, p.y, a, p)
+      }
+    }
+  })
+
   it('1. frigideira levantada faz TÓIN e não dói', () => {
     const { l, a, ev, ate } = montar('frigideira')
     ate(() => l.pose === 'defesa')
     expect(noCorpo(l, a)).toBe(false)
     expect(l.hp).toBe(l.hpMax)
     expect(ev.some((x) => x.tipo === 'toin')).toBe(true)
+    // o clique que já estava a caminho é perdoado; insistir formiga a mão
+    expect(l.atordoado).toBe(0)
+    correr(l, a, 0.6)
+    noCorpo(l, a)
+    expect(l.atordoado).toBeCloseTo(0.8)
+  })
+
+  it('1. quando a frigideira baixa, o golpe vale o dobro por um instante', () => {
+    const { l, a, ev, ate } = montar('frigideira')
+    ate(() => ev.some((x) => x.tipo === 'guardaAberta'))
+    noCorpo(l, a)
+    expect(l.hpMax - l.hp).toBe(20)
+    correr(l, a, 1.3)
+    noCorpo(l, a)
+    expect(l.hpMax - l.hp).toBe(30)
   })
 
   it('2. fruta no ar volta pro dono; fruta na cara atordoa', () => {
@@ -199,6 +251,30 @@ describe('batalha', () => {
     expect(l.fim).toBe('paz')
   })
 
+  it('na metade da vida o chefe aperta o passo e avisa, uma vez só, mesmo que se cure depois', () => {
+    for (const g of REGIOES) {
+      const { l, a, ev } = montar(g.chefe.truque)
+      passoLuta(l, 0.05, a)
+      expect(l.furia).toBe(false)
+      for (const parte of [0.49, 1, 0.49]) {
+        l.hp = l.hpMax * parte
+        passoLuta(l, 0.05, a)
+        expect(l.furia).toBe(true)
+      }
+      expect(ev.filter((x) => x.tipo === 'furia')).toHaveLength(g.chefe.furia ? 1 : 0)
+    }
+    // o Combo já troca de camada, e a última é justo quem cansa
+    expect(REGIOES.filter((g) => !g.chefe.furia).map((g) => g.chefe.truque)).toEqual(['camadas', 'ultima'])
+  })
+
+  it('entre dois alvos encostados vale o mais perto do dedo', () => {
+    const { l } = montar('jurados')
+    const [um, dois] = l.alvos
+    const meio = (um.x + dois.x) / 2
+    expect(alvoEm(l, meio - 1, um.y)).toBe(um)
+    expect(alvoEm(l, meio + 1, um.y)).toBe(dois)
+  })
+
   it('todo alvo cabe na tela do celular e aceita dedo', () => {
     for (const g of REGIOES) {
       const { l, a, ate } = montar(g.chefe.truque)
@@ -211,6 +287,15 @@ describe('batalha', () => {
       }
       passoLuta(l, 0.05, a)
     }
+    // o ponto fraco balança, mas nunca encosta na beirada
+    const { a } = montar('frigideira')
+    for (let regiao = 0; regiao < REGIOES.length; regiao++) {
+      const l = novaLuta(regiao, 0, 1e6)
+      for (let t = 0; t < 25; t += 0.05) {
+        passoLuta(l, 0.05, a)
+        for (const p of l.alvos) expect(Math.abs(p.x)).toBeLessThanOrEqual(56)
+      }
+    }
   })
 })
 
@@ -219,6 +304,16 @@ describe('palpite', () => {
   it('vai de suicídio a moleza conforme a força', () => {
     expect(palpite(0, CHEFE, 1e6, armas(1))).toBe('suicidio')
     expect(palpite(0, CHEFE, 100, armas(50))).toBe('moleza')
+    const ordem = ['moleza', 'parelho', 'dificil', 'suicidio']
+    const notas = [600, 1200, 1800, 2400, 3600, 6000].map((hp) => ordem.indexOf(palpite(0, CHEFE, hp, armas(5, 20))))
+    expect(notas).toEqual([...notas].sort((p, q) => p - q))
+    expect(new Set(notas).size).toBe(4)
+  })
+  it('o veredito é pra quem está jogando: o mesmo chefe, com a mesma horta, é outro pra quem clica rápido', () => {
+    const hp = REGIOES[0].hp[CHEFE]
+    const f = armas(hp / REGIOES[0].tempo / 7, 10)
+    const nota = (cps: number): number => ['moleza', 'parelho', 'dificil', 'suicidio'].indexOf(palpite(0, CHEFE, hp, f, cps))
+    expect(nota(11)).toBeLessThan(nota(4))
   })
   it('todo chefe é vencível por quem tem força e reflexo comuns', () => {
     REGIOES.forEach((g, i) => {

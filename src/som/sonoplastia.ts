@@ -32,7 +32,7 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
 }
 
 const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
-  golpeEspecial: 'especial', cura: 'refresco', toin: 'toin', frigideira: 'frigideira', arremesso: 'arremesso', estouro: 'estouro', splat: 'splat', contaChegou: 'contaChegou',
+  golpeEspecial: 'especial', cura: 'refresco', toin: 'toin', frigideira: 'frigideira', guardaAberta: 'agora', furia: 'furia', arremesso: 'arremesso', estouro: 'estouro', splat: 'splat', contaChegou: 'contaChegou',
   contaPaga: 'contaPaga', espumou: 'espuma', plop: 'plop', barraAlta: 'barraAlta', barraBaixa: 'barraBaixa', luzMudou: 'luz', reprovado: 'reprovado', aviaoVem: 'aviaoVem',
   aviaoHit: 'aviaoHit', aviaoCaiu: 'explosao', veneno: 'veneno', carimbo: 'carimbo', filaErrada: 'erro', imune: 'imune', imunidadeCaiu: 'livre', imunidadeVoltou: 'imune',
   camada: 'camada', mole: 'mole', refrescou: 'refresco', garfada: 'garfada', pratoLimpo: 'limpo', mangia: 'mangia', votacao: 'martelo', vetado: 'carimbo', sancao: 'erro',
@@ -61,7 +61,8 @@ export function sonorizar(jogo: Jogo, som: Som): void {
         if (x.tipo === 'golpe') {
           som.efeito(x.critico ? 'golpeCritico' : 'golpe')
           som.clique(SKIN.get(jogo.e.skin)?.som ?? 'pop')
-        } else {
+        } else if (x.tipo === 'golpeEspecial' && x.seguidos) som.efeito('ponto', x.seguidos)
+        else {
           const nome = DA_LUTA[x.tipo]
           if (nome) som.efeito(nome)
         }

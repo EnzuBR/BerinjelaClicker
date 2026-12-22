@@ -4,7 +4,7 @@ import { CONQUISTA } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
-import { novoEstado, novosContadores, OPCOES_PADRAO, type Bonus, type Estado } from './estado'
+import { DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -42,7 +42,7 @@ export function higienizar(bruto: unknown): Estado | null {
   e.bonus = (Array.isArray(bruto.bonus) ? bruto.bonus : []).filter(
     (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) < 600 && numero(b.total) > 0,
   )
-  e.proximaDourada = numero(bruto.proximaDourada, 75, 0, 300)
+  e.proximaDourada = numero(bruto.proximaDourada, DOURADA_VEM.primeira, 0, 300)
   const contas = ehObjeto(bruto.contadores) ? bruto.contadores : {}
   for (const k of Object.keys(novosContadores()) as (keyof Estado['contadores'])[]) e.contadores[k] = numero(contas[k])
   e.vistos = textos(bruto.vistos)
@@ -51,6 +51,7 @@ export function higienizar(bruto: unknown): Estado | null {
   const marcas = Array.isArray(bruto.recordes) ? bruto.recordes : []
   e.recordes = e.recordes.map((_, i) => (typeof marcas[i] === 'number' && Number.isFinite(marcas[i]) && marcas[i] > 0 ? marcas[i] : null))
   e.salvoEm = numero(bruto.salvoEm)
+  e.ritmo = numero(bruto.ritmo, RITMO, 3, 12)
   const op = ehObjeto(bruto.opcoes) ? bruto.opcoes : {}
   e.opcoes = {
     musica: numero(op.musica, OPCOES_PADRAO.musica, 0, 1),

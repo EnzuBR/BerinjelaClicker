@@ -34,6 +34,8 @@ interface Numero {
 }
 
 const LIMITE = 180
+/** número de dano sobe rápido; o que sobe mais devagar do que isto é palavra, pra ler */
+const SOBE = 36
 /** altura de um número com o contorno */
 const LINHA = 9
 const GRANDE = { familia: 'Jersey 10', corpo: 20, altura: 15 } as const
@@ -81,7 +83,7 @@ export class Particulas {
     this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: 6, grande: true, sub })
   }
 
-  numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = 36): void {
+  numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = SOBE): void {
     if (this.numeros.length > 14) this.numeros.shift()
     // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e em cima
     const w = letreiro(s, { cor }).width
@@ -91,7 +93,6 @@ export class Particulas {
     const livre = vagas.find(([a, b]) => !this.numeros.some((n) => Math.abs(n.x - a) < w && Math.abs(alturaDe(n) - b) < LINHA))
     const [vx, vy] = livre ?? [cabe(x + ac(-w, w)), y - LINHA]
     this.numeros.push({ s, x: vx, y: vy, vida: 0, total, cor, sobe, grande: false })
-    this.numeros.sort((a, b) => b.sobe - a.sobe) // o que sobe devagar é palavra, e palavra fica por cima dos números
   }
 
   passar(dt: number): void {
@@ -118,7 +119,17 @@ export class Particulas {
         g.fillRect(Math.round(p.x), Math.round(p.y), t, t)
       }
     }
+    this.escreverNumeros(g, false)
+  }
+
+  /** As palavras vão por último, por cima do balão e dos alvos. */
+  palavras(g: Pincel): void {
+    this.escreverNumeros(g, true)
+  }
+
+  private escreverNumeros(g: Pincel, palavras: boolean): void {
     for (const n of this.numeros) {
+      if ((n.sobe < SOBE) !== palavras) continue
       if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
       escrever(g, n.s, n.x, alturaDe(n), n.grande ? { cor: n.cor, ...GRANDE } : { cor: n.cor })
       if (n.sub) escrever(g, n.sub, n.x, alturaDe(n) + GRANDE.altura + 2)

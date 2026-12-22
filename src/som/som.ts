@@ -49,7 +49,7 @@ export type Efeito =
   | 'comprar' | 'melhoria' | 'skin' | 'gene' | 'semSaldo' | 'aba' | 'pagina' | 'abrir' | 'fechar' | 'critico' | 'missao' | 'pingo' | 'bonusFim' | 'placa' | 'raposa'
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
-  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita'
+  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'ponto' | 'agora' | 'furia'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -357,7 +357,8 @@ export class Som {
     return true
   }
 
-  efeito(nome: Efeito): void {
+  /** `grau`: quantos acertos seguidos. Cada um soa um degrau acima do outro. */
+  efeito(nome: Efeito, grau = 1): void {
     if (!this.passou(nome, 0.04)) return
     const t = this.tom.bind(this)
     const r = this.ruido.bind(this)
@@ -384,6 +385,9 @@ export class Som {
       case 'inicioLuta': seq('p50', [57, 57, 57, 64], 0.09, 0.12, 0.1); r({ dura: 0.3, volume: 0.1, f: 3000 }); break
       case 'golpe': r({ dura: 0.055, volume: 0.15, tipo: 'lowpass', f: 2600, ate: 500 }); t({ onda: 'triangle', f: ac(190, 240), ate: 80, dura: 0.07, volume: 0.26, corpo: 0.2 }); break
       case 'golpeCritico': r({ dura: 0.13, volume: 0.24, tipo: 'lowpass', f: 5000, ate: 400 }); t({ onda: 'p25', f: 420, ate: 90, dura: 0.15, volume: 0.13 }); break
+      case 'ponto': { const n = [0, 2, 4, 5, 7][Math.min(4, grau - 1)]; seq('p25', [74 + n, 81 + n, 86 + n], 0.035, 0.1, 0.1); r({ dura: 0.09, volume: 0.13, tipo: 'lowpass', f: 3000, ate: 500 }); break }
+      case 'agora': seq('p25', [79, 86], 0.055, 0.1, 0.1); break
+      case 'furia': t({ onda: 'sawtooth', f: 98, ate: 208, dura: 0.3, volume: 0.13, corpo: 0.8 }); r({ dura: 0.28, volume: 0.14, tipo: 'bandpass', f: 500, ate: 1900 }); break
       case 'especial': seq('p25', [74, 81, 86], 0.035, 0.09, 0.1); r({ dura: 0.1, volume: 0.13, tipo: 'lowpass', f: 3000, ate: 500 }); break
       case 'toin': for (const [f, v] of [[1230, 0.1], [1745, 0.07], [2610, 0.045], [3390, 0.03]]) t({ onda: 'square', f, dura: 0.5, volume: v * 0.55, corpo: 0.02 }); r({ dura: 0.02, volume: 0.17, f: 3000 }); break
       case 'frigideira': r({ dura: 0.12, volume: 0.2, tipo: 'bandpass', f: 700, ate: 2200 }); t({ onda: 'square', f: 900, dura: 0.09, volume: 0.07, quando: 0.08, corpo: 0.1 }); break

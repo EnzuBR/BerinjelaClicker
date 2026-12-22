@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MISSAO_GUERRA, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
-import { novoEstado, type Estado } from '../src/jogo/estado'
+import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
 import { sorteador } from '../src/jogo/numeros'
 import { codificar, decodificar, higienizar } from '../src/jogo/salvar'
@@ -77,10 +77,14 @@ describe('motor', () => {
 
   it('a dourada aparece, some e deixa pegar', () => {
     const { j, ev } = novo()
-    passar(j, 80)
-    expect(ev.some((x) => x.tipo === 'douradaVeio')).toBe(true)
-    if (j.dourada) j.pegarDourada()
+    // a primeira espera a pessoa entender a horta
+    passar(j, DOURADA_VEM.primeira - 1)
+    expect(j.dourada).toBeNull()
+    passar(j, 2)
+    expect(j.dourada).not.toBeNull()
+    j.pegarDourada()
     expect(ev.some((x) => x.tipo === 'douradaPegou')).toBe(true)
+    expect(j.e.proximaDourada).toBeGreaterThanOrEqual(DOURADA_VEM.de)
     j.e.proximaDourada = 0.01
     passar(j, 13)
     expect(j.dourada).toBeNull()
@@ -140,6 +144,28 @@ describe('motor', () => {
     passar(j, 1)
     expect(j.e.missao).toBe(6)
     expect(ev.findIndex((x) => x.tipo === 'missao')).toBeGreaterThan(ev.findIndex((x) => x.tipo === 'lutaFechou'))
+  })
+
+  it('a escaramuça mede o ritmo de quem joga, e o replantio lembra dele', () => {
+    const { j } = novo()
+    j.lutar()
+    j.luta!.hp = j.luta!.hpMax = 1e9
+    // dez toques por segundo, até o tempo acabar
+    while (!j.resultado) {
+      j.clicar(24, 130)
+      passar(j, 0.1)
+    }
+    expect(j.e.ritmo).toBeGreaterThan(RITMO + 1)
+    expect(j.e.ritmo).toBeLessThan(10)
+    const depois = j.e.ritmo
+    // quem só olha não vira lesma de uma briga pra outra
+    j.lutar()
+    j.luta!.hp = j.luta!.hpMax = 1e9
+    brigar(j)
+    expect(j.e.ritmo).toBeLessThan(depois)
+    expect(j.e.ritmo).toBeGreaterThan(depois * 0.8)
+    expect(replantar(j.e).ritmo).toBe(j.e.ritmo)
+    expect(decodificar(codificar(j.e))?.ritmo).toBe(j.e.ritmo)
   })
 
   it('perder não custa nada além do orgulho', () => {

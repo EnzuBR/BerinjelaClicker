@@ -89,6 +89,7 @@ export function replantar(e: Estado): Estado {
   n.grafias = [...e.grafias]
   n.recordes = [...e.recordes]
   n.colhidasSempre = e.colhidasSempre
+  n.ritmo = e.ritmo
   n.opcoes = { ...e.opcoes }
   n.lembranca = e.melhorias.filter((id) => /^(click|super)_/.test(id))
   aplicarGenesDeInicio(n)

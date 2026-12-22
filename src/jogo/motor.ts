@@ -8,9 +8,9 @@ import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
 import * as eco from './economia'
-import { marcarVisto, viu, type Estado, type TipoBonus } from './estado'
+import { DOURADA_VEM, marcarVisto, viu, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
-import { entre, type Sorteio } from './numeros'
+import { entre, limitar, type Sorteio } from './numeros'
 import { armas, palpite, type Dificuldade } from './palpite'
 
 export type EfeitoDourado = TipoBonus | 'achado' | 'chuva'
@@ -322,7 +322,7 @@ export class Jogo {
     const chave = `${e.ciclo}|${e.regioes}|${e.etapa}`
     const agora = e.contadores.tempo
     if (this.feito?.chave === chave && agora < this.feito.ate) return this.feito.d
-    const d = palpite(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), armas(e))
+    const d = palpite(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), armas(e), e.ritmo)
     this.feito = { chave, ate: agora + 1.5, d }
     return d
   }
@@ -426,9 +426,15 @@ export class Jogo {
 
   /** Escaramuça vencida, ou qualquer derrota: o prêmio cai na hora e a cena da briga conta como foi. */
   private apurar(l: Luta): void {
+    const e = this.e
     const venceu = l.fim === 'vitoria'
-    const premio = venceu ? campanha.vencerBatalha(this.e).premio : { berinjelas: 0, gemas: 0 }
-    if (!venceu) this.e.contadores.derrotas++
+    const premio = venceu ? campanha.vencerBatalha(e).premio : { berinjelas: 0, gemas: 0 }
+    if (!venceu) e.contadores.derrotas++
+    if (!l.chefe && l.decorrido > 5) {
+      // cada um clica no seu ritmo. Quem brigou com preguiça porque era moleza não ficou mais lento: descer pesa menos
+      const medido = limitar(l.cliques / l.decorrido, 3, 12)
+      e.ritmo += (medido - e.ritmo) * (medido > e.ritmo ? 0.5 : 0.2)
+    }
     const total = venceu ? ESPERA_VITORIA : ESPERA_DERROTA
     this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, resta: total, total, parado: false }
     this.avisar({ tipo: 'lutaDecidida', resultado: l.fim!, chefe: l.chefe })
@@ -475,7 +481,7 @@ export class Jogo {
       if (d.resta > 0) return
       this.dourada = null
       e.contadores.douradasPerdidas++
-      e.proximaDourada = entre(60, 150, this.r)
+      e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, this.r)
       this.avisar({ tipo: 'douradaFoi' })
       return
     }
@@ -491,7 +497,7 @@ export class Jogo {
     const f = eco.forca(e)
     this.dourada = null
     e.contadores.douradas++
-    e.proximaDourada = entre(60, 150, this.r)
+    e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, this.r)
     const s = this.r()
     let efeito: EfeitoDourado = s < 0.36 ? 'safra' : s < 0.56 ? 'dedo' : s < 0.84 ? 'achado' : s < 0.94 ? 'xepa' : 'chuva'
     if (e.regioes === 0 && (efeito === 'xepa' || efeito === 'chuva')) efeito = 'achado'

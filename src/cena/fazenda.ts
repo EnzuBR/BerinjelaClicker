@@ -197,6 +197,7 @@ export class Fazenda {
     if (e.contadores.cliques < 3 && !jogo.noTitulo) noMeio(g, 'i_clique', 13, CHAO - 12 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
     if (visita) this.convite(v, visita)
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
+    part.palavras(g)
   }
 
   private quadroDaVisita(e: Estado, q: Visita): string {

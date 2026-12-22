@@ -6,12 +6,14 @@ import { missaoAtual, MISSOES, PREMIO_MISSAO } from '../dados/missoes'
 import { REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { recompensaBatalha, vidaInimigo } from './campanha'
 import * as eco from './economia'
-import { novoEstado, type Estado } from './estado'
-import { bonito, sorteador } from './numeros'
+import { DOURADA_VEM, novoEstado, type Estado } from './estado'
+import { bonito, entre, sorteador } from './numeros'
 import { armas, COMUM, robozada, type Armas, type Perfil } from './palpite'
 
 /** Quando cada região deveria cair, em minutos de jogo. */
-export const ALVOS_MIN = [6, 16, 30, 50, 80, 115, 155, 200, 250, 305, 365, 435]
+export const ALVOS_MIN = [9, 21, 37, 58, 88, 124, 165, 211, 262, 318, 379, 424]
+/** Cliques por segundo cuidando da horta: menos do que na briga, que ninguém aguenta aquilo por meia hora. */
+const NA_HORTA = 4.5
 
 /** Maior vida que o robô derruba com folga usando essa força. */
 function vidaPossivel(regiao: number, etapa: number, x: Armas): number {
@@ -47,7 +49,10 @@ export interface Resultado {
 
 interface Opcoes {
   semente?: number
+  /** como ele briga */
   perfil?: Perfil
+  /** cliques por segundo cuidando da horta */
+  naHorta?: number
   estado?: Estado
   /** segundos máximos */
   limite?: number
@@ -60,14 +65,14 @@ interface Opcoes {
 }
 
 /** Renda média por segundo: fazenda mais os cliques de quem joga metade do tempo. */
-function rendaMedia(e: Estado, t: number, perfil: Perfil, f = eco.forca(e)): number {
+function rendaMedia(e: Estado, t: number, cps: number, f = eco.forca(e)): number {
   const b = eco.producaoBase(e, f)
   const clique = f.clique * eco.heranca(e) + b * f.cliquePct
-  return b + clique * f.cliqueTotal * perfil.cps * (t < 1800 ? 1 : 0.5)
+  return b + clique * f.cliqueTotal * cps * (t < 1800 ? 1 : 0.5)
 }
 
 /** Uma campanha inteira, comprando pelo retorno mais rápido. */
-export function simularCampanha({ semente = 1, perfil = COMUM, estado, limite = 20 * 3600, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
+export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORTA, estado, limite = 20 * 3600, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
   const e = estado ?? novoEstado()
   const r = sorteador(semente)
   const marcos: Marco[] = []
@@ -87,7 +92,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, estado, limite = 
   const ativo = (): boolean => t < 1800 || Math.floor(t / 240) % 2 === 0
 
   const escolher = (): void => {
-    const agora = rendaMedia(e, t, perfil)
+    const agora = rendaMedia(e, t, naHorta)
     let melhor = Infinity
     alvoCompra = null
     // gente não junta dinheiro por dez minutos: acima da paciência, só se não houver mais nada
@@ -101,14 +106,14 @@ export function simularCampanha({ semente = 1, perfil = COMUM, estado, limite = 
     for (let i = 0; i < CONSTRUCOES.length; i++) {
       if (!eco.construcaoLiberada(e, i)) continue
       e.construcoes[i]++
-      const ganho = rendaMedia(e, t, perfil) - agora
+      const ganho = rendaMedia(e, t, naHorta) - agora
       e.construcoes[i]--
       avaliar(eco.custoConstrucao(e, i), ganho, { tipo: 'c', i })
     }
     MELHORIAS.forEach((m, i) => {
       if (!eco.melhoriaVisivel(e, m)) return
       e.melhorias.push(m.id)
-      let ganho = rendaMedia(e, t, perfil) - agora
+      let ganho = rendaMedia(e, t, naHorta) - agora
       e.melhorias.pop()
       if (ganho <= 0) ganho = agora * 0.04 // efeitos de luta e dourada: valem um pouco
       // quem acabou de perder vai atrás de força
@@ -125,17 +130,17 @@ export function simularCampanha({ semente = 1, perfil = COMUM, estado, limite = 
     e.bonus = e.bonus.filter((b) => b.resta > 0)
     eco.colher(e, eco.producao(e, f) * dt)
     if (ativo()) {
-      const c = perfil.cps * dt
+      const c = naHorta * dt
       e.contadores.cliques += c
       e.cliquesCiclo += c
       eco.colher(e, eco.valorClique(e, f) * c * (1 + f.critico * 6))
     }
     if (e.genes.includes('rizoma')) eco.colher(e, eco.valorClique(e, f) * 3 * dt)
-    // dourada: pega 60% quando está olhando
+    // dourada: quem está olhando pega quase todas
     e.proximaDourada -= dt * f.douradaFrequencia
     if (e.proximaDourada <= 0) {
-      e.proximaDourada = 60 + r() * 90
-      if (ativo() && r() < 0.6) {
+      e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, r)
+      if (ativo() && r() < 0.75) {
         e.contadores.douradas++
         const s = r()
         if (s < 0.38) e.bonus.push({ tipo: 'safra', resta: 30 * f.douradaDuracao, total: 30 })
@@ -198,7 +203,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, estado, limite = 
           marcos.push({ tempo: t, producao: eco.producaoBase(e), clique: a.clique, construcoes: [...e.construcoes] })
           e.regioes++
           e.etapa = 0
-          aoCair?.(e, rendaMedia(e, t, perfil))
+          aoCair?.(e, rendaMedia(e, t, naHorta))
         } else e.etapa = e.genes.includes('pular_novela') ? 3 : e.etapa + 1
       }
     }
@@ -230,8 +235,11 @@ const naHora = (e: Estado, regiao: number, etapa: number): boolean => {
   return e.tempoCiclo >= ini + (ALVOS_MIN[regiao] * 60 - ini) * FRACOES[etapa]
 }
 
+/** Quanto da maior vida possível cada um leva: a escaramuça perdoa um pouco, o chefe não perdoa nada. */
+const FOLGA = { escaramuca: 0.92, chefe: 1 }
+
 /** Joga a campanha com hora marcada e acerta custos, produções e a vida de cada inimigo. */
-export function calibrar(folga = 0.92): void {
+export function calibrar(folga = FOLGA): void {
   // 1. economia: o que cada região libera custa um tanto de segundos da renda daquele momento
   simularCampanha({
     semente: 7,
@@ -257,6 +265,6 @@ export function calibrar(folga = 0.92): void {
       },
     })
   }
-  hp.forEach((l, i) => l.forEach((v, k) => { REGIOES[i].hp[k] = bonito(v * folga) }))
+  hp.forEach((l, i) => l.forEach((v, k) => { REGIOES[i].hp[k] = bonito(v * (k === 3 ? folga.chefe : folga.escaramuca)) }))
   REGIOES[0].hp[0] = 280 // o Garfo é tutorial: tem que dar certo de primeira
 }

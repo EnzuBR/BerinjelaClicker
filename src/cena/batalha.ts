@@ -2,7 +2,7 @@
 import { ULTIMA } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
-import { LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { desenhar, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
 import { balao } from './balao'
@@ -115,11 +115,11 @@ export class Batalha {
         this.toin = 0.4
         this.bote = 0
         part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 12, 112, 6, 1.2)
-        part.numero('TÓIN!', LUGAR.chefe - 10, 98, '#dfe5ee', 0.7)
+        this.gritar(v, 'TÓIN!', LUGAR.chefe - 21, 119, '#ffffff', 0.7) // em cima da frigideira
         return 0.35
       case 'imune':
         this.bote = 0
-        part.numero('IMUNE', LUGAR.chefe, 100, '#a9b0c2', 0.6)
+        this.gritar(v, 'IMUNE', LUGAR.chefe, 108, '#dfe5ee', 0.6)
         return 0
       case 'mole':
         this.bote = 0
@@ -176,7 +176,7 @@ export class Batalha {
         return 0.7
       case 'reprovado':
         this.susto = 0.4
-        part.numero(falar('REPROVAD{A}!', v.jogo.e.ciclo), ev.x!, ev.y! - 18, '#ff7a8a', 1)
+        this.gritar(v, falar('REPROVAD{A}!', v.jogo.e.ciclo), ev.x!, ev.y! - 18, '#ff7a8a')
         return 0.4
       case 'camada':
         part.estilhaco(['#dca772', '#7cc25a', '#ffe36b'], LUGAR.chefe, 126, 24, 1.5)
@@ -206,8 +206,15 @@ export class Batalha {
         this.gritar(v, 'Essa era boa...', ev.x!, ev.y! - 4, '#dfe5ee', 1.4)
         return 0
       case 'frigideira':
-        if (l?.chefe && l.truque !== 'ultima' && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
+        if (l?.truque !== 'ultima' && this.falaResta <= 0 && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
         return 0
+      case 'guardaAberta':
+        this.gritar(v, 'AGORA!', LUGAR.chefe, 92, '#ffe36b', 0.9)
+        return 0.2
+      case 'furia':
+        this.dizer(falar(REGIOES[l!.regiao].chefe.furia ?? '', v.jogo.e.ciclo), 2.6)
+        part.soltar('p_fumaca', LUGAR.chefe, 106, 6, 'sobe')
+        return 0.8
       case 'baixouPanela':
         this.dizer(ULTIMA.metade, 6)
         return 0
@@ -262,6 +269,9 @@ export class Batalha {
     else this.inimigo(v, l, vindo)
     this.protagonista(v, l, this.heroiEntra ? -longe : 0)
     this.fazendaAtaca(v, l)
+    v.part.desenhar(g)
+    // o balão tapa os números, e nada tapa o que é pra acertar
+    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.livre)
     for (const a of l.alvos) if (a.idade >= 0) this.alvo(v, l, a)
     for (const c of this.carimbos) {
       c.vida -= dt
@@ -270,8 +280,7 @@ export class Batalha {
       g.drawImage(q, Math.round(c.x - (q.width * k) / 2), Math.round(c.y - (q.height * k) / 2), Math.round(q.width * k), Math.round(q.height * k))
     }
     this.carimbos = this.carimbos.filter((c) => c.vida > 0)
-    v.part.desenhar(g)
-    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.livre)
+    v.part.palavras(g)
   }
 
   /** Antes e depois da briga os dois conversam no mesmo lugar em que lutam. */
@@ -349,6 +358,7 @@ export class Batalha {
     if (l.fim === 'derrota' && !v.calmo) y -= Math.abs(Math.sin(t * 9)) * 4 // comemora
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
     if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
+    if (l.aberta > 0 && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#ffe36b'), Math.round(x) + dx, Math.round(y) + dy)
     if (this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), Math.round(x), Math.round(y))
     else desenhar(g, nome, x, y)
   }
@@ -463,9 +473,44 @@ export class Batalha {
         relogio(g, a, TEMPO_VOTO)
         break
       }
+      case 'ponto':
+        pontoFraco(g, a, valorDoPonto(l))
+        break
       case 'jurado':
         break
     }
+  }
+}
+
+/** O ponto fraco: quanto vale no meio, e um aro que fecha enquanto ainda dá tempo. */
+function pontoFraco(g: Pincel, a: Alvo, vezes: number): void {
+  const x = Math.round(a.x)
+  const y = Math.round(a.y)
+  const resta = Math.max(0, 1 - a.idade / a.dado)
+  const disco = (r: number, cor: string): void => {
+    g.fillStyle = cor
+    for (let i = -r; i <= r; i++) {
+      const m = Math.floor(Math.sqrt((r + 0.4) ** 2 - i * i))
+      g.fillRect(x - m, y + i, m * 2 + 1, 1)
+    }
+  }
+  const abre = Math.min(1, a.idade / 0.12)
+  disco(Math.round(8 * abre), '#231c35')
+  disco(Math.round(7 * abre), '#ffffff')
+  disco(Math.round(6 * abre), resta > 0.35 ? '#ffe14d' : '#ff8d8f')
+  if (abre === 1) escrever(g, `${vezes}x`, x + 1, y - 5, { cor: '#231c35', contorno: null })
+  const r = 9 + Math.round(resta * 9)
+  aro(g, x, y, r + 1, '#231c35')
+  aro(g, x, y, r, '#ffffff')
+}
+
+/** Circunferência de um pixel (Bresenham). */
+function aro(g: Pincel, x: number, y: number, r: number, cor: string): void {
+  g.fillStyle = cor
+  for (let a = 0, b = r, d = 1 - r; a <= b; a++) {
+    for (const [p, q] of [[a, b], [b, a]]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.fillRect(x + p * sx, y + q * sy, 1, 1)
+    if (d < 0) d += 2 * a + 3
+    else d += 2 * (a - b--) + 5
   }
 }
 

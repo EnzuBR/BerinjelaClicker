@@ -79,8 +79,15 @@ export interface Estado {
   /** segundos jogados quando cada região caiu, no melhor ciclo */
   recordes: (number | null)[]
   salvoEm: number
+  /** cliques por segundo no meio da briga, medidos nas escaramuças: é com eles que o veredito é feito */
+  ritmo: number
   opcoes: Opcoes
 }
+
+/** De quem ainda não brigou. */
+export const RITMO = 6
+/** Segundos até a dourada: a primeira da partida, e depois o intervalo entre uma e outra. */
+export const DOURADA_VEM = { primeira: 150, de: 120, ate: 240 }
 
 export const OPCOES_PADRAO: Opcoes = { musica: 0.5, efeitos: 0.7, numeros: true, tremer: true }
 
@@ -102,16 +109,16 @@ export function novoEstado(agora = 0): Estado {
     missao: 0, missaoBase: 0,
     conquistas: [], trofeusVistos: 0,
     skins: ['beri'], skin: 'beri',
-    bonus: [], proximaDourada: 75,
+    bonus: [], proximaDourada: DOURADA_VEM.primeira,
     contadores: novosContadores(),
     vistos: [], grafias: [], lembranca: [],
     tempoCiclo: 0,
     recordes: Array.from({ length: 12 }, () => null),
     salvoEm: agora,
+    ritmo: RITMO,
     opcoes: { ...OPCOES_PADRAO },
   }
 }
-
 
 export const viu = (e: Estado, chave: string): boolean => e.vistos.includes(chave)
 export function marcarVisto(e: Estado, chave: string): boolean {
