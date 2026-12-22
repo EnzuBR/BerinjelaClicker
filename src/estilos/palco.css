@@ -163,16 +163,24 @@
   .proposta strong { display: none; }
 }
 
-/* ------------------------------------------------ celular deitado: a banca continua do lado, mais magra */
-@media (max-height: 520px) and (orientation: landscape) {
-  :root { --painel-largura: min(380px, 52vw); }
-  .app, .conversa { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-  /* vida e tempo numa linha só, com o nome dentro da barra */
-  .luta-topo { top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: center; width: min(760px, calc(100% - 24px)); }
+/* com pouca altura o nome entra na barra de vida, e sobra cena */
+@media (max-height: 520px) {
+  .luta-topo { display: grid; gap: 8px 16px; align-items: center; }
   .luta-nome, .luta-topo > .barra-vida { grid-area: 1 / 1; }
   .luta-nome { z-index: 1; margin: 0; padding: 0 12px 4px; }
   .luta-nome strong { font-size: 20px; line-height: 24px; }
   .luta-tempo { margin: 0; }
+}
+@media (max-height: 520px) and (orientation: portrait) {
+  .proposta { top: calc(80px + env(safe-area-inset-top)); }
+}
+
+/* ------------------------------------------------ celular deitado: a banca continua do lado, mais magra */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --painel-largura: min(380px, 52vw); }
+  .app, .conversa { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  /* vida e tempo numa linha só */
+  .luta-topo { top: 8px; grid-template-columns: minmax(0, 1fr) 200px; width: min(760px, calc(100% - 24px)); }
   .luta-base { min-height: 56px; }
   .proposta { top: 56px; width: min(300px, calc(50% - 144px)); padding: 4px 8px 12px; }
 }
