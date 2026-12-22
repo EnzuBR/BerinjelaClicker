@@ -1,0 +1,496 @@
+// O jogo em si: junta estado, relógio, batalha, dourada, missões e a fila de cenas.
+// Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
+import { CONQUISTA, CONQUISTAS, PREMIO_CONQUISTA } from '../dados/conquistas'
+import { GENES } from '../dados/genetica'
+import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
+import { basePraMissao, missaoAtual, PREMIO_MISSAO } from '../dados/missoes'
+import { atoDaRegiao, QTD_REGIOES, type Fala } from '../dados/regioes'
+import { SKIN } from '../dados/skins'
+import * as campanha from './campanha'
+import * as eco from './economia'
+import { marcarVisto, viu, type Estado, type TipoBonus } from './estado'
+import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
+import { entre, type Sorteio } from './numeros'
+
+export type EfeitoDourado = TipoBonus | 'achado' | 'chuva'
+
+/** Berinjela dourada boiando na fazenda. x vai de -1 (borda esquerda) a 1; y em pixels do palco. */
+export interface Dourada {
+  x: number
+  y: number
+  idade: number
+  resta: number
+}
+export interface Pingo {
+  id: number
+  x: number
+  y: number
+  vy: number
+}
+
+export type Cena =
+  | { tipo: 'abertura' }
+  | { tipo: 'ato'; ato: 1 | 2 | 3 }
+  | { tipo: 'dialogo'; falas: Fala[]; regiao: number; depois?: () => void }
+  | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number }
+  | { tipo: 'jornal'; regiao: number }
+  | { tipo: 'placa' }
+  | { tipo: 'ausencia'; segundos: number; ganho: number }
+  | { tipo: 'final'; paz: boolean }
+  | { tipo: 'replantio' }
+  | { tipo: 'banco'; comecando: boolean }
+
+/** Cartão que aparece em cima do palco depois de uma escaramuça ou de uma derrota. */
+export interface ResultadoLuta {
+  venceu: boolean
+  regiao: number
+  etapa: number
+  berinjelas: number
+  gemas: number
+  /** quanto da vida ainda faltava, de 0 a 1 */
+  faltou: number
+}
+
+export type EventoJogo =
+  | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
+  | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
+  | { tipo: 'semSaldo' }
+  | { tipo: 'missao'; texto: string; premio: number }
+  | { tipo: 'conquista'; id: string }
+  | { tipo: 'douradaVeio' }
+  | { tipo: 'douradaFoi' }
+  | { tipo: 'douradaPegou'; efeito: EfeitoDourado; valor: number; segundos: number }
+  | { tipo: 'pingo'; valor: number; x: number; y: number }
+  | { tipo: 'bonusFim'; bonus: TipoBonus }
+  | { tipo: 'lutaComecou'; regiao: number; etapa: number }
+  | { tipo: 'luta'; ev: EventoLuta }
+  | { tipo: 'lutaDecidida'; resultado: 'vitoria' | 'derrota' | 'paz'; chefe: boolean }
+  | { tipo: 'lutaFechou' }
+  | { tipo: 'regiaoCaiu'; regiao: number }
+  | { tipo: 'recado'; texto: string; novoNarrador: boolean }
+  | { tipo: 'skin'; id: string }
+  | { tipo: 'raposa'; acordou: boolean }
+  | { tipo: 'cena' }
+  | { tipo: 'replantou'; ciclo: number }
+
+const VIDA_DOURADA = 12
+const FECHAMENTO = 1.5
+
+export class Jogo {
+  e: Estado
+  luta: Luta | null = null
+  resultado: ResultadoLuta | null = null
+  dourada: Dourada | null = null
+  pingos: Pingo[] = []
+  fila: Cena[] = []
+  /** enquanto a tela de título está aberta a fazenda rende, mas nada acontece */
+  noTitulo = true
+  private ouvintes = new Set<(ev: EventoJogo) => void>()
+  private fechando = 0
+  private esperaMissao = 0
+  private esperaConquista = 0
+  private contaAgora = 0
+  private galho = 0
+  private proximoPingo = 1
+  readonly r: Sorteio
+  readonly agora: () => number
+
+  constructor(e: Estado, { r = Math.random, agora = Date.now }: { r?: Sorteio; agora?: () => number } = {}) {
+    this.e = e
+    this.r = r
+    this.agora = agora
+  }
+
+  ouvir(f: (ev: EventoJogo) => void): () => void {
+    this.ouvintes.add(f)
+    return () => this.ouvintes.delete(f)
+  }
+  private avisar(ev: EventoJogo): void {
+    for (const f of this.ouvintes) f(ev)
+  }
+
+  // ---------------------------------------------------------------- cenas
+  get cena(): Cena | undefined {
+    return this.fila[0]
+  }
+  mostrar(...cenas: Cena[]): void {
+    this.fila.push(...cenas)
+    this.avisar({ tipo: 'cena' })
+  }
+  avancarCena(): void {
+    const c = this.fila.shift()
+    if (c?.tipo === 'dialogo') c.depois?.()
+    if (c?.tipo === 'final') this.fila.unshift({ tipo: 'replantio' })
+    this.avisar({ tipo: 'cena' })
+  }
+
+  // ---------------------------------------------------------------- relógio
+  tick(dt: number, visivel = true): void {
+    if (!(dt > 0)) return
+    const e = this.e
+    e.contadores.tempo += dt
+    e.tempoCiclo += dt
+    const f = eco.forca(e)
+    eco.colher(e, eco.producao(e, f) * dt)
+    e.contadores.melhorProducao = Math.max(e.contadores.melhorProducao, eco.producaoBase(e, f))
+
+    for (const b of e.bonus) {
+      b.resta -= dt
+      if (b.resta <= 0) this.avisar({ tipo: 'bonusFim', bonus: b.tipo })
+    }
+    if (e.bonus.some((b) => b.resta <= 0)) e.bonus = e.bonus.filter((b) => b.resta > 0)
+
+    if (this.noTitulo) return
+    if (this.luta) {
+      if (visivel) this.passarLuta(Math.min(dt, 0.1), f)
+    } else if (!this.cena) {
+      if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
+      if (visivel) this.passarDourada(Math.min(dt, 1), f)
+    }
+    this.conferir(dt)
+  }
+
+  private galhoClica(dt: number, f: eco.Forca): void {
+    this.galho += dt * 3
+    const n = Math.floor(this.galho)
+    if (n < 1) return
+    this.galho -= n
+    eco.colher(this.e, eco.valorClique(this.e, f) * n)
+  }
+
+  /** Missões, conquistas e recados do narrador. */
+  private conferir(dt: number): void {
+    const e = this.e
+    this.esperaMissao -= dt
+    if (this.esperaMissao <= 0 && !this.cena) {
+      this.esperaMissao = 0.2
+      const m = missaoAtual(e)
+      if (m.feito >= m.alvo) {
+        e.missao++
+        e.missaoBase = basePraMissao(e)
+        e.gemas += PREMIO_MISSAO
+        this.esperaMissao = 1.6
+        this.avisar({ tipo: 'missao', texto: m.texto, premio: PREMIO_MISSAO })
+      }
+    }
+    this.esperaConquista -= dt
+    if (this.esperaConquista > 0) return
+    this.esperaConquista = 1
+    for (const c of CONQUISTAS) if (c.quando && !e.conquistas.includes(c.id) && c.quando(e)) this.conceder(c.id)
+    const hora = new Date(this.agora()).getHours()
+    if (hora === 3 || hora === 4) this.conceder('madrugada')
+    if (this.luta || this.cena) return
+    const recado = RECADOS.find((k) => !viu(e, `recado:${k.id}`) && k.quando(e))
+    if (recado) {
+      marcarVisto(e, `recado:${recado.id}`)
+      this.avisar({ tipo: 'recado', texto: recado.texto, novoNarrador: atoDaRegiao(e.regioes) === 3 })
+    }
+  }
+
+  conceder(id: string): void {
+    const e = this.e
+    if (e.conquistas.includes(id) || !CONQUISTA.has(id)) return
+    e.conquistas.push(id)
+    e.gemas += PREMIO_CONQUISTA
+    this.avisar({ tipo: 'conquista', id })
+  }
+
+  // ---------------------------------------------------------------- cliques
+  /** Um clique no palco. Sem coordenadas, veio do teclado. */
+  clicar(x?: number, y?: number): void {
+    if (this.cena || this.noTitulo) return
+    const e = this.e
+    if (this.luta) {
+      e.contadores.cliques++
+      e.cliquesCiclo++
+      if (x === undefined || y === undefined) cliqueLuta(this.luta, LUGAR.chefe, 130, this.ajuda(eco.forca(e)), null)
+      else cliqueLuta(this.luta, x, y, this.ajuda(eco.forca(e)))
+      return
+    }
+    e.contadores.cliques++
+    e.cliquesCiclo++
+    const f = eco.forca(e)
+    const critico = this.r() < f.critico
+    if (critico) e.contadores.criticos++
+    const valor = eco.valorClique(e, f) * (critico ? eco.CRITICO_VEZES : 1)
+    eco.colher(e, valor)
+    this.avisar({ tipo: 'colheu', valor, critico, x, y })
+  }
+
+  /** Acerta o alvo mais urgente da batalha (atalho de teclado). */
+  clicarAlvo(): void {
+    if (!this.luta || this.cena) return
+    const alvo = alvoUrgente(this.luta)
+    if (!alvo) return
+    this.e.contadores.cliques++
+    this.e.cliquesCiclo++
+    cliqueLuta(this.luta, alvo.x, alvo.y, this.ajuda(eco.forca(this.e)), alvo)
+  }
+
+  // ---------------------------------------------------------------- compras
+  comprarConstrucao(i: number, qtd: number): boolean {
+    const n = qtd === Infinity ? eco.maximoCompravel(this.e, i) : qtd
+    if (!eco.comprarConstrucao(this.e, i, n)) {
+      this.avisar({ tipo: 'semSaldo' })
+      return false
+    }
+    this.avisar({ tipo: 'comprou', oque: 'construcao', id: String(i), qtd: n })
+    return true
+  }
+
+  comprarMelhoria(id: string): boolean {
+    if (!eco.comprarMelhoria(this.e, id)) {
+      this.avisar({ tipo: 'semSaldo' })
+      return false
+    }
+    this.avisar({ tipo: 'comprou', oque: 'melhoria', id, qtd: 1 })
+    return true
+  }
+
+  comprarSkin(id: string): boolean {
+    const s = SKIN.get(id)
+    const e = this.e
+    if (!s?.preco || e.skins.includes(id)) return false
+    if (e.gemas < s.preco) {
+      this.avisar({ tipo: 'semSaldo' })
+      return false
+    }
+    e.gemas -= s.preco
+    e.skins.push(id)
+    this.avisar({ tipo: 'comprou', oque: 'skin', id, qtd: 1 })
+    this.usarSkin(id)
+    return true
+  }
+
+  usarSkin(id: string): void {
+    if (!this.e.skins.includes(id)) return
+    this.e.skin = id
+    this.avisar({ tipo: 'skin', id })
+  }
+
+  comprarGene(id: string): boolean {
+    const g = GENES.find((o) => o.id === id)
+    const e = this.e
+    if (!g || e.genes.includes(id)) return false
+    if (e.sementes < g.custo) {
+      this.avisar({ tipo: 'semSaldo' })
+      return false
+    }
+    e.sementes -= g.custo
+    e.genes.push(id)
+    campanha.aplicarGenesDeInicio(e)
+    this.avisar({ tipo: 'comprou', oque: 'gene', id, qtd: 1 })
+    return true
+  }
+
+  // ---------------------------------------------------------------- batalha
+  /** Vai pra próxima batalha da campanha, passando pelo diálogo se for a primeira vez com o chefe. */
+  lutar(): void {
+    const e = this.e
+    if (this.luta || this.cena || e.regioes >= QTD_REGIOES) return
+    this.resultado = null
+    const chave = `ciclo:antes:${e.regioes}`
+    if (e.etapa >= 3 && marcarVisto(e, chave)) {
+      this.mostrar({ tipo: 'dialogo', falas: dialogo(e.regioes, 'antes', e.ciclo), regiao: e.regioes, depois: () => this.comecarLuta() })
+    } else this.comecarLuta()
+  }
+
+  private comecarLuta(): void {
+    const e = this.e
+    this.dourada = null
+    this.pingos = []
+    this.fechando = 0
+    this.contaAgora = 0
+    e.contadores.batalhas++
+    this.luta = novaLuta(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), eco.forca(e).tempoLuta)
+    this.avisar({ tipo: 'lutaComecou', regiao: e.regioes, etapa: e.etapa })
+  }
+
+  fugir(): void {
+    if (!this.luta || this.luta.fim) return
+    this.luta = null
+    this.avisar({ tipo: 'lutaFechou' })
+  }
+
+  fecharResultado(): void {
+    this.resultado = null
+  }
+
+  private ajuda(f: eco.Forca): Ajuda {
+    const e = this.e
+    return {
+      clique: eco.danoClique(e, f), ataque: eco.danoFazenda(e, f), critico: f.critico, cascaGrossa: f.cascaGrossa, r: this.r,
+      emitir: (ev) => {
+        const c = e.contadores
+        if (ev.tipo === 'golpe' && ev.critico) c.criticos++
+        else if (ev.tipo === 'toin') c.toins++
+        else if (ev.tipo === 'estouro') c.tomates++
+        else if (ev.tipo === 'aviaoCaiu') c.avioes++
+        this.avisar({ tipo: 'luta', ev })
+      },
+    }
+  }
+
+  private passarLuta(dt: number, f: eco.Forca): void {
+    const l = this.luta!
+    if (!l.fim) {
+      passoLuta(l, dt, this.ajuda(f))
+      if (l.alvos.some((a) => a.tipo === 'conta')) {
+        this.contaAgora += dt
+        this.e.contadores.contaPendurada = Math.max(this.e.contadores.contaPendurada, this.contaAgora)
+      } else this.contaAgora = 0
+    }
+    if (!l.fim) return
+    if (this.fechando === 0) {
+      this.fechando = l.truque === 'ultima' ? 2.4 : FECHAMENTO
+      this.avisar({ tipo: 'lutaDecidida', resultado: l.fim, chefe: l.chefe })
+    }
+    this.fechando -= dt
+    if (this.fechando <= 0) this.fecharLuta(l)
+  }
+
+  private fecharLuta(l: Luta): void {
+    const e = this.e
+    this.luta = null
+    this.fechando = 0
+    if (l.fim === 'derrota') {
+      e.contadores.derrotas++
+      this.resultado = { venceu: false, regiao: l.regiao, etapa: l.etapa, berinjelas: 0, gemas: 0, faltou: l.hp / l.hpMax }
+      this.avisar({ tipo: 'lutaFechou' })
+      return
+    }
+    const paz = l.fim === 'paz'
+    const a = campanha.vencerBatalha(e)
+    this.avisar({ tipo: 'lutaFechou' })
+    if (a.regiao === null) {
+      this.resultado = { venceu: true, regiao: l.regiao, etapa: l.etapa, berinjelas: a.premio.berinjelas, gemas: a.premio.gemas, faltou: 0 }
+      return
+    }
+    if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
+    this.avisar({ tipo: 'regiaoCaiu', regiao: a.regiao })
+    if (a.fim) {
+      e.contadores.finais++
+      if (paz) e.contadores.pazes++
+      const falas: Fala[] = paz ? ULTIMA.paz.map((texto) => ({ quem: 'chefe', texto })) : dialogo(a.regiao, 'depois', e.ciclo)
+      this.mostrar({ tipo: 'dialogo', falas, regiao: a.regiao }, { tipo: 'final', paz })
+      return
+    }
+    const cenas: Cena[] = [
+      { tipo: 'dialogo', falas: dialogo(a.regiao, 'depois', e.ciclo), regiao: a.regiao },
+      { tipo: 'conquista', regiao: a.regiao, skin: a.skin, berinjelas: a.premio.berinjelas, gemas: a.premio.gemas },
+      { tipo: 'jornal', regiao: a.regiao },
+    ]
+    const ato = atoDaRegiao(e.regioes)
+    if (ato !== atoDaRegiao(a.regiao)) cenas.push({ tipo: 'ato', ato })
+    this.mostrar(...cenas)
+  }
+
+  // ---------------------------------------------------------------- berinjela dourada
+  private passarDourada(dt: number, f: eco.Forca): void {
+    const e = this.e
+    for (const p of this.pingos) p.y += p.vy * dt
+    if (this.pingos.some((p) => p.y > 190)) this.pingos = this.pingos.filter((p) => p.y <= 190)
+    const d = this.dourada
+    if (d) {
+      d.idade += dt
+      d.resta -= dt
+      if (d.resta > 0) return
+      this.dourada = null
+      e.contadores.douradasPerdidas++
+      e.proximaDourada = entre(60, 150, this.r)
+      this.avisar({ tipo: 'douradaFoi' })
+      return
+    }
+    e.proximaDourada -= dt * f.douradaFrequencia
+    if (e.proximaDourada > 0) return
+    this.dourada = { x: entre(-0.8, 0.8, this.r), y: entre(52, 104, this.r), idade: 0, resta: VIDA_DOURADA }
+    this.avisar({ tipo: 'douradaVeio' })
+  }
+
+  pegarDourada(): void {
+    if (!this.dourada) return
+    const e = this.e
+    const f = eco.forca(e)
+    this.dourada = null
+    e.contadores.douradas++
+    e.proximaDourada = entre(60, 150, this.r)
+    const s = this.r()
+    let efeito: EfeitoDourado = s < 0.36 ? 'safra' : s < 0.56 ? 'dedo' : s < 0.84 ? 'achado' : s < 0.94 ? 'xepa' : 'chuva'
+    if (e.regioes === 0 && (efeito === 'xepa' || efeito === 'chuva')) efeito = 'achado'
+    let valor = 0
+    let segundos = 0
+    if (efeito === 'achado') {
+      const p = eco.producaoBase(e, f)
+      valor = Math.ceil(13 + Math.min(e.berinjelas * 0.15 + p * 60, p * 600))
+      eco.colher(e, valor)
+    } else if (efeito === 'chuva') {
+      this.pingos = Array.from({ length: 16 }, () => ({ id: this.proximoPingo++, x: entre(-0.85, 0.85, this.r), y: entre(-120, 20, this.r), vy: entre(26, 42, this.r) }))
+    } else {
+      segundos = { safra: 30, dedo: 10, xepa: 20 }[efeito] * f.douradaDuracao
+      const ja = e.bonus.find((b) => b.tipo === efeito)
+      if (ja) {
+        ja.resta = Math.max(ja.resta, segundos)
+        ja.total = segundos
+      } else e.bonus.push({ tipo: efeito, resta: segundos, total: segundos })
+    }
+    this.avisar({ tipo: 'douradaPegou', efeito, valor, segundos })
+  }
+
+  pegarPingo(id: number): void {
+    const p = this.pingos.find((o) => o.id === id)
+    if (!p) return
+    this.pingos = this.pingos.filter((o) => o !== p)
+    const f = eco.forca(this.e)
+    const valor = Math.ceil(eco.producaoBase(this.e, f) * 12 + eco.valorClique(this.e, f) * 5)
+    eco.colher(this.e, valor)
+    this.avisar({ tipo: 'pingo', valor, x: p.x, y: p.y })
+  }
+
+  // ---------------------------------------------------------------- achados
+  lerPlaca(): void {
+    if (this.cena || this.luta) return
+    const v = versaoDaPlaca(this.e.regioes)
+    const mudou = this.e.vistos.some((k) => k.startsWith('placa:') && Number(k.slice(6)) < v)
+    marcarVisto(this.e, `placa:${v}`)
+    this.mostrar({ tipo: 'placa' })
+    if (mudou) this.conceder('placa')
+  }
+
+  cutucarRaposa(): void {
+    const e = this.e
+    e.contadores.raposa++
+    const acordou = e.contadores.raposa >= 10
+    if (acordou && !e.skins.includes('raposa')) e.skins.push('raposa')
+    this.avisar({ tipo: 'raposa', acordou })
+  }
+
+  compartilhou(): void {
+    this.e.contadores.compartilhou++
+  }
+
+  /** Credita o que a fazenda fez com o jogo fechado. */
+  voltar(): void {
+    const e = this.e
+    if (!e.salvoEm) return
+    const fora = (this.agora() - e.salvoEm) / 1000
+    if (fora < 60) return
+    const { segundos, ganho } = eco.ganhoAusente(e, fora)
+    if (fora >= 8 * 3600) this.conceder('voltou')
+    if (ganho < 1) return
+    eco.colher(e, ganho)
+    if (fora >= 300) this.mostrar({ tipo: 'ausencia', segundos, ganho })
+  }
+
+  // ---------------------------------------------------------------- replantio
+  replantar(): void {
+    if (this.e.regioes < QTD_REGIOES) return
+    this.e = campanha.replantar(this.e)
+    this.luta = null
+    this.resultado = null
+    this.dourada = null
+    this.pingos = []
+    this.fila = [{ tipo: 'banco', comecando: true }, { tipo: 'abertura' }]
+    this.avisar({ tipo: 'replantou', ciclo: this.e.ciclo })
+    this.avisar({ tipo: 'cena' })
+  }
+}

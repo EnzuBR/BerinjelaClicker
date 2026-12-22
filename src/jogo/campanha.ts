@@ -1,0 +1,104 @@
+// A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
+import { QTD_REGIOES, REGIOES } from '../dados/regioes'
+import { SKIN_DA_REGIAO, SKINS_DO_CICLO } from '../dados/skins'
+import { producaoBase, temGene } from './economia'
+import { novoEstado, type Estado } from './estado'
+import { bonito } from './numeros'
+
+/** Quanto a resistência engrossa a cada replantio (depois do 5º ciclo segue multiplicando). */
+const DUREZA = [1, 7, 32, 260, 3000]
+export const dureza = (ciclo: number): number => (ciclo <= DUREZA.length ? DUREZA[ciclo - 1] : DUREZA[DUREZA.length - 1] * 3 ** (ciclo - DUREZA.length))
+
+/** O começo do ciclo endurece menos: a volta pelo bairro tem que ser rápida. */
+export const vidaInimigo = (e: Estado, regiao: number, etapa: number): number =>
+  bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e.ciclo) ** (0.35 + (0.65 * regiao) / (QTD_REGIOES - 1)))
+
+export interface Premio {
+  berinjelas: number
+  gemas: number
+}
+
+export function recompensaBatalha(e: Estado, regiao: number, etapa: number): Premio {
+  const chefe = etapa >= 3
+  const base = producaoBase(e)
+  return {
+    berinjelas: Math.ceil(Math.max(20 * (regiao + 1), base * (chefe ? 240 : 60))),
+    gemas: chefe ? 1000 + regiao * 100 : 150 + regiao * 10,
+  }
+}
+
+export interface Avanco {
+  premio: Premio
+  /** região que acabou de cair, se caiu */
+  regiao: number | null
+  skin: string | null
+  fim: boolean
+}
+
+/** Registra uma vitória e devolve o que ela rendeu. */
+export function vencerBatalha(e: Estado): Avanco {
+  const regiao = e.regioes
+  const chefe = e.etapa >= 3
+  const premio = recompensaBatalha(e, regiao, e.etapa)
+  e.berinjelas += premio.berinjelas
+  e.colhidas += premio.berinjelas
+  e.colhidasSempre += premio.berinjelas
+  e.gemas += premio.gemas
+  e.contadores.vitorias++
+  if (!chefe) {
+    // Pular a Novela: uma escaramuça e já vem o chefe
+    e.etapa = temGene(e, 'pular_novela') ? 3 : e.etapa + 1
+    return { premio, regiao: null, skin: null, fim: false }
+  }
+  e.regioes++
+  e.etapa = 0
+  const antes = e.recordes[regiao]
+  if (antes === null || e.tempoCiclo < antes) e.recordes[regiao] = Math.round(e.tempoCiclo)
+  const skin = SKIN_DA_REGIAO[regiao] ?? null
+  const ganhou = skin && !e.skins.includes(skin) ? skin : null
+  if (ganhou) e.skins.push(ganhou)
+  return { premio, regiao, skin: ganhou, fim: e.regioes >= QTD_REGIOES }
+}
+
+/** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
+export const COLHEITA_REFERENCIA = 3.8e19
+
+export function sementesDoReplantio(e: Estado): number {
+  if (e.regioes < QTD_REGIOES) return 0
+  return Math.max(6, Math.floor(12 * (e.colhidas / COLHEITA_REFERENCIA) ** 0.22))
+}
+
+/** Começa o próximo ciclo. O que é de verdade seu (gemas, skins, conquistas, sementes) fica. */
+export function replantar(e: Estado): Estado {
+  const ganhas = sementesDoReplantio(e)
+  const n = novoEstado(e.salvoEm)
+  n.ciclo = e.ciclo + 1
+  n.sementes = e.sementes + ganhas
+  n.sementesTotais = e.sementesTotais + ganhas
+  n.genes = [...e.genes]
+  n.gemas = e.gemas
+  n.missao = e.missao
+  n.missaoBase = e.missaoBase
+  n.conquistas = [...e.conquistas]
+  n.skins = [...e.skins]
+  for (const s of SKINS_DO_CICLO[n.ciclo] ?? []) if (!n.skins.includes(s)) n.skins.push(s)
+  n.skin = 'beri'
+  n.contadores = { ...e.contadores }
+  n.vistos = e.vistos.filter((v) => !v.startsWith('ciclo:'))
+  n.grafias = [...e.grafias]
+  n.recordes = [...e.recordes]
+  n.colhidasSempre = e.colhidasSempre
+  n.opcoes = { ...e.opcoes }
+  n.lembranca = e.melhorias.filter((id) => /^(click|super)_/.test(id))
+  aplicarGenesDeInicio(n)
+  return n
+}
+
+/** Genes que mexem no começo do ciclo. Chamado de novo a cada gene comprado: não acumula. */
+export function aplicarGenesDeInicio(n: Estado): void {
+  if (temGene(n, 'crioula')) {
+    n.construcoes[0] = Math.max(n.construcoes[0], 10)
+    n.construcoes[1] = Math.max(n.construcoes[1], 5)
+  }
+  if (temGene(n, 'memoria')) for (const id of n.lembranca) if (!n.melhorias.includes(id)) n.melhorias.push(id)
+}

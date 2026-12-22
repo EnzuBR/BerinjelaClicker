@@ -1,0 +1,170 @@
+// A conta da fazenda. Funções puras sobre o Estado: o jogo, os testes e o simulador usam as mesmas.
+import { CONSTRUCOES, CRESCIMENTO, regiaoPraLiberar } from '../dados/construcoes'
+import { BONUS_POR_SEMENTE } from '../dados/genetica'
+import { MELHORIA, MELHORIAS, type Melhoria } from '../dados/melhorias'
+import type { Estado, TipoBonus } from './estado'
+
+export const SAFRA_VEZES = 7
+export const DEDO_VEZES = 20
+export const XEPA_DESCONTO = 0.75
+export const POR_CONQUISTA = 0.01
+
+const tem = (lista: string[], id: string): boolean => lista.includes(id)
+export const temGene = (e: Estado, id: string): boolean => tem(e.genes, id)
+export const temBonus = (e: Estado, tipo: TipoBonus): boolean => e.bonus.some((b) => b.tipo === tipo)
+
+/** Efeitos somados de tudo que foi comprado. */
+export interface Forca {
+  construcao: number[]
+  sinergia: { ganha: number; por: number; soma: number }[]
+  tudo: number
+  clique: number
+  cliquePct: number
+  /** multiplica o clique inteiro, com a parte da produção junto */
+  cliqueTotal: number
+  ataque: number
+  tempoLuta: number
+  critico: number
+  cascaGrossa: boolean
+  douradaFrequencia: number
+  douradaDuracao: number
+}
+
+export function forca(e: Estado): Forca {
+  const f: Forca = {
+    construcao: CONSTRUCOES.map(() => 1), sinergia: [], tudo: 1, clique: 1, cliquePct: 0, cliqueTotal: 1, ataque: 1, tempoLuta: 0, critico: 0,
+    cascaGrossa: false, douradaFrequencia: 1, douradaDuracao: 1,
+  }
+  for (const id of e.melhorias) {
+    const ef = MELHORIA.get(id)?.efeito
+    if (!ef) continue
+    switch (ef.tipo) {
+      case 'construcao': f.construcao[ef.qual] *= ef.vezes; break
+      case 'sinergia': f.sinergia.push(ef); break
+      case 'tudo': f.tudo *= ef.vezes; break
+      case 'clique': f.clique *= ef.vezes; break
+      case 'cliquePct': f.cliquePct += ef.soma; break
+      case 'ataque': f.ataque *= ef.vezes; break
+      case 'tempoLuta': f.tempoLuta += ef.soma; break
+      case 'critico': f.critico += ef.soma; break
+      case 'cascaGrossa': f.cascaGrossa = true; break
+      case 'douradaFrequencia': f.douradaFrequencia *= ef.vezes; break
+      case 'douradaDuracao': f.douradaDuracao *= ef.vezes; break
+    }
+  }
+  if (temGene(e, 'raiz_forte')) f.cliqueTotal *= 2
+  if (temGene(e, 'casca_dura')) f.ataque *= 1.5
+  if (temGene(e, 'polinizacao')) f.douradaFrequencia *= 2
+  if (temGene(e, 'transgenica')) f.tudo *= 2
+  if (temGene(e, 'terra_roxa')) f.tudo *= 3
+  return f
+}
+
+/** Multiplicador que vem de sementes e conquistas (vale pra produção e pro clique). */
+export function heranca(e: Estado): number {
+  const porSemente = BONUS_POR_SEMENTE * (temGene(e, 'dna') ? 2 : 1)
+  return (1 + porSemente * e.sementesTotais) * (1 + POR_CONQUISTA * e.conquistas.length)
+}
+
+/** Produção por segundo de cada construção, sem os bônus de tempo limitado. */
+export function producaoPorConstrucao(e: Estado, f = forca(e)): number[] {
+  const geral = f.tudo * heranca(e)
+  const sin = CONSTRUCOES.map(() => 1)
+  for (const s of f.sinergia) sin[s.ganha] += s.soma * e.construcoes[s.por]
+  return CONSTRUCOES.map((c, i) => c.producao * e.construcoes[i] * f.construcao[i] * sin[i] * geral)
+}
+
+export const producaoBase = (e: Estado, f = forca(e)): number => producaoPorConstrucao(e, f).reduce((a, b) => a + b, 0)
+
+/** Produção por segundo valendo agora, com Safra Boa e tudo. */
+export const producao = (e: Estado, f = forca(e)): number => producaoBase(e, f) * (temBonus(e, 'safra') ? SAFRA_VEZES : 1)
+
+/** Quanto rende um clique (sem crítico). */
+export function valorClique(e: Estado, f = forca(e)): number {
+  const base = f.clique * heranca(e) + producao(e, f) * f.cliquePct
+  return base * f.cliqueTotal * (temBonus(e, 'dedo') ? DEDO_VEZES : 1)
+}
+
+export const CRITICO_VEZES = 7
+
+// Na batalha a força vem da produção de base. Os bônus dourados ajudam, mas não decidem sozinhos.
+export const FATOR_ATAQUE = 0.2
+export const SAFRA_NA_LUTA = 2
+export const DEDO_NA_LUTA = 3
+
+/** Dano por segundo da fazenda. */
+export const danoFazenda = (e: Estado, f = forca(e)): number => producaoBase(e, f) * FATOR_ATAQUE * f.ataque * (temBonus(e, 'safra') ? SAFRA_NA_LUTA : 1)
+
+/** Dano de um clique comum. */
+export const danoClique = (e: Estado, f = forca(e)): number => (f.clique * heranca(e) + producaoBase(e, f) * f.cliquePct) * f.cliqueTotal * (temBonus(e, 'dedo') ? DEDO_NA_LUTA : 1)
+
+export function desconto(e: Estado): number {
+  return (temBonus(e, 'xepa') ? XEPA_DESCONTO : 1) * (temGene(e, 'enxerto') ? 0.9 : 1)
+}
+
+/** Custo de comprar `qtd` unidades da construção `i`. */
+export function custoConstrucao(e: Estado, i: number, qtd = 1): number {
+  const n = e.construcoes[i]
+  const um = CONSTRUCOES[i].custo * CRESCIMENTO ** n
+  return Math.ceil(((um * (CRESCIMENTO ** qtd - 1)) / (CRESCIMENTO - 1)) * desconto(e))
+}
+
+/** Quantas dá pra comprar com o dinheiro de agora. */
+export function maximoCompravel(e: Estado, i: number): number {
+  const um = CONSTRUCOES[i].custo * CRESCIMENTO ** e.construcoes[i] * desconto(e)
+  if (e.berinjelas < um) return 0
+  let n = Math.floor(Math.log((e.berinjelas * (CRESCIMENTO - 1)) / um + 1) / Math.log(CRESCIMENTO))
+  while (n > 0 && custoConstrucao(e, i, n) > e.berinjelas) n--
+  while (custoConstrucao(e, i, n + 1) <= e.berinjelas) n++
+  return n
+}
+
+export const custoMelhoria = (e: Estado, m: Melhoria): number => Math.ceil(m.custo * (temBonus(e, 'xepa') ? XEPA_DESCONTO : 1))
+
+export const construcaoLiberada = (e: Estado, i: number): boolean => e.regioes >= regiaoPraLiberar(i)
+
+export function melhoriaVisivel(e: Estado, m: Melhoria): boolean {
+  if (tem(e.melhorias, m.id)) return false
+  const x = m.exige
+  if (x.regioes !== undefined && e.regioes < x.regioes) return false
+  if (x.construcao && e.construcoes[x.construcao[0]] < x.construcao[1]) return false
+  if (x.cliques !== undefined && e.cliquesCiclo < x.cliques) return false
+  if (x.melhoria && !tem(e.melhorias, x.melhoria)) return false
+  // a primeira só aparece quando a pessoa já entendeu que clicar rende
+  return m.id !== 'click_1' || e.colhidas >= 25
+}
+
+export const melhoriasVisiveis = (e: Estado): Melhoria[] => MELHORIAS.filter((m) => melhoriaVisivel(e, m)).sort((a, b) => a.custo - b.custo)
+
+export function colher(e: Estado, qtd: number): void {
+  e.berinjelas += qtd
+  e.colhidas += qtd
+  e.colhidasSempre += qtd
+}
+
+export function comprarConstrucao(e: Estado, i: number, qtd = 1): boolean {
+  if (qtd < 1 || !construcaoLiberada(e, i)) return false
+  const custo = custoConstrucao(e, i, qtd)
+  if (e.berinjelas < custo) return false
+  e.berinjelas -= custo
+  e.construcoes[i] += qtd
+  return true
+}
+
+export function comprarMelhoria(e: Estado, id: string): boolean {
+  const m = MELHORIA.get(id)
+  if (!m || !melhoriaVisivel(e, m)) return false
+  const custo = custoMelhoria(e, m)
+  if (e.berinjelas < custo) return false
+  e.berinjelas -= custo
+  e.melhorias.push(id)
+  return true
+}
+
+/** O que a fazenda rendeu com o jogo fechado. */
+export function ganhoAusente(e: Estado, segundos: number): { segundos: number; ganho: number } {
+  const teto = temGene(e, 'noturna') ? 24 * 3600 : 8 * 3600
+  const taxa = temGene(e, 'noturna') ? 1 : 0.5
+  const s = Math.max(0, Math.min(segundos, teto))
+  return { segundos: s, ganho: producaoBase(e) * s * taxa }
+}

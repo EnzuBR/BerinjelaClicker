@@ -1,0 +1,107 @@
+// Salvar, carregar, exportar e importar. Tudo que entra passa por `higienizar`: save velho, torto ou
+// editado na mão não pode derrubar o jogo.
+import { CONQUISTA } from '../dados/conquistas'
+import { GENES } from '../dados/genetica'
+import { MELHORIA } from '../dados/melhorias'
+import { SKIN } from '../dados/skins'
+import { novoEstado, novosContadores, OPCOES_PADRAO, type Bonus, type Estado } from './estado'
+
+export const CHAVE = 'berinjela-clicker-v2'
+
+const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const numero = (v: unknown, padrao = 0, min = 0, max = 1e300): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : padrao)
+const inteiro = (v: unknown, padrao = 0, min = 0, max = 1e9): number => Math.floor(numero(v, padrao, min, max))
+const textos = (v: unknown, vale: (s: string) => boolean = () => true): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && s.length < 80 && vale(s)))] : []
+
+/** Transforma qualquer coisa num Estado válido, ou devolve null se não for um save nosso. */
+export function higienizar(bruto: unknown): Estado | null {
+  if (!ehObjeto(bruto) || bruto.versao !== 1) return null
+  const e = novoEstado()
+  e.berinjelas = numero(bruto.berinjelas)
+  e.colhidas = Math.max(e.berinjelas, numero(bruto.colhidas))
+  e.colhidasSempre = Math.max(e.colhidas, numero(bruto.colhidasSempre))
+  e.cliquesCiclo = numero(bruto.cliquesCiclo)
+  e.gemas = numero(bruto.gemas)
+  const quantas = Array.isArray(bruto.construcoes) ? bruto.construcoes : []
+  e.construcoes = e.construcoes.map((_, i) => inteiro(quantas[i], 0, 0, 5000))
+  e.melhorias = textos(bruto.melhorias, (id) => MELHORIA.has(id))
+  e.lembranca = textos(bruto.lembranca, (id) => MELHORIA.has(id))
+  e.regioes = inteiro(bruto.regioes, 0, 0, 12)
+  e.etapa = inteiro(bruto.etapa, 0, 0, 3)
+  e.ciclo = inteiro(bruto.ciclo, 1, 1)
+  e.sementesTotais = inteiro(bruto.sementesTotais)
+  e.sementes = Math.min(e.sementesTotais, inteiro(bruto.sementes))
+  e.genes = textos(bruto.genes, (id) => GENES.some((g) => g.id === id))
+  e.missao = inteiro(bruto.missao)
+  e.missaoBase = numero(bruto.missaoBase)
+  e.conquistas = textos(bruto.conquistas, (id) => CONQUISTA.has(id))
+  e.skins = [...new Set(['beri', ...textos(bruto.skins, (id) => SKIN.has(id))])]
+  e.skin = typeof bruto.skin === 'string' && e.skins.includes(bruto.skin) ? bruto.skin : 'beri'
+  e.bonus = (Array.isArray(bruto.bonus) ? bruto.bonus : []).filter(
+    (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) < 600 && numero(b.total) > 0,
+  )
+  e.proximaDourada = numero(bruto.proximaDourada, 75, 0, 300)
+  const contas = ehObjeto(bruto.contadores) ? bruto.contadores : {}
+  for (const k of Object.keys(novosContadores()) as (keyof Estado['contadores'])[]) e.contadores[k] = numero(contas[k])
+  e.vistos = textos(bruto.vistos)
+  e.grafias = textos(bruto.grafias)
+  e.tempoCiclo = numero(bruto.tempoCiclo)
+  const marcas = Array.isArray(bruto.recordes) ? bruto.recordes : []
+  e.recordes = e.recordes.map((_, i) => (typeof marcas[i] === 'number' && Number.isFinite(marcas[i]) && marcas[i] > 0 ? marcas[i] : null))
+  e.salvoEm = numero(bruto.salvoEm)
+  const op = ehObjeto(bruto.opcoes) ? bruto.opcoes : {}
+  e.opcoes = {
+    musica: numero(op.musica, OPCOES_PADRAO.musica, 0, 1),
+    efeitos: numero(op.efeitos, OPCOES_PADRAO.efeitos, 0, 1),
+    numeros: typeof op.numeros === 'boolean' ? op.numeros : true,
+    tremer: typeof op.tremer === 'boolean' ? op.tremer : true,
+  }
+  return e
+}
+
+/** Save em texto, pra copiar de um aparelho pro outro. */
+export function codificar(e: Estado): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(e))
+  let s = ''
+  for (const b of bytes) s += String.fromCharCode(b)
+  return btoa(s)
+}
+
+export function decodificar(texto: string): Estado | null {
+  try {
+    const s = atob(texto.replace(/\s+/g, ''))
+    const bytes = Uint8Array.from(s, (c) => c.charCodeAt(0))
+    return higienizar(JSON.parse(new TextDecoder().decode(bytes)))
+  } catch {
+    return null
+  }
+}
+
+/** O navegador pode negar o armazenamento (aba anônima, disco cheio): aí o jogo segue sem salvar. */
+export function carregar(): Estado | null {
+  try {
+    const s = localStorage.getItem(CHAVE)
+    return s ? higienizar(JSON.parse(s)) : null
+  } catch {
+    return null
+  }
+}
+
+export function salvar(e: Estado, agora: number): boolean {
+  e.salvoEm = agora
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(e))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function apagar(): void {
+  try {
+    localStorage.removeItem(CHAVE)
+  } catch {
+    // sem armazenamento, não há o que apagar
+  }
+}
