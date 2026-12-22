@@ -27,8 +27,12 @@ function escrever(g: Pincel, s: string, x: number, y: number, tamanho: number, c
   g.font = letra(tamanho)
   g.textAlign = alinha
   if (contorno) {
-    g.fillStyle = TINTA
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 2], [0, 2], [1, 2]]) g.fillText(s, x + dx * contorno, y + dy * contorno)
+    g.strokeStyle = TINTA
+    g.lineJoin = 'miter'
+    // a folga fecha o risquinho de céu que sobraria no miolo do C e entre as letras
+    g.lineWidth = contorno * 2 + 4
+    g.strokeText(s, x, y)
+    g.strokeText(s, x, y + contorno)
   }
   g.fillStyle = cor
   g.fillText(s, x, y)
@@ -98,16 +102,17 @@ export function textoDoCartao(e: Estado, grafia: string): string {
   return `${falar(patente(e.regioes), e.ciclo)} no ${grafia} Clicker. ${quanto}. Duvido você chegar aqui.`
 }
 
-export type ResultadoEnvio = 'enviado' | 'baixado' | 'cancelado'
+/** `baixado`: a imagem foi, mas o navegador não deixou copiar o texto */
+export type ResultadoEnvio = 'enviado' | 'copiado' | 'baixado' | 'cancelado'
 
-/** Abre o "compartilhar" do aparelho. Onde não tem, baixa a imagem e copia o texto. */
+/** No celular abre o "compartilhar". No computador baixa a imagem e copia o texto, porque a janela do Windows não ajuda ninguém. */
 export async function mandarNoGrupo(e: Estado, grafia: string): Promise<ResultadoEnvio> {
   const tela = montarCartao(e, grafia)
   const texto = `${textoDoCartao(e, grafia)} ${ENDERECO}`
   const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/png'))
   if (!blob) return 'cancelado'
   const arquivo = new File([blob], 'revolucao.png', { type: 'image/png' })
-  if (navigator.canShare?.({ files: [arquivo] })) {
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [arquivo] })) {
     try {
       await navigator.share({ files: [arquivo], text: texto })
       return 'enviado'
@@ -123,8 +128,8 @@ export async function mandarNoGrupo(e: Estado, grafia: string): Promise<Resultad
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
   try {
     await navigator.clipboard.writeText(texto)
+    return 'copiado'
   } catch {
-    // sem permissão pra área de transferência: a imagem já foi, o texto fica por conta da pessoa
+    return 'baixado'
   }
-  return 'baixado'
 }

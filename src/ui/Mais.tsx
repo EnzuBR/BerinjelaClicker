@@ -108,7 +108,8 @@ export async function enviarCartao(): Promise<void> {
   const r = await mandarNoGrupo(app.jogo.e, ui.grafia)
   if (r === 'cancelado') return
   app.jogo.compartilhou()
-  if (r === 'baixado') avisar({ tipo: 'sistema', titulo: 'Cartão baixado', texto: 'O texto com o link já está copiado. É só colar no grupo.', icone: 'i_jornal' })
+  if (r === 'enviado') return
+  avisar({ tipo: 'sistema', titulo: 'Cartão baixado', texto: r === 'copiado' ? 'O texto com o link já está copiado. É só colar no grupo.' : 'O link do jogo está escrito nele. É só mandar no grupo.', icone: 'i_jornal' })
 }
 
 function Cartao() {
