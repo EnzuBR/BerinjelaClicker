@@ -8,7 +8,7 @@ As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou dis
 
 É um clicker: você clica na berinjela, colhe berinjela e compra quem colha por você. A colheita paga uma guerra. São doze regiões, da cozinha da Dona Neide até o resto do mundo, e cada chefe se defende de um jeito. Tem a hora de parar de clicar por causa da frigideira, a conta do garçom que come o seu tempo, o formulário do deputado que só vale se for carimbado na ordem.
 
-A história tem três atos e um final (dois, na verdade). Leva de seis a doze horas, conforme o seu ritmo, e a horta continua rendendo com o jogo fechado. Depois do final dá pra replantar, com outro legume no poder.
+A história tem três atos e um final (dois, na verdade). Leva de seis a doze horas, conforme o seu ritmo. Com o jogo fechado quem cuida da horta é a raposa, depois que você contrata ela. E depois do final dá pra replantar, com outro legume no poder.
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ O jogo salva sozinho no navegador. Pra levar a horta pra outro aparelho, é só 
 
 Esta é a segunda versão. A [primeira](https://github.com/kikepuppi/PyGame-BeringelaClicker) é de 2023, um trabalho do primeiro semestre da faculdade de Engenharia de Computação, feito em Pygame pelo Raposo Studios: Zeba, Kike e Sid. Tem um [vídeo dela funcionando](https://youtu.be/gaHF5bncJI4).
 
-O código é todo novo, mas muita coisa veio de lá. As três frases da abertura são as mesmas. O "Click" ainda é a primeira melhoria e ainda custa 50. Beri, Beringuela e Zé da Manga usam os desenhos originais, e o resto do jogo foi desenhado pra combinar com eles, na mesma grade de pixels. A raposa do estúdio agora dorme na fazenda. Não acorda ela.
+O código é todo novo, mas muita coisa veio de lá. As três frases da abertura são as mesmas. O "Click" ainda é a primeira melhoria e ainda custa 50. Beri, Beringuela e Zé da Manga usam os desenhos originais, e o resto do jogo foi desenhado pra combinar com eles, na mesma grade de pixels. A raposa do logo do estúdio virou a vigia da horta: trabalha quando você fecha o jogo, e dorme enquanto você joga. Não acorda ela.
 
 ## Rodar
 

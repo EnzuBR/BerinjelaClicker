@@ -26,11 +26,15 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Construção custa 15% a mais a cada unidade comprada.
 - Cada chefe derrotado libera a construção seguinte, que chega rendendo umas dez vezes mais.
 - O dano da fazenda é 20% da produção por segundo. O do clique vem da mesma conta que a colheita. Um número só pra entender.
-- Com o jogo fechado a horta rende um quarto, por até duas horas, e nunca mais do que a pessoa já colheu. É um agrado pra quem volta. Já foi metade por oito horas, e uma noite de sono pulava uma região inteira.
+- Com o jogo fechado a horta só rende se a raposa foi contratada, e ela é uma das primeiras melhorias. Rende um quarto, por até duas horas, e nunca mais do que a pessoa já colheu. É um agrado pra quem volta. Já foi metade por oito horas, e uma noite de sono pulava uma região inteira.
+- A raposa dorme enquanto a pessoa joga porque o turno dela é o outro. Quem volta logo pega ela acordada por uns segundos.
+- Melhoria que a pessoa ainda não pode pagar mostra a etiqueta enchendo. Já foi um relógio, e parecia que a melhoria estava trancada até ele zerar.
 - Bônus dourado na batalha ajuda, mas vale bem menos que na horta: chefe não pode depender de sorte.
 - Skin nunca mexe em número.
 
-Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de quatro horas e meia a oito horas de robô. Gente de verdade demora um pouco mais.
+Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de quatro horas e meia a oito horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de catorze. Gente de verdade demora um pouco mais.
+
+`calibrar` mede com um robô de ritmo comum, mas o jogo tem que servir pra quem clica devagar e pra quem é fera. Depois de mexer, vale conferir os dois, que os testes também jogam.
 
 ## Os chefes
 
@@ -51,11 +55,26 @@ Cada chefe tem um truque só, explicado em uma frase antes da luta, e que dá pr
 | Cúpula | Madame Fouet | põe propostas em votação, e tem que ler |
 | A última | Dona Neide | você já conhece |
 
-Perder não custa nada.
+Ninguém ganha só martelando, e ninguém fica só assistindo:
+
+- Na escaramuça aparece um ponto fraco, sempre longe de onde a mão está, porque no celular o dedo tapa o que nasce perto dele. Acertar um atrás do outro vale cada vez mais.
+- Na metade da vida o chefe aperta o passo, e não volta atrás nem se curando.
+- Na Dona Neide, o segundo depois que a frigideira baixa vale o dobro.
+
+"Moleza", "Parelho" e "Difícil" não saem de uma conta. O jogo simula seis brigas no ritmo de quem está jogando, com tempo de reação e tudo, e diz no que deu.
+
+Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha.
+
+## O que aparece na tela, e quando
+
+- Aviso é um por vez, numa faixa embaixo da fazenda. Missão cumprida comemora no próprio cartão. No meio de briga ou de conversa ninguém interrompe.
+- As abas abrem conforme a história chega nelas. Quem acabou de chegar só vê a horta e a gaveta.
+- A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
+- No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma seta avisa quando tem mais embaixo.
 
 ## O replantio
 
-Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
 
 ## Escrevendo texto novo
 
@@ -67,3 +86,5 @@ Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jil
 ## Som
 
 Não tem arquivo de áudio. As músicas são MML (texto) tocadas por um sintetizador escrito em cima do Web Audio, com as vozes de um console de 8 bits. Cada ato tem a sua, e elas repetem o mesmo tema cada vez mais solene.
+
+No iPhone o jogo toca mesmo com a chavinha no silencioso, como um vídeo tocaria. Quem não quer som desliga no próprio jogo.
