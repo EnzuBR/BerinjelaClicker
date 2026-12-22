@@ -5,6 +5,7 @@ import { novoEstado, type Estado } from '../src/jogo/estado'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
 import { sorteador } from '../src/jogo/numeros'
 import { codificar, decodificar, higienizar } from '../src/jogo/salvar'
+import { Embalo } from '../src/ui/embalo'
 
 const MEIO_DIA = new Date(2026, 5, 1, 12).getTime()
 function novo(e = novoEstado(), agora = () => MEIO_DIA): { j: Jogo; ev: EventoJogo[] } {
@@ -173,6 +174,48 @@ describe('campanha e replantio', () => {
     j.comprarGene('crioula')
     expect(j.e.melhorias.sort()).toEqual(['click_1', 'super_1'])
     expect(j.e.construcoes.slice(0, 2)).toEqual([10, 5])
+  })
+})
+
+describe('embalo', () => {
+  /** martela o palco na briga até o instante 1000, um toque a cada 150 ms */
+  function martelando(): Embalo {
+    const m = new Embalo()
+    for (let t = 100; t <= 1000; t += 150) expect(m.bater(t, true, true)).toBe(false)
+    return m
+  }
+
+  it('o toque que sobrou da briga não aperta nada, e depois de uma pausa aperta', () => {
+    const m = martelando()
+    for (const t of [1150, 1300, 1450]) {
+      expect(m.bater(t, false, false)).toBe(true)
+      expect(m.vale(t + 80)).toBe(false)
+    }
+    expect(m.bater(1900, false, false)).toBe(false)
+    expect(m.vale(1980)).toBe(true)
+    expect(m.bater(2050, false, false)).toBe(false)
+  })
+
+  it('no meio da briga o Fugir espera a pausa, e comprar seguido não', () => {
+    const m = martelando()
+    expect(m.bater(1120, true, false)).toBe(true)
+    expect(m.bater(1700, true, false)).toBe(false)
+    expect(m.bater(1850, true, false)).toBe(false)
+  })
+
+  it('o segundo toque de um toque duplo não atravessa a troca de tela', () => {
+    const m = new Embalo()
+    expect(m.bater(100, false, false)).toBe(false)
+    expect(m.bater(280, true, false)).toBe(true)
+    expect(m.bater(900, true, false)).toBe(false)
+    expect(m.bater(1080, false, false)).toBe(true)
+  })
+
+  it('clique que vem sem toque nenhum, de leitor de tela, sempre vale', () => {
+    const m = martelando()
+    m.bater(1150, false, false)
+    expect(m.vale(5000)).toBe(true)
+    expect(new Embalo().vale(0)).toBe(true)
   })
 })
 

@@ -448,7 +448,7 @@ export class Jogo {
 
   // ---------------------------------------------------------------- achados
   lerPlaca(): void {
-    if (this.cena || this.luta) return
+    if (this.cena || this.luta || this.resultado) return
     const v = versaoDaPlaca(this.e.regioes)
     const mudou = this.e.vistos.some((k) => k.startsWith('placa:') && Number(k.slice(6)) < v)
     marcarVisto(this.e, `placa:${v}`)

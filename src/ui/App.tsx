@@ -5,6 +5,7 @@ import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
 import { AreaDoPalco } from './AreaDoPalco'
 import { CenaAtual } from './Cenas'
+import { Embalo } from './embalo'
 import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
 import { dificuldade, Mundo } from './Mundo'
@@ -81,6 +82,35 @@ function useTeclado(): void {
   }, [])
 }
 
+/** Segura o clique de quem ainda está martelando por causa da briga (embalo.ts). */
+function useEmbalo(): void {
+  useEffect(() => {
+    const embalo = new Embalo()
+    const segurar = (ev: Event): void => { ev.preventDefault(); ev.stopPropagation() }
+    const bateu = (ev: PointerEvent | KeyboardEvent): void => {
+      const tecla = 'key' in ev
+      if (tecla && ![' ', 'Enter', 'x', 'X'].includes(ev.key)) return
+      const naBriga = app.jogo.luta !== null
+      const preso = embalo.bater(performance.now(), naBriga, naBriga && !(ev.target as Element).closest('button, a'))
+      // fora da briga a tecla passaria a fala ou apertaria o botão em foco
+      if (preso && tecla && !naBriga) segurar(ev)
+    }
+    const clicou = (ev: MouseEvent): void => {
+      // no meio dela só o "Fugir" espera: comprar correndo faz parte
+      if (app.jogo.luta && !(ev.target as Element).closest('.luta-base')) return
+      if (!embalo.vale(performance.now())) segurar(ev)
+    }
+    window.addEventListener('pointerdown', bateu, true)
+    window.addEventListener('keydown', bateu, true)
+    window.addEventListener('click', clicou, true)
+    return () => {
+      window.removeEventListener('pointerdown', bateu, true)
+      window.removeEventListener('keydown', bateu, true)
+      window.removeEventListener('click', clicou, true)
+    }
+  }, [])
+}
+
 function OutraAba() {
   return (
     <div class="cortina ausencia" role="dialog" aria-modal="true" aria-label="Jogo aberto em outra aba">
@@ -96,6 +126,7 @@ function OutraAba() {
 export function App() {
   useTique('lento')
   useTeclado()
+  useEmbalo()
   const { jogo } = app
   const e = jogo.e
   const c = jogo.cena
