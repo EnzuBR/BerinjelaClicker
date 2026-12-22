@@ -21,6 +21,12 @@ export function Sprite({ nome, escala = 2, apagado = false }: { nome: string; es
   )
 }
 
+/** Ícone pequeno cresce, retrato grande fica do tamanho dele: tudo cabe no mesmo quadradinho de lista. */
+export function escalaDe(nome: string): number {
+  const q = QUADROS[nome]
+  return q ? Math.max(1, Math.min(3, Math.floor(46 / Math.max(q[2], q[3])))) : 1
+}
+
 /** A protagonista vestida, parada. */
 export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: string; escala?: number; rosto?: Rosto; apagado?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -108,21 +114,27 @@ export function Ilustra({ pintar, rotulo, minW = 124, minH = 130, class: c = '' 
 
 /** Texto que aparece letra por letra. Devolve o pedaço visível, se já acabou e um jeito de apressar. */
 export function useDigitar(texto: string, porSegundo = 38, altura = 0): { visto: string; resto: string; pronto: boolean; apressar: () => void } {
-  const [n, setN] = useState(0)
+  // o texto vai junto da conta: quando ele troca, a fala nova já nasce do zero, sem piscar inteira
+  const [feito, setFeito] = useState({ texto: '', n: 0 })
+  const relogio = useRef(0)
+  const n = feito.texto === texto ? feito.n : 0
+  const apressar = (): void => {
+    window.clearInterval(relogio.current)
+    setFeito({ texto, n: texto.length })
+  }
   useEffect(() => {
-    if (calmo()) { setN(texto.length); return }
-    setN(0)
+    if (calmo()) { apressar(); return }
     let i = 0
-    const id = window.setInterval(() => {
+    relogio.current = window.setInterval(() => {
       i++
-      setN(i)
+      setFeito({ texto, n: i })
       const letra = texto[i - 1]
       if (letra && letra !== ' ' && i % 2 && altura) app.som.voz(altura)
-      if (i >= texto.length) window.clearInterval(id)
+      if (i >= texto.length) window.clearInterval(relogio.current)
     }, 1000 / porSegundo)
-    return () => window.clearInterval(id)
+    return () => window.clearInterval(relogio.current)
   }, [texto, porSegundo, altura])
-  return { visto: texto.slice(0, n), resto: texto.slice(n), pronto: n >= texto.length, apressar: () => setN(texto.length) }
+  return { visto: texto.slice(0, n), resto: texto.slice(n), pronto: n >= texto.length, apressar }
 }
 
 /** O texto inteiro ocupa espaço desde o começo: a caixa não cresce enquanto digita. */

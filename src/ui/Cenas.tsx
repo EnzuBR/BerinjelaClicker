@@ -258,7 +258,7 @@ function BancoCheio({ comecando }: { comecando: boolean }) {
       <div class="bilhete bilhete-largo">
         <h2>Banco Genético</h2>
         <Banco />
-        <Botao aoClicar={avancar}>{comecando ? `Começar o ciclo ${app.jogo.e.ciclo}` : 'Fechar'}</Botao>
+        <div class="bilhete-pe"><Botao aoClicar={avancar}>{comecando ? `Começar o ciclo ${app.jogo.e.ciclo}` : 'Fechar'}</Botao></div>
       </div>
     </Cortina>
   )

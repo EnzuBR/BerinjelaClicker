@@ -8,7 +8,7 @@ import { legumeDoCiclo } from '../dados/legumes'
 import * as eco from '../jogo/economia'
 import { curto, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
-import { Botao, soltar, Sprite } from './pecas'
+import { Botao, escalaDe, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
@@ -61,14 +61,14 @@ export function Banco() {
   return (
     <div class="banco">
       <p class="banco-saldo"><Sprite nome="i_semente" escala={2} /> <strong>{curto(e.sementes)}</strong> pra gastar</p>
-      <p>Você já guardou {curto(e.sementesTotais)} sementes. Elas aumentam a produção em {Math.round(e.sementesTotais * vale * 100)}%, mesmo depois de gastas.</p>
+      <p>Você já guardou {curto(e.sementesTotais)} sementes. Elas aumentam a produção em {curto(Math.round(e.sementesTotais * vale * 100))}%, mesmo depois de gastas.</p>
       <ul class="genes">
         {GENES.map((g) => {
           const tem = e.genes.includes(g.id)
           return (
             <li key={g.id}>
               <button type="button" class={tem ? 'gene gene-tem' : 'gene'} aria-disabled={tem || e.sementes < g.custo} onClick={(ev) => { soltar(ev); if (!tem) app.jogo.comprarGene(g.id) }}>
-                <Sprite nome={g.icone} escala={1} />
+                <Sprite nome={g.icone} escala={escalaDe(g.icone)} />
                 <span><strong>{g.nome}</strong><small>{fala(g.faz)}.</small><i>{g.piada}</i></span>
                 <span class="preco preco-semente">{tem ? 'Seu' : <>{g.custo} <Sprite nome="i_semente" escala={1} /></>}</span>
               </button>
