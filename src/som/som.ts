@@ -71,8 +71,7 @@ export class Som {
   /** O navegador só libera som depois de um toque: chamado no primeiro clique. */
   ligar(): void {
     if (this.ctx) {
-      // depois de uma ligação o Safari para em 'interrupted', e não em 'suspended'
-      if (this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume()
+      this.acordar()
       return
     }
     try {
@@ -100,16 +99,27 @@ export class Som {
     for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1
     this.volumes(this.vMusica, this.vEfeitos)
     this.relogio = window.setInterval(() => this.agendar(), 60)
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) void c.suspend()
-      else void c.resume()
-    })
+    document.addEventListener('visibilitychange', () => this.acordar())
     if (this.pedida) this.musica(this.pedida)
+  }
+
+  /** Toca se a pessoa está vendo o jogo com o som ligado. No mudo ele dorme de vez, pra não parar a música de quem ouve outra coisa. */
+  private acordar(): void {
+    const mudo = this.vMusica <= 0 && this.vEfeitos <= 0
+    // no iPhone, 'playback' é o som dos vídeos: toca mesmo com a chavinha no silencioso (Safari 16.4 em diante)
+    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } }
+    if (audioSession) audioSession.type = mudo ? 'ambient' : 'playback'
+    const c = this.ctx
+    if (!c) return
+    // depois de uma ligação o Safari para em 'interrupted', e não em 'suspended'
+    if (mudo || document.hidden) void c.suspend()
+    else if (c.state !== 'running') void c.resume()
   }
 
   volumes(musica: number, efeitos: number): void {
     this.vMusica = musica
     this.vEfeitos = efeitos
+    this.acordar()
     if (!this.ctx) return
     const t = this.ctx.currentTime
     this.busMusica.gain.setTargetAtTime(musica ** 1.6 * 0.8, t, 0.04)
