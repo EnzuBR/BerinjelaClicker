@@ -152,7 +152,7 @@ export const REGIOES: Regiao[] = [
       furia: 'TROCA A LUZ! TROCA! TROCA!',
       recado: 'Os jurados te chamaram. Leva lenço.',
     },
-    tempo: 50, hp: [8.1e7, 1.4e8, 2e8, 5.1e8],
+    tempo: 50, hp: [8.1e7, 1.4e8, 2e8, 5.4e8],
   },
   {
     id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',

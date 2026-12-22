@@ -325,7 +325,7 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       if (l.relogio > 0) return
       l.fase = (l.fase + 1 + Math.floor(a.r() * 2)) % 3
       l.relogio = l.furia ? 1.8 : 2.5
-      l.semClicar = -0.35 // respiro: logo depois da troca, errar não pune
+      l.semClicar = -0.5 // respiro: o dedo que já estava descendo quando a luz mudou não tem culpa
       a.emitir({ tipo: 'luzMudou' })
     },
     clique(_l, a) {
