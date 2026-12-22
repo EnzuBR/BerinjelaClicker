@@ -1,0 +1,87 @@
+// Liga o que acontece no jogo ao que se ouve.
+import { atoDaRegiao } from '../dados/regioes'
+import { SKIN } from '../dados/skins'
+import type { EventoLuta } from '../jogo/luta'
+import type { EventoJogo, Jogo } from '../jogo/motor'
+import type { NomeMusica } from './musicas'
+import type { Efeito, Som } from './som'
+
+const DO_ATO: Record<1 | 2 | 3, NomeMusica> = { 1: 'bairro', 2: 'brasil', 3: 'mundo' }
+
+/** Qual música devia estar tocando agora. */
+export function musicaDaVez(jogo: Jogo): NomeMusica | null {
+  const e = jogo.e
+  const c = jogo.cena
+  const l = jogo.luta
+  if (l) {
+    // na última cozinha a música para quando ela baixa a panela, e volta como caixinha
+    if (l.truque === 'ultima') return l.fase >= 3 ? 'ultima' : l.fase === 2 ? null : 'batalha'
+    return l.chefe ? 'chefe' : 'batalha'
+  }
+  switch (c?.tipo) {
+    case 'abertura': return 'ultima'
+    case 'final': case 'replantio': return 'final'
+    case 'dialogo': if (c.regiao === 11) return e.regioes > 11 ? 'ultima' : null; break
+    case 'ato': return null
+  }
+  return DO_ATO[atoDaRegiao(e.regioes)]
+}
+
+const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
+  golpeEspecial: 'especial', cura: 'refresco', toin: 'toin', frigideira: 'frigideira', arremesso: 'arremesso', estouro: 'estouro', splat: 'splat', contaChegou: 'contaChegou',
+  contaPaga: 'contaPaga', espumou: 'espuma', plop: 'plop', barraAlta: 'barraAlta', barraBaixa: 'barraBaixa', luzMudou: 'luz', reprovado: 'reprovado', aviaoVem: 'aviaoVem',
+  aviaoHit: 'aviaoHit', aviaoCaiu: 'explosao', veneno: 'veneno', carimbo: 'carimbo', filaErrada: 'erro', imune: 'imune', imunidadeCaiu: 'livre', imunidadeVoltou: 'imune',
+  camada: 'camada', mole: 'mole', refrescou: 'refresco', garfada: 'garfada', pratoLimpo: 'limpo', mangia: 'mangia', votacao: 'martelo', vetado: 'carimbo', sancao: 'erro',
+  aprovado: 'aprovado', vetouBom: 'erro', baixouPanela: 'silencio', ultimoGolpe: 'silencio',
+}
+
+export function sonorizar(jogo: Jogo, som: Som): void {
+  let segundo = 99
+  jogo.ouvir((ev: EventoJogo) => {
+    switch (ev.tipo) {
+      case 'colheu':
+        som.clique(SKIN.get(jogo.e.skin)?.som ?? 'pop')
+        if (ev.critico) som.efeito('critico')
+        break
+      case 'comprou': som.efeito(ev.oque === 'construcao' ? 'comprar' : ev.oque === 'melhoria' ? 'melhoria' : ev.oque === 'gene' ? 'gene' : 'skin'); break
+      case 'semSaldo': som.efeito('semSaldo'); break
+      case 'missao': som.efeito('missao'); break
+      case 'conquista': som.vinheta('conquista'); break
+      case 'douradaPegou': som.vinheta('dourada'); break
+      case 'pingo': som.efeito('pingo'); break
+      case 'bonusFim': som.efeito('bonusFim'); break
+      case 'lutaComecou': segundo = 99; som.efeito('inicioLuta'); break
+      case 'luta': {
+        const x = ev.ev
+        if (x.tipo === 'golpe') {
+          som.efeito(x.critico ? 'golpeCritico' : 'golpe')
+          som.clique(SKIN.get(jogo.e.skin)?.som ?? 'pop')
+        } else {
+          const nome = DA_LUTA[x.tipo]
+          if (nome) som.efeito(nome)
+        }
+        break
+      }
+      case 'lutaDecidida': if (ev.resultado !== 'paz' && jogo.luta?.truque !== 'ultima') som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
+      case 'raposa': som.efeito('raposa'); break
+      case 'cena': {
+        const c = jogo.cena
+        if (c?.tipo === 'jornal') som.vinheta('plantao')
+        else if (c?.tipo === 'conquista') som.vinheta('regiao')
+        else if (c?.tipo === 'ato') som.vinheta('ato')
+        else if (c?.tipo === 'placa') som.efeito('placa')
+        else if (c) som.efeito('pagina')
+        break
+      }
+    }
+  })
+
+  // tique nos cinco segundos finais da batalha
+  window.setInterval(() => {
+    const l = jogo.luta
+    if (!l || l.fim || !l.correndo || l.tempo > 5) { segundo = 99; return }
+    const s = Math.ceil(l.tempo)
+    if (s !== segundo) som.efeito('tempoAcabando')
+    segundo = s
+  }, 100)
+}
