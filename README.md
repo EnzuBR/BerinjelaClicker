@@ -8,7 +8,7 @@ As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou dis
 
 É um clicker: você clica na berinjela, colhe berinjela e compra quem colha por você. A colheita paga uma guerra. São doze regiões, da cozinha da Dona Neide até o resto do mundo, e cada chefe se defende de um jeito. Tem a hora de parar de clicar por causa da frigideira, a conta do garçom que come o seu tempo, o formulário do deputado que só vale se for carimbado na ordem.
 
-A história tem três atos e um final (dois, na verdade). Leva entre seis e dez horas, e a horta continua rendendo com o jogo fechado. Depois do final dá pra replantar, com outro legume no poder.
+A história tem três atos e um final (dois, na verdade). Leva de seis a doze horas, conforme o seu ritmo, e a horta continua rendendo com o jogo fechado. Depois do final dá pra replantar, com outro legume no poder.
 
 | | |
 |---|---|
