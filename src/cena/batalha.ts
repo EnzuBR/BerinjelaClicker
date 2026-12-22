@@ -1,0 +1,466 @@
+// O palco das batalhas. A regra toda está em jogo/luta.ts; aqui só se mostra (e se exagera).
+import { ULTIMA } from '../dados/historia'
+import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
+import { LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { curto } from '../jogo/numeros'
+import { desenhar, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
+import { balao } from './balao'
+import { sombra } from './fazenda'
+import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { escrever } from './texto'
+import type { Visao } from './visao'
+
+const PREFIXO: Record<TipoTruque, string> = {
+  frigideira: 'neide', tomates: 'osvaldo', conta: 'jair', espuma: 'gaston', halter: 'kleber', jurados: 'jurado', aviao: 'agro', formularios: 'deputado', camadas: 'combo', mangia: 'nonna',
+  votos: 'fouet', ultima: 'neide',
+}
+const JURADOS = ['jurado_lagrima', 'jurado_berro', 'jurado_jejum']
+const FRUTAS = ['tomate', 'mamao', 'banana']
+const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a'], ['#f2bd36', '#ffe36b', '#fff6b8']]
+
+interface Tiro {
+  nome: string
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  arco: number
+  k: number
+  dura: number
+}
+
+export class Batalha {
+  private entrou = 0
+  private clarao = 0
+  private tranco = 0
+  private bote = 9
+  private toin = 0
+  private susto = 0
+  private tiros: Tiro[] = []
+  private proximoTiro = 0
+  private fala = ''
+  private falaResta = 0
+  private queda = 0
+  private carimbos: { x: number; y: number; vida: number }[] = []
+
+  comecar(l: Luta, falar: (s: string) => string): void {
+    this.entrou = 0
+    this.clarao = 0
+    this.tranco = 0
+    this.bote = 9
+    this.tiros = []
+    this.queda = 0
+    this.susto = 0
+    this.carimbos = []
+    const g = REGIOES[l.regiao]
+    // a escaramuça não tem diálogo: o inimigo se apresenta num balão
+    if (l.chefe) this.dizer('', 0)
+    else this.dizer(falar(g.inimigos[l.etapa].fala), 3.4)
+  }
+
+  dizer(s: string, segundos: number): void {
+    this.fala = s
+    this.falaResta = segundos
+  }
+
+  /** Reage a tudo que a luta conta. Devolve quanto a tela deve tremer. */
+  ouvir(ev: EventoLuta, v: Visao): number {
+    const { part } = v
+    const l = v.jogo.luta
+    const cores = ['#fff6b8', '#ffe36b', '#ffffff']
+    switch (ev.tipo) {
+      case 'golpe': {
+        const x = ev.x ?? LUGAR.chefe + (Math.random() - 0.5) * 24
+        const y = ev.y ?? 118 + (Math.random() - 0.5) * 14
+        this.clarao = 0.07
+        this.tranco = ev.critico ? 1 : 0.5
+        this.bote = 0
+        part.numero(ev.critico ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.1 : 0.8)
+        part.estilhaco(cores, x, y, ev.critico ? 9 : 4)
+        const s = skinAtual(v.jogo.e.skin)
+        if (Math.random() < 0.6) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], x, y, 1, s.voo)
+        return ev.critico ? 0.7 : 0.18
+      }
+      case 'golpeEspecial':
+        this.clarao = 0.1
+        this.tranco = 1
+        part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', 1.2)
+        part.estilhaco(['#7dffb0', '#ffffff'], ev.x, ev.y + 6, 10)
+        return 0.6
+      case 'toin':
+        this.toin = 0.4
+        this.bote = 0
+        part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 12, 112, 6, 1.2)
+        part.numero('TÓIN!', LUGAR.chefe - 10, 98, '#dfe5ee', 0.7)
+        return 0.35
+      case 'imune':
+        this.bote = 0
+        part.numero('IMUNE', LUGAR.chefe, 100, '#a9b0c2', 0.6)
+        return 0
+      case 'mole':
+        this.bote = 0
+        part.numero('ploc', LUGAR.chefe, 112, '#b9e06b', 0.6)
+        return 0
+      case 'nada':
+        this.bote = 0
+        return 0
+      case 'cura':
+        part.numero(`+${curto(ev.valor)}`, LUGAR.chefe + 8, 96, '#ff7a8a', 1.1)
+        part.soltar('p_coracao', LUGAR.chefe, 112, 4, 'sobe')
+        return 0
+      case 'splat':
+        this.susto = 1
+        part.estilhaco(SUCO[0], ev.x ?? LUGAR.heroi, ev.y ?? 128, 16, 1.2)
+        return 1
+      case 'estouro':
+        part.estilhaco(SUCO[Math.floor(Math.random() * 3)], ev.x!, ev.y!, 14)
+        this.tiros.push({ nome: FRUTAS[Math.floor(Math.random() * 3)], x0: ev.x!, y0: ev.y!, x1: LUGAR.chefe, y1: 118, arco: 12, k: 0, dura: 0.22 })
+        return 0.2
+      case 'plop':
+      case 'garfada':
+        part.estilhaco(['#ffffff', '#dfe5ee', '#ffd4e6'], ev.x!, ev.y!, 5, 0.7)
+        return 0.05
+      case 'contaChegou':
+        part.numero('A CONTA!', 0, 90, '#ff7a8a', 1)
+        return 0.3
+      case 'contaPaga':
+        part.numero('PAGO', ev.x!, ev.y! - 16, '#7dffb0', 0.9)
+        part.soltar('p_moeda', ev.x!, ev.y!, 6)
+        return 0
+      case 'aviaoVem':
+        return 0
+      case 'aviaoHit':
+        part.estilhaco(['#dfe5ee', '#ffb84a'], ev.x!, ev.y!, 6)
+        return 0.15
+      case 'aviaoCaiu':
+        part.estilhaco(['#ffb84a', '#f46a5c', '#4c4d66', '#fff6b8'], ev.x!, ev.y!, 22, 1.4)
+        part.soltar('p_fumaca', ev.x!, ev.y!, 5, 'sobe')
+        return 0.9
+      case 'veneno':
+        this.susto = 1.2
+        for (let i = 0; i < 14; i++) part.soltar('p_fumaca', (Math.random() * 2 - 1) * v.hw, 96, 1, 'queda', { vy: 30 + Math.random() * 20, total: 1.6 })
+        return 0.4
+      case 'carimbo':
+        this.carimbos.push({ x: ev.x!, y: ev.y!, vida: 0.3 })
+        return 0.3
+      case 'filaErrada':
+        part.numero('VOLTE PRO FIM DA FILA', 0, 76, '#ff7a8a', 1.3)
+        return 0.4
+      case 'imunidadeCaiu':
+        part.numero('SEM IMUNIDADE!', LUGAR.chefe - 10, 84, '#7dffb0', 1.3)
+        part.estilhaco(['#ffe36b', '#ffffff'], LUGAR.chefe, 124, 18, 1.3)
+        return 0.7
+      case 'reprovado':
+        this.susto = 0.4
+        part.numero('REPROVADA!', ev.x!, ev.y! - 18, '#ff7a8a', 1)
+        return 0.4
+      case 'camada':
+        part.estilhaco(['#dca772', '#7cc25a', '#ffe36b'], LUGAR.chefe, 126, 24, 1.5)
+        return 0.9
+      case 'refrescou':
+        part.numero('AHHH!', ev.x!, ev.y! - 18, '#8fd4ff', 1)
+        return 0
+      case 'mangia':
+        this.susto = 1
+        part.numero('MANGIA!', LUGAR.chefe - 10, 92, '#ffb84a', 1.2)
+        return 0.6
+      case 'pratoLimpo':
+        part.numero('PRATO LIMPO', ev.x!, ev.y! - 18, '#7dffb0', 1)
+        return 0
+      case 'vetado':
+        part.numero('VETADO', ev.x!, ev.y! - 16, '#7dffb0', 1)
+        part.estilhaco(['#d8394a', '#ffffff'], ev.x!, ev.y!, 10)
+        return 0.4
+      case 'sancao':
+        this.susto = 0.6
+        part.numero('-5s', 0, 88, '#ff7a8a', 1.3)
+        return 0.6
+      case 'aprovado':
+        part.numero('+4s', 0, 88, '#7dffb0', 1.3)
+        return 0
+      case 'vetouBom':
+        part.numero('Essa era boa...', ev.x!, ev.y! - 16, '#dfe5ee', 1.2)
+        return 0
+      case 'frigideira':
+        if (l?.chefe && l.truque !== 'ultima' && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
+        return 0
+      case 'baixouPanela':
+        this.dizer(ULTIMA.metade, 6)
+        return 0
+      case 'ultimoGolpe':
+        this.dizer(ULTIMA.fim, 60)
+        return 0
+      default:
+        return 0
+    }
+  }
+
+  decidir(venceu: boolean, v: Visao): void {
+    this.queda = 0.001
+    if (venceu) {
+      v.part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
+      v.part.soltar('p_estrela', LUGAR.chefe, 116, 8)
+    }
+  }
+
+  // ---------------------------------------------------------------- desenho
+  pintar(v: Visao): void {
+    const l = v.jogo.luta
+    if (!l) return
+    const { g, dt } = v
+    this.entrou += dt
+    this.clarao -= dt
+    this.toin -= dt
+    this.susto -= dt
+    this.bote += dt
+    this.tranco = Math.max(0, this.tranco - dt * 5)
+    this.falaResta -= dt
+    if (this.queda > 0) this.queda += dt
+
+    const entra = v.calmo ? 1 : Math.min(1, this.entrou / 0.45)
+    const vindo = Math.round((1 - (1 - (1 - entra) ** 3)) * 80)
+    if (l.truque === 'jurados') this.jurados(v, l, vindo)
+    else this.inimigo(v, l, vindo)
+    this.protagonista(v, l, -vindo)
+    this.fazendaAtaca(v, l)
+    for (const a of l.alvos) if (a.idade >= 0) this.alvo(v, l, a)
+    for (const c of this.carimbos) {
+      c.vida -= dt
+      const k = 1 + c.vida * 2
+      const q = quadroSolto('carimbado')
+      g.drawImage(q, Math.round(c.x - (q.width * k) / 2), Math.round(c.y - (q.height * k) / 2), Math.round(q.width * k), Math.round(q.height * k))
+    }
+    this.carimbos = this.carimbos.filter((c) => c.vida > 0)
+    v.part.desenhar(g)
+    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.topo + 26)
+  }
+
+  /** Antes e depois da briga os dois conversam no mesmo lugar em que lutam. */
+  conversar(v: Visao, regiao: number, falas: Fala[], passo: number, depois: boolean): void {
+    const { g, t } = v
+    const chefe = REGIOES[regiao].chefe
+    const atual = falas[Math.min(passo, falas.length - 1)]
+    const ate = falas.slice(0, passo + 1).reverse()
+    const pulo = (fala: boolean): number => (fala && !v.calmo ? Math.round(Math.abs(Math.sin(t * 9)) * 2) : 0)
+
+    if (chefe.truque === 'jurados') {
+      for (let i = 0; i < 3; i++) {
+        const x = LUGAR.chefe - 4 + (i - 1) * 28
+        const eu = atual.quem === 'chefe' && atual.sprite === JURADOS[i]
+        sombra(g, x, LUGAR.chao + 1, 20)
+        desenhar(g, JURADOS[i], x - 16, LUGAR.chao - 43 - pulo(eu))
+      }
+    } else {
+      const ferida = `${PREFIXO[chefe.truque]}_ferida`
+      const sprite = ate.find((f) => f.quem === 'chefe' && f.sprite)?.sprite ?? (depois && QUADROS[ferida] && chefe.truque !== 'ultima' ? ferida : chefe.sprite)
+      sombra(g, LUGAR.chefe, LUGAR.chao + 1, 42)
+      desenhar(g, sprite, LUGAR.chefe - 29, LUGAR.chao - 57 - pulo(atual.quem === 'chefe'))
+    }
+
+    const e = v.jogo.e
+    const rosto = ate.find((f) => f.quem === 'beri')?.rosto ?? (depois ? 'contente' : 'neutra')
+    sombra(g, LUGAR.heroi, LUGAR.chao + 1, 24)
+    g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto }), LUGAR.heroi - MEIO, LUGAR.chao - PE - pulo(atual.quem === 'beri'))
+    v.part.desenhar(g)
+  }
+
+  private fazendaAtaca(v: Visao, l: Luta): void {
+    const { g, dt, hw } = v
+    this.proximoTiro -= dt
+    const ataca = !l.fim && l.fazendaParada <= 0 && l.fase !== 3 && v.jogo.e.construcoes.some((n) => n > 0)
+    if (ataca && this.proximoTiro <= 0) {
+      this.proximoTiro = v.calmo ? 1.2 : 0.34
+      this.tiros.push({ nome: `projetil_${Math.floor(Math.random() * 4)}`, x0: -hw - 8, y0: 84 + Math.random() * 40, x1: LUGAR.chefe - 8 + Math.random() * 14, y1: 116 + Math.random() * 22, arco: 16 + Math.random() * 14, k: 0, dura: 0.55 })
+    }
+    for (const t of this.tiros) {
+      t.k += dt / t.dura
+      const k = Math.min(1, t.k)
+      noMeio(g, t.nome, t.x0 + (t.x1 - t.x0) * k, t.y0 + (t.y1 - t.y0) * k - 4 * t.arco * k * (1 - k), Math.floor(k * 8) % 2 === 1)
+      if (t.k >= 1) v.part.estilhaco(['#a689f2', '#6352ad'], t.x1, t.y1, 2, 0.6)
+    }
+    this.tiros = this.tiros.filter((t) => t.k < 1)
+  }
+
+  private quadroDoChefe(l: Luta): string {
+    const p = PREFIXO[l.truque!]
+    if (l.fim === 'vitoria' && l.truque !== 'ultima') return `${p}_ferida`
+    const nome = `${p}_${l.pose || 'normal'}`
+    return QUADROS[nome] ? nome : `${p}_normal`
+  }
+
+  private inimigo(v: Visao, l: Luta, vindo: number): void {
+    const { g, t } = v
+    const nome = l.chefe ? this.quadroDoChefe(l) : `inimigo_${REGIOES[l.regiao].inimigos[l.etapa].id}`
+    const q = QUADROS[nome]
+    const pe = l.chefe ? 57 : 39
+    let x = LUGAR.chefe + vindo - q[6] / 2 + Math.round(this.tranco * 3)
+    let y = LUGAR.chao - pe
+    if (!v.calmo && !l.fim) y += Math.sin(t * 2.4) > 0 ? 1 : 0
+    if (this.toin > 0) x += Math.floor(this.toin * 40) % 2 ? 2 : -2
+    if (l.fim === 'vitoria') {
+      if (!l.chefe) {
+        // escaramuça vai embora rodopiando
+        const k = this.queda
+        x += k * 70
+        y += -60 * k + 130 * k * k
+        if (k > 1.1) return
+      } else if (l.truque !== 'ultima' && Math.floor(this.queda * 14) % 2 && this.queda < 0.5) return
+    }
+    if (l.fim === 'derrota' && !v.calmo) y -= Math.abs(Math.sin(t * 9)) * 4 // comemora
+    if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
+    if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
+    if (this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), Math.round(x), Math.round(y))
+    else desenhar(g, nome, x, y)
+  }
+
+  /** A imunidade parlamentar, visível a olho nu. */
+  private escudo(g: Pincel, x: number, y: number, t: number): void {
+    g.fillStyle = Math.floor(t * 6) % 2 ? '#ffe36b' : '#ffb84a'
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2 + t * 0.6
+      if (i % 5 === 4) continue
+      g.fillRect(Math.round(x + Math.cos(a) * 33), Math.round(y + Math.sin(a) * 34), 2, 2)
+    }
+  }
+
+  private jurados(v: Visao, l: Luta, vindo: number): void {
+    const { g, t } = v
+    for (const a of l.alvos) {
+      if (a.tipo !== 'jurado') continue
+      const aceso = a.dado === l.fase && !l.fim
+      const x = a.x + vindo
+      if (aceso) {
+        // cone de luz pontilhado
+        g.fillStyle = 'rgba(255,240,150,.34)'
+        for (let y = v.topo; y < LUGAR.chao; y += 1) {
+          const m = 5 + ((y - v.topo) / (LUGAR.chao - v.topo)) * 11
+          g.fillRect(Math.round(x - m), y, Math.round(m * 2), 1)
+        }
+        g.fillStyle = 'rgba(255,240,150,.5)'
+        g.fillRect(Math.round(x - 17), LUGAR.chao - 2, 34, 4)
+      }
+      const nome = JURADOS[a.dado]
+      const q = QUADROS[nome]
+      const pulo = l.fim === 'vitoria' ? Math.round(Math.abs(Math.sin(t * 12 + a.dado)) * 5) : aceso && !v.calmo && Math.floor(t * 5) % 2 ? 1 : 0
+      const px = Math.round(x - q[6] / 2 + (aceso ? this.tranco * 3 : 0))
+      const py = LUGAR.chao - 43 - pulo
+      sombra(g, x, LUGAR.chao + 1, 20)
+      if (aceso && this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), px, py)
+      else {
+        desenhar(g, nome, px, py)
+        if (!aceso && !l.fim) {
+          g.globalAlpha = 0.55
+          g.drawImage(silhueta(nome, '#1a1230'), px, py)
+          g.globalAlpha = 1
+        }
+      }
+    }
+  }
+
+  private rosto(l: Luta): Rosto {
+    if (l.fim === 'vitoria') return 'contente'
+    if (l.fim === 'derrota' || l.atordoado > 0) return 'ferida'
+    if (this.susto > 0) return 'assustada'
+    if (l.truque === 'ultima' && l.fase >= 2) return l.fase === 3 ? 'vazia' : 'neutra'
+    return 'brava'
+  }
+
+  private protagonista(v: Visao, l: Luta, vindo: number): void {
+    const { g, t } = v
+    const e = v.jogo.e
+    const k = Math.min(1, this.bote / 0.16)
+    const avanco = l.atordoado > 0 ? 0 : Math.round(Math.sin(Math.PI * k) * 9)
+    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(l) })
+    let x = LUGAR.heroi + vindo + avanco - MEIO
+    let y = LUGAR.chao - PE
+    if (l.atordoado > 0) x += Math.floor(t * 20) % 2 ? 1 : -1
+    if (l.fim === 'vitoria' && !v.calmo && l.truque !== 'ultima') y -= Math.round(Math.abs(Math.sin(t * 7)) * 8)
+    sombra(g, LUGAR.heroi + vindo, LUGAR.chao + 1, 24)
+    const baixo = !v.calmo && !l.fim && Math.sin(t * 3 + 1) > 0 ? 1 : 0
+    g.drawImage(im, x, y + baixo, LADO, LADO - baixo)
+    if (l.atordoado > 0) for (let i = 0; i < 3; i++) noMeio(g, 'p_estrela', LUGAR.heroi + Math.cos(t * 5 + i * 2.1) * 13, 108 + Math.sin(t * 5 + i * 2.1) * 3)
+    if (l.fazendaParada > 0) escrever(g, 'fazenda parada', -v.hw * 0.45, 96, { cor: '#b9e06b' })
+  }
+
+  private alvo(v: Visao, l: Luta, a: Alvo): void {
+    const { g, t } = v
+    const chega = Math.min(1, a.idade / 0.18)
+    const quica = v.calmo ? 0 : Math.round(Math.sin(t * 6 + a.id) * 1.5)
+    switch (a.tipo) {
+      case 'fruta':
+        noMeio(g, FRUTAS[a.dado], a.x, a.y, Math.floor(a.idade * 9) % 2 === 1)
+        if (!v.calmo && a.idade > 0.35) mira(g, a, t)
+        break
+      case 'conta':
+        noMeio(g, 'conta', a.x, a.y + quica - Math.round((1 - chega) * 40))
+        pontinhos(g, a)
+        break
+      case 'espuma':
+        noMeio(g, `espuma_${a.dado}`, a.x, a.y + quica)
+        break
+      case 'aviao':
+        noMeio(g, 'aviao', a.x, a.y)
+        if (!v.calmo && Math.random() < 0.3) v.part.soltar('p_fumaca', a.x + 22, a.y + 2, 1, 'sobe', { vx: 12, vy: -4, total: 0.5 })
+        pontinhos(g, a)
+        break
+      case 'formulario':
+        noMeio(g, a.vida > 0 ? 'formulario' : 'carimbado', a.x, a.y - Math.round((1 - chega) * 30))
+        if (a.vida > 0) escrever(g, String(a.dado), a.x + 1, a.y - 6, { cor: '#d8394a', contorno: '#ffffff', familia: 'Jersey 10', corpo: 20, altura: 14 })
+        break
+      case 'refri':
+        noChao(g, 'inimigo_refri', a.x, a.y + 21 + quica)
+        relogio(g, a, TEMPO_REFRI)
+        pontinhos(g, a)
+        break
+      case 'prato':
+        noMeio(g, 'prato_pasta', a.x, a.y + quica)
+        relogio(g, a, TEMPO_PRATO)
+        pontinhos(g, a)
+        break
+      case 'veto': {
+        const aperta = PROPOSTAS[l.proposta] ? Math.floor(t * 4) % 2 : 0
+        noMeio(g, 'veto', a.x, a.y + aperta)
+        relogio(g, a, TEMPO_VOTO)
+        break
+      }
+      case 'jurado':
+        break
+    }
+  }
+}
+
+/** Quanto tempo falta pro alvo aprontar. */
+function relogio(g: Pincel, a: Alvo, total: number): void {
+  const k = Math.max(0, 1 - a.idade / total)
+  const x = Math.round(a.x - 15)
+  const y = Math.round(a.y + a.raio + 3)
+  g.fillStyle = '#231c35'
+  g.fillRect(x - 1, y - 1, 32, 5)
+  g.fillStyle = k > 0.4 ? '#ffe36b' : '#ff5a6e'
+  g.fillRect(x, y, Math.round(30 * k), 3)
+}
+
+/** Quantos toques ainda faltam. */
+function pontinhos(g: Pincel, a: Alvo): void {
+  const n = a.vidaMax
+  const x = Math.round(a.x - (n * 4) / 2)
+  const y = Math.round(a.y - a.raio - 7)
+  g.fillStyle = '#231c35'
+  g.fillRect(x - 1, y - 1, n * 4 + 1, 5)
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = i < a.vida ? '#ffffff' : '#5b4a78'
+    g.fillRect(x + i * 4, y, 3, 3)
+  }
+}
+
+/** Cantinhos piscando em volta do que dá pra clicar. */
+function mira(g: Pincel, a: Alvo, t: number): void {
+  const r = 11 + (Math.floor(t * 8) % 2)
+  g.fillStyle = '#ffffff'
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const x = Math.round(a.x + sx * r)
+    const y = Math.round(a.y + sy * r)
+    g.fillRect(sx < 0 ? x : x - 2, y, 3, 1)
+    g.fillRect(x, sy < 0 ? y : y - 2, 1, 3)
+  }
+}

@@ -1,0 +1,74 @@
+// Monta a protagonista em camadas: costas da fantasia, corpo, rosto, frente da fantasia.
+import { legumeDoCiclo } from '../dados/legumes'
+import type { Rosto } from '../dados/regioes'
+import { SKIN, type Skin } from '../dados/skins'
+import { desenhar, novaTela, QUADROS, quandoPintar, type Tela } from './atlas'
+
+export const LADO = 47
+/** onde os pés e o meio do corpo caem dentro do quadro de 47x47 */
+export const PE = 45
+export const MEIO = 24
+
+const prontas = new Map<string, Tela>()
+quandoPintar(() => prontas.clear())
+
+export const skinAtual = (id: string): Skin => SKIN.get(id) ?? SKIN.get('beri')!
+
+/** Quatro tons de verde, como nos portáteis de pilha. */
+const VERDES = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]]
+export function filtrar(d: Uint8ClampedArray, filtro: 'portatil' | 'cinema'): void {
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue
+    const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255
+    if (filtro === 'portatil') {
+      const [r, g, b] = VERDES[l < 0.2 ? 0 : l < 0.42 ? 1 : l < 0.68 ? 2 : 3]
+      d[i] = r
+      d[i + 1] = g
+      d[i + 2] = b
+    } else {
+      const v = Math.min(255, Math.max(0, (l - 0.5) * 1.15 + 0.5) * 255)
+      d[i] = v * 1.0
+      d[i + 1] = v * 0.97
+      d[i + 2] = v * 0.88
+    }
+  }
+}
+
+export interface Pose {
+  skin: string
+  ciclo: number
+  rosto?: Rosto
+  parado?: boolean
+  /** aplica o filtro da skin no próprio sprite (pra loja e cartão; no palco o filtro é na tela toda) */
+  comFiltro?: boolean
+}
+
+export function heroi({ skin: id, ciclo, rosto, parado = false, comFiltro = false }: Pose): Tela {
+  const s = skinAtual(id)
+  const corpo = s.corpo ?? legumeDoCiclo(ciclo).corpo
+  const cara = rosto ?? s.rosto ?? 'feliz'
+  const chave = `${id}|${corpo}|${cara}|${parado}|${comFiltro}`
+  let t = prontas.get(chave)
+  if (t) return t
+  const [c, g] = novaTela(LADO, LADO)
+  const f = s.fantasia
+  const cobreRosto = f === 'mecha' || f === 'sombria'
+  if (f && QUADROS[`skin_${f}_tras`]) desenhar(g, `skin_${f}_tras`, 0, 0)
+  desenhar(g, `corpo_${corpo}_${parado ? 'parado' : 'alegre'}`, 0, 0)
+  if (f && cobreRosto) desenhar(g, `skin_${f}_frente`, 0, 0)
+  if (f !== 'mecha') desenhar(g, `rosto_${cara}`, 0, 0)
+  if (s.banguela) {
+    // o famoso pixel de 5.000 gemas
+    g.fillStyle = '#000000'
+    g.fillRect(25, 25, 1, 1)
+  }
+  if (f && !cobreRosto) desenhar(g, `skin_${f}_frente`, 0, 0)
+  if (comFiltro && s.filtro) {
+    const im = g.getImageData(0, 0, LADO, LADO)
+    filtrar(im.data, s.filtro)
+    g.putImageData(im, 0, 0)
+  }
+  t = c
+  prontas.set(chave, t)
+  return t
+}

@@ -1,0 +1,108 @@
+// Partículas e números que voam. Tudo em pixels lógicos do palco.
+import type { Voo } from '../dados/skins'
+import { noMeio, type Pincel } from './atlas'
+import { escrever } from './texto'
+
+interface Particula {
+  nome: string | null
+  cor: string
+  x: number
+  y: number
+  vx: number
+  vy: number
+  g: number
+  vida: number
+  total: number
+  voo: Voo
+  fase: number
+  frente: boolean
+}
+
+interface Numero {
+  s: string
+  x: number
+  y: number
+  vx: number
+  vida: number
+  total: number
+  cor: string
+}
+
+const LIMITE = 180
+const ac = (a: number, b: number): number => a + Math.random() * (b - a)
+
+export class Particulas {
+  private lista: Particula[] = []
+  private numeros: Numero[] = []
+  /** quem pediu menos movimento ganha menos partícula */
+  reduzido = false
+
+  soltar(nome: string | null, x: number, y: number, n = 1, voo: Voo = 'salto', extra: Partial<Particula> = {}): void {
+    if (this.reduzido) n = Math.min(n, 1)
+    for (let i = 0; i < n; i++) {
+      if (this.lista.length >= LIMITE) this.lista.shift()
+      const p: Particula = { nome, cor: '#fff', x, y, vx: 0, vy: 0, g: 0, vida: 0, total: 1, voo, fase: Math.random() * 6.28, frente: true }
+      switch (voo) {
+        case 'salto': p.vx = ac(-46, 46); p.vy = ac(-92, -46); p.g = 190; p.total = ac(0.7, 1); break
+        case 'queda': p.vx = ac(-20, 20); p.vy = ac(-40, -10); p.g = 90; p.total = ac(0.8, 1.2); p.x += ac(-16, 16); break
+        case 'sobe': p.vx = ac(-14, 14); p.vy = ac(-52, -26); p.g = -8; p.total = ac(0.8, 1.2); p.x += ac(-14, 14); break
+        case 'gira': p.vx = ac(-80, 80); p.vy = ac(-60, 10); p.g = 60; p.total = ac(0.5, 0.8); break
+        case 'flutua': p.vx = ac(-30, 30); p.vy = ac(-56, -24); p.g = 44; p.total = ac(1.1, 1.7); break
+      }
+      Object.assign(p, extra)
+      this.lista.push(p)
+    }
+  }
+
+  /** Quadradinhos de cor: estouro, poeira, respingo. */
+  estilhaco(cores: string[], x: number, y: number, n: number, forca = 1): void {
+    for (let i = 0; i < (this.reduzido ? 2 : n); i++) {
+      this.soltar(null, x, y, 1, 'salto', {
+        cor: cores[Math.floor(Math.random() * cores.length)], vx: ac(-70, 70) * forca, vy: ac(-90, 10) * forca, g: 210, total: ac(0.35, 0.7),
+      })
+    }
+  }
+
+  numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9): void {
+    if (this.numeros.length > 14) this.numeros.shift()
+    // dois números nascendo no mesmo lugar viram borrão: empurra o novo pro lado
+    const perto = this.numeros.filter((n) => Math.abs(n.x - x) < 16 && Math.abs(n.y - y) < 7).length
+    this.numeros.push({ s, x: x + (perto ? ac(-14, 14) : ac(-3, 3)), y: y - perto * 5, vx: ac(-5, 5), vida: 0, total, cor })
+  }
+
+  passar(dt: number): void {
+    for (const p of this.lista) {
+      p.vida += dt
+      p.vy += p.g * dt
+      p.x += p.vx * dt + (p.voo === 'flutua' ? Math.sin(p.vida * 6 + p.fase) * 14 * dt : 0)
+      p.y += p.vy * dt
+      if (p.voo === 'flutua') p.vx *= 1 - 1.4 * dt
+    }
+    for (const n of this.numeros) n.vida += dt
+    if (this.lista.some((p) => p.vida >= p.total)) this.lista = this.lista.filter((p) => p.vida < p.total)
+    if (this.numeros.some((n) => n.vida >= n.total)) this.numeros = this.numeros.filter((n) => n.vida < n.total)
+  }
+
+  desenhar(g: Pincel): void {
+    for (const p of this.lista) {
+      const resta = 1 - p.vida / p.total
+      if (resta < 0.25 && Math.floor(p.vida * 24) % 2) continue // some piscando: em pixel art não existe meia transparência
+      if (p.nome) noMeio(g, p.nome, p.x, p.y, p.voo === 'gira' && Math.floor(p.vida * 12) % 2 === 1)
+      else {
+        g.fillStyle = p.cor
+        const t = resta > 0.5 ? 2 : 1
+        g.fillRect(Math.round(p.x), Math.round(p.y), t, t)
+      }
+    }
+    for (const n of this.numeros) {
+      const k = n.vida / n.total
+      if (k > 0.75 && Math.floor(n.vida * 24) % 2) continue
+      escrever(g, n.s, n.x + n.vx * n.vida, n.y - 26 * (1 - (1 - k) ** 2), { cor: n.cor })
+    }
+  }
+
+  limpar(): void {
+    this.lista = []
+    this.numeros = []
+  }
+}

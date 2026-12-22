@@ -1,0 +1,380 @@
+// A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
+import { CONSTRUCOES } from '../dados/construcoes'
+import { versaoDaPlaca } from '../dados/historia'
+import { atoDaRegiao, type Rosto } from '../dados/regioes'
+import { temBonus } from '../jogo/economia'
+import { viu, type Estado } from '../jogo/estado'
+import type { Dourada } from '../jogo/motor'
+import { desenhar, novaTela, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel, type Tela } from './atlas'
+import { balao } from './balao'
+import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { BAYER, type Visao } from './visao'
+
+const I = Object.fromEntries(CONSTRUCOES.map((c, i) => [c.id, i])) as Record<string, number>
+const CHAO = 156
+
+/** Número repetível entre 0 e 1 a partir de um índice: dá posição fixa pra cada enfeite. */
+const acaso = (n: number): number => {
+  const s = Math.sin(n * 127.1 + 11.7) * 43758.5453
+  return s - Math.floor(s)
+}
+
+export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | { pingo: number }
+
+export class Fazenda {
+  private batida = 9
+  private batidas = 0
+  private semClicar = 0
+  private piscar = 2
+  private fala = ''
+  private falaResta = 0
+  private proximoFruto = 0
+  private raposaAcordada = 0
+  private halo: Tela | null = null
+  private nuvens = new Map<string, Tela>()
+  /** onde a dourada da vez aparece nesta tela */
+  private vaga: { de: Dourada; x: number; y: number } | null = null
+
+  /** A protagonista levou um clique. */
+  cutucar(): void {
+    this.batida = 0
+    this.batidas++
+    this.semClicar = 0
+  }
+  dizer(s: string, segundos = 2.8): void {
+    this.fala = s
+    this.falaResta = segundos
+  }
+  acordarRaposa(): void {
+    this.raposaAcordada = 3
+  }
+  get falando(): boolean {
+    return this.falaResta > 0
+  }
+  /** segundos desde o último clique */
+  get parada(): number {
+    return this.semClicar
+  }
+
+  // ---------------------------------------------------------------- onde fica cada coisa
+  private lugar(id: string, hw: number): [number, number] {
+    const f: Record<string, [number, number]> = {
+      predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
+      planeta: [0.42, 0], raposa: [0.3, 178],
+    }
+    const [fx, y] = f[id]
+    return [Math.round(fx * hw), y]
+  }
+
+  /**
+   * O jogo sorteia o lugar da dourada sem saber o tamanho da tela. Aqui ela é encaixada no que sobra
+   * livre: abaixo do placar e, se tiver bônus aceso na esquerda, à direita dele.
+   */
+  private ondeDourada(d: Dourada, v: Visao): { x: number; y: number } {
+    if (this.vaga?.de === d) return this.vaga
+    const estreita = v.hw < 80
+    const teto = v.topo + (estreita ? 46 : 42)
+    const esquerda = !v.jogo.e.bonus.length ? -0.8 : estreita ? -0.15 : -0.42
+    this.vaga = {
+      de: d,
+      x: (esquerda + ((d.x + 0.8) / 1.6) * (0.8 - esquerda)) * v.hw,
+      y: teto + ((d.y - 52) / 52) * Math.min(52, 138 - teto),
+    }
+    return this.vaga
+  }
+
+  /** O que tem debaixo do dedo. */
+  tocar(x: number, y: number, v: Visao): Toque {
+    const { jogo, hw } = v
+    const pingo = jogo.pingos.find((p) => Math.hypot(p.x * hw - x, p.y - y) < 15)
+    if (pingo) return { pingo: pingo.id }
+    const d = jogo.dourada
+    if (d) {
+      const o = this.ondeDourada(d, v)
+      if (Math.hypot(o.x - x, o.y - y) < 20) return 'dourada'
+    }
+    const [rx, ry] = this.lugar('raposa', hw)
+    if (Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
+    const [cx, cy] = this.lugar('celeiro', hw)
+    if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
+    return 'heroi'
+  }
+
+  // ---------------------------------------------------------------- desenho
+  pintar(v: Visao): void {
+    const { g, hw, t, dt, jogo, part } = v
+    const e = jogo.e
+    const ato = atoDaRegiao(e.regioes)
+    const tem = (id: string): number => e.construcoes[I[id]]
+    this.batida += dt
+    this.semClicar += dt
+    this.falaResta -= dt
+    this.raposaAcordada -= dt
+
+    this.ceu(v, ato, tem)
+
+    // fundo pra frente, por ordem de profundidade
+    const fila: [number, () => void][] = []
+    const por = (y: number, f: () => void): void => { fila.push([y, f]) }
+    const predios: [string, string][] = [['predio', 'c_predio'], ['ministerio', 'c_ministerio'], ['tv', 'c_tv'], ['boteco', 'c_boteco'], ['robo', 'c_robo'], ['barraca', 'c_barraca'], ['estufa', 'c_estufa']]
+    for (const [id, sprite] of predios) {
+      if (!tem(id)) continue
+      const [x, y] = this.lugar(id, hw)
+      const pulo = id === 'robo' && !v.calmo && Math.floor(t * 3) % 2 ? 1 : 0
+      por(y, () => {
+        sombra(g, x, y, QUADROS[sprite][2] - 4)
+        noChao(g, sprite, x, y - pulo)
+        if (id === 'tv' && Math.floor(t * 5) % 7 === 0) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x - 11, y - 28, 22, 13) }
+        if (id === 'predio' && !v.calmo) { g.fillStyle = '#ffe36b'; const k = Math.floor(t * 0.7); g.fillRect(x - 6 + (k % 3) * 5, y - 14 - (Math.floor(k * 1.7) % 6) * 5, 2, 2) }
+      })
+    }
+    const [cx, cy] = this.lugar('celeiro', hw)
+    por(cy, () => {
+      sombra(g, cx, cy, 40)
+      noChao(g, `celeiro_${ato}`, cx, cy)
+      if (this.placaNova(e)) noMeio(g, 'i_alerta', cx, cy - 50 + (Math.floor(t * 3) % 2))
+    })
+
+    // pés de berinjela na terra: a horta enche conforme o império cresce
+    const total = e.construcoes.reduce((a, b) => a + b, 0)
+    const pes = Math.min(Math.round(hw / 5), Math.floor(Math.sqrt(total) * 1.3))
+    for (let i = 0; i < pes; i++) {
+      const x = Math.round((acaso(i) * 2 - 1) * (hw - 6))
+      const y = 124 + Math.floor(acaso(i + 50) * 5) * 6
+      por(y, () => noChao(g, `pe_${i % 3}`, x + (!v.calmo && Math.sin(t * 1.3 + i) > 0.92 ? 1 : 0), y))
+    }
+    this.gente(v, tem('fazendeiro'), por)
+    this.kombis(v, tem('kombi'), por)
+
+    const vasos = Math.min(Math.floor(hw / 10), tem('mudinha') ? 1 + Math.floor(tem('mudinha') / 7) : 0)
+    for (let i = 0; i < vasos; i++) {
+      const lado = i % 2 ? 1 : -1
+      const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
+      if (Math.abs(x) > hw + 6) continue
+      const y = 178 + (i % 3 === 2 ? 1 : 0)
+      por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
+    }
+    const [rx, ry] = this.lugar('raposa', hw)
+    por(ry + 1, () => {
+      noChao(g, this.raposaAcordada > 0 ? 'raposa_acorda' : 'raposa_dorme', rx, ry)
+      if (this.raposaAcordada <= 0 && !v.calmo) {
+        const k = (t * 0.4) % 1
+        if (k < 0.7) noMeio(g, 'p_z', rx + 12 + k * 6, ry - 18 - k * 14)
+      }
+    })
+    por(CHAO, () => this.protagonista(v, ato))
+
+    fila.sort((a, b) => a[0] - b[0])
+    for (const [, f] of fila) f()
+
+    this.frutos(v, tem)
+    part.desenhar(g)
+    this.douradas(v)
+    // quem acabou de chegar precisa saber onde clicar; no terceiro clique já entendeu
+    if (e.contadores.cliques < 3 && !jogo.noTitulo) noMeio(g, 'i_clique', 13, CHAO - 12 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
+    if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.topo + 2)
+  }
+
+  /** A placa mudou e a pessoa ainda não releu? (ou nunca leu, quando a missão pede) */
+  private placaNova(e: Estado): boolean {
+    const versao = versaoDaPlaca(e.regioes)
+    return !viu(e, `placa:${versao}`) && (e.missao === 18 || (versao > 0 && e.vistos.some((k) => k.startsWith('placa:'))))
+  }
+
+  private ceu(v: Visao, ato: number, tem: (id: string) => number): void {
+    const { g, hw, t, topo } = v
+    if (tem('planeta')) {
+      const [x] = this.lugar('planeta', hw)
+      noMeio(g, 'c_planeta', x, topo + 34 + Math.round(Math.sin(t * 0.4)))
+    }
+    for (let i = 0; i < 3; i++) {
+      const largura = hw * 2 + 60
+      const x = ((acaso(i + 7) * largura + t * (2 + i * 1.3)) % largura) - hw - 30
+      const nuvem = this.nuvem(i, ato)
+      g.drawImage(nuvem, Math.round(x - nuvem.width / 2), Math.round(topo + 12 + i * 11 + (ato === 3 ? 4 : 0) - nuvem.height / 2))
+    }
+    const orbita = Math.min(3, tem('satelite') ? 1 + Math.floor(tem('satelite') / 12) : 0)
+    for (let i = 0; i < orbita; i++) {
+      const largura = hw * 2 + 80
+      const x = ((acaso(i + 31) * largura + t * (9 + i * 4)) % largura) - hw - 40
+      noMeio(g, 'c_satelite', x, topo + 22 + i * 9 + Math.round(Math.sin(t * 0.8 + i) * 2))
+      if (Math.floor(t * 2 + i) % 3 === 0) { g.fillStyle = '#ff2f57'; g.fillRect(Math.round(x), topo + 9 + i * 9, 1, 1) }
+    }
+  }
+
+  /** As nuvens pegam a luz do ato: brancas de dia, rosadas no fim da tarde, roxas de noite. */
+  private nuvem(i: number, ato: number): Tela {
+    const chave = `${i}|${ato}`
+    let t = this.nuvens.get(chave)
+    if (t) return t
+    const q = quadroSolto(`nuvem_${i}`)
+    const [c, g] = novaTela(q.width, q.height)
+    g.drawImage(q, 0, 0)
+    if (ato > 1) {
+      g.globalCompositeOperation = 'source-atop'
+      g.fillStyle = ato === 2 ? 'rgba(255,168,136,.55)' : 'rgba(78,44,132,.82)'
+      g.fillRect(0, 0, c.width, c.height)
+    }
+    t = c
+    this.nuvens.set(chave, t)
+    return t
+  }
+
+  private gente(v: Visao, n: number, por: (y: number, f: () => void) => void): void {
+    if (!n) return
+    const { g, hw, t } = v
+    const quantos = Math.min(6, 1 + Math.floor(n / 10), Math.floor(hw / 14))
+    for (let i = 0; i < quantos; i++) {
+      const lado = i % 2 ? 1 : -1
+      const meio = lado * (20 + (hw * 0.5 - 14) * (0.4 + 0.6 * acaso(i + 3)))
+      const vai = Math.min(14, hw * 0.16)
+      const ritmo = 0.32 + acaso(i + 9) * 0.2
+      const f = t * ritmo + i * 1.7
+      const x = Math.round(meio + Math.sin(f) * vai)
+      const y = 138 + (i % 3) * 5
+      const passo = !v.calmo && Math.abs(Math.cos(f)) > 0.25 && Math.floor(t * 5 + i) % 2 ? 1 : 0
+      // de vez em quando um dos três amigos aparece no meio da turma
+      const visita = Math.floor(t / 47 + i * 13) % 11
+      const sprite = i === quantos - 1 && visita < 3 ? ['fazendeiro_zeba', 'fazendeiro_kike', 'fazendeiro_sid'][visita] : 'c_fazendeiro'
+      por(y, () => {
+        sombra(g, x, y, 14)
+        noChao(g, sprite, x, y - passo, Math.cos(f) < 0)
+      })
+    }
+  }
+
+  private kombis(v: Visao, n: number, por: (y: number, f: () => void) => void): void {
+    if (!n) return
+    const { g, hw, t } = v
+    const quantas = Math.min(3, 1 + Math.floor(n / 18))
+    const volta = hw * 2 + 150
+    for (let i = 0; i < quantas; i++) {
+      const x = Math.round(((t * 24 + (i * volta) / quantas) % volta) - hw - 75)
+      const y = 121
+      por(y, () => {
+        sombra(g, x, y, 36)
+        noChao(g, 'c_kombi', x, y - (!v.calmo && Math.floor(t * 8 + i) % 5 === 0 ? 1 : 0))
+        if (!v.calmo && Math.random() < 0.08 && Math.abs(x) < hw) v.part.soltar('p_fumaca', x - 20, y - 5, 1, 'sobe', { vx: -8, vy: -10, total: 0.6 })
+      })
+    }
+  }
+
+  /** De tempos em tempos uma berinjelinha salta de quem está produzindo. */
+  private frutos(v: Visao, tem: (id: string) => number): void {
+    if (v.calmo) return
+    this.proximoFruto -= v.dt
+    if (this.proximoFruto > 0) return
+    const donos = ['predio', 'ministerio', 'tv', 'boteco', 'robo', 'barraca', 'estufa'].filter((id) => tem(id))
+    this.proximoFruto = donos.length ? 1.4 / Math.sqrt(donos.length) : 1
+    if (!donos.length) return
+    const id = donos[Math.floor(Math.random() * donos.length)]
+    const [x, y] = this.lugar(id, v.hw)
+    v.part.soltar(`projetil_${Math.floor(Math.random() * 4)}`, x, y - QUADROS[`c_${id}`][3] + 4, 1, 'salto', { vx: (Math.random() - 0.5) * 22, vy: -50, g: 130, total: 0.7 })
+  }
+
+  private rosto(v: Visao, ato: number): Rosto | undefined {
+    const e = v.jogo.e
+    const s = skinAtual(e.skin)
+    this.piscar -= v.dt
+    if (this.piscar < -0.12) this.piscar = 2.5 + Math.random() * 3
+    if (this.semClicar > 45) return 'dormindo'
+    if (this.batida < 0.28) return s.rosto === 'malvada' ? 'malvada' : 'contente'
+    if (temBonus(e, 'dedo') || temBonus(e, 'safra')) return 'contente'
+    if (this.piscar < 0) return 'pisca'
+    if (s.rosto) return s.rosto
+    if (ato === 3) return this.semClicar > 12 ? 'vazia' : 'malvada'
+    return 'feliz'
+  }
+
+  private protagonista(v: Visao, ato: number): void {
+    const { g, t } = v
+    const e = v.jogo.e
+    const s = skinAtual(e.skin)
+    if (ato === 3) this.luz(g)
+    const dormindo = this.semClicar > 45
+    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(v, ato), parado: dormindo })
+    const k = Math.min(1, this.batida / 0.24)
+    const onda = Math.sin(Math.PI * k) * (k < 1 ? 1 : 0)
+    let sx = 1
+    let sy = 1
+    let dx = 0
+    let dy = 0
+    let vira = false
+    switch (s.reacao) {
+      case 'amassa': sx += 0.15 * onda; sy -= 0.17 * onda; break
+      case 'pula': dy = -11 * onda; sy += 0.06 * onda; break
+      case 'gira': sx = k < 1 ? Math.max(0.12, Math.abs(Math.cos(Math.PI * k))) : 1; vira = k < 0.5; break
+      case 'treme': dx = k < 1 ? (Math.floor(k * 8) % 2 ? 2 : -2) : 0; sy -= 0.05 * onda; break
+      case 'flutua': dy = -5 * onda - 3 - Math.round(Math.sin(t * 2.2) * 2); break
+      case 'danca': dx = Math.round(3 * Math.sin(2 * Math.PI * k) * (k < 1 ? 1 : 0)); vira = this.batidas % 2 === 1; dy = -3 * onda; break
+    }
+    // respiração: um pixel pra cima, um pra baixo
+    if (!v.calmo && k >= 1 && s.reacao !== 'flutua') sy -= Math.sin(t * (dormindo ? 1.4 : 2.6)) > 0 ? 0 : 1 / LADO
+    sombra(g, 0, CHAO + 1, s.reacao === 'flutua' ? 18 : 24)
+    const w = Math.round(LADO * sx)
+    const h = Math.round(LADO * sy)
+    const x = Math.round(dx - MEIO * sx)
+    const y = Math.round(CHAO + dy - PE * sy)
+    if (vira) {
+      g.save()
+      g.translate(x + w, y)
+      g.scale(-1, 1)
+      g.drawImage(im, 0, 0, w, h)
+      g.restore()
+    } else g.drawImage(im, x, y, w, h)
+    if (dormindo && !v.calmo) {
+      const z = (t * 0.6) % 1
+      noMeio(g, 'p_z', 13 + z * 9, CHAO - 38 - z * 16)
+    }
+    if (temBonus(e, 'safra') && !v.calmo && Math.random() < v.dt * 14) v.part.soltar('p_brilho', (Math.random() - 0.5) * 40, CHAO - Math.random() * 40, 1, 'sobe')
+  }
+
+  /** No ato 3 o fundo é roxo como ela: um clarão pontilhado atrás resolve. */
+  private luz(g: Pincel): void {
+    if (!this.halo) {
+      const L = 78
+      const [t, h] = novaTela(L, L)
+      h.fillStyle = '#c9a4ef'
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+        const d = 1 - Math.hypot(x - L / 2, y - L / 2) / (L / 2)
+        if (d * 0.95 > BAYER[(y % 4) * 4 + (x % 4)]) h.fillRect(x, y, 1, 1)
+      }
+      this.halo = t
+    }
+    g.globalAlpha = 0.5
+    g.drawImage(this.halo, -39, CHAO - 60)
+    g.globalAlpha = 1
+  }
+
+  private douradas(v: Visao): void {
+    const { g, hw, t, jogo, part } = v
+    for (const p of jogo.pingos) noMeio(g, `projetil_${p.id % 4}`, p.x * hw, p.y)
+    const d = jogo.dourada
+    if (!d) return
+    if (d.resta < 3 && Math.floor(t * 10) % 3 === 0) return
+    const { x, y: meio } = this.ondeDourada(d, v)
+    const cresce = Math.min(1, d.idade / 0.35)
+    const y = meio + Math.sin(t * 2.1) * 3
+    if (!v.calmo) {
+      // raios girando atrás: é pra ver do outro lado da sala
+      g.fillStyle = '#ffe36b'
+      for (let i = 0; i < 8; i++) {
+        const a = t * 0.9 + (i * Math.PI) / 4
+        for (let r = 13; r < 13 + 7 * cresce; r += 2) g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1)
+      }
+      if (Math.random() < v.dt * 7) part.soltar('p_brilho', x + (Math.random() - 0.5) * 22, y + (Math.random() - 0.5) * 24, 1, 'sobe', { total: 0.6 })
+    }
+    const q = QUADROS.dourada
+    const w = Math.round(q[6] * cresce)
+    const h = Math.round(q[7] * cresce)
+    if (cresce < 1) g.drawImage(silhueta('dourada', '#fff6b8'), Math.round(x - w / 2), Math.round(y - h / 2), w, h)
+    else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
+  }
+}
+
+export function sombra(g: Pincel, x: number, y: number, w: number): void {
+  g.fillStyle = 'rgba(20,12,34,.28)'
+  const m = Math.round(w / 2)
+  g.fillRect(Math.round(x) - m, y - 1, m * 2, 2)
+  g.fillRect(Math.round(x) - m + 2, y - 2, m * 2 - 4, 4)
+}

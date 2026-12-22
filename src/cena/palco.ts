@@ -1,0 +1,240 @@
+// O canvas do jogo: escala em pixel inteiro, câmera, toque, tremor, troca de cena e filtros.
+import { falar } from '../dados/legumes'
+import { atoDaRegiao, REGIOES } from '../dados/regioes'
+import type { EventoJogo, Jogo } from '../jogo/motor'
+import { curto } from '../jogo/numeros'
+import { quandoPintar, type Pincel, type Tela } from './atlas'
+import { Batalha } from './batalha'
+import { Fazenda, type Toque } from './fazenda'
+import { filtrar, skinAtual } from './heroi'
+import { ALTURA_CENA, medirTela, mirar, montarFundo } from './janela'
+import { Particulas } from './particulas'
+import type { Visao } from './visao'
+
+export class Palco {
+  readonly fazenda = new Fazenda()
+  readonly batalha = new Batalha()
+  readonly part = new Particulas()
+  /** qual fala do diálogo está na tela (a interface avança) */
+  passoFala = 0
+  private g: Pincel
+  private w = 200
+  private h = 160
+  /** chão a mais embaixo dela, pro botão do título não tapar ninguém */
+  private folga = 0
+  private t = 0
+  private tremor = 0
+  private fundo: Tela | null = null
+  private fundoDe = ''
+  private iris = 9
+  private proximaFala = 25
+  private calmo = matchMedia('(prefers-reduced-motion: reduce)')
+  private observador: ResizeObserver
+
+  constructor(readonly tela: HTMLCanvasElement, readonly jogo: Jogo) {
+    this.g = tela.getContext('2d')!
+    quandoPintar(() => { this.fundo = null })
+    tela.addEventListener('pointerdown', (ev) => this.apontar(ev))
+    tela.addEventListener('contextmenu', (ev) => ev.preventDefault())
+    this.observador = new ResizeObserver(() => {
+      // mudou de tamanho: o navegador apagou o canvas, então pinta de novo no mesmo quadro
+      if (this.medir()) this.quadro(0)
+    })
+    this.observador.observe(tela.parentElement!)
+    jogo.ouvir((ev) => this.ouvir(ev))
+    this.medir()
+  }
+
+  /** No celular aproxima; na tela grande mostra mais fazenda. */
+  medir(): boolean {
+    const largo = this.tela.parentElement!.clientWidth >= 640
+    const m = medirTela(this.tela, 124, largo ? 150 : 114)
+    const folga = this.jogo.noTitulo ? Math.max(0, Math.round(m.h * 0.27) - 24) : 0
+    const mudou = m.mudou || folga !== this.folga
+    this.w = m.w
+    this.h = m.h
+    this.folga = folga
+    if (mudou) this.fundo = null
+    this.g.imageSmoothingEnabled = false
+    return mudou
+  }
+
+  private visao(dt = 0): Visao {
+    const calmo = this.calmo.matches
+    this.part.reduzido = calmo
+    return { g: this.g, hw: Math.floor(this.w / 2), topo: ALTURA_CENA - this.h + this.folga, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
+  }
+
+  // ---------------------------------------------------------------- toque
+  private apontar(ev: PointerEvent): void {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return
+    ev.preventDefault()
+    const r = this.tela.getBoundingClientRect()
+    const x = ((ev.clientX - r.left) / r.width) * this.w - Math.floor(this.w / 2)
+    const y = ((ev.clientY - r.top) / r.height) * this.h + ALTURA_CENA - this.h
+    this.tocar(x, y)
+  }
+
+  private tocar(x: number, y: number): void {
+    const { jogo } = this
+    if (jogo.cena || jogo.noTitulo) return
+    if (jogo.luta) {
+      jogo.clicar(x, y)
+      return
+    }
+    const o: Toque = this.fazenda.tocar(x, y, this.visao())
+    if (o === 'dourada') jogo.pegarDourada()
+    else if (o === 'placa') jogo.lerPlaca()
+    else if (o === 'raposa') jogo.cutucarRaposa()
+    else if (o === 'heroi') jogo.clicar(x, y)
+    else jogo.pegarPingo(o.pingo)
+  }
+
+  // ---------------------------------------------------------------- reação
+  private tremer(f: number): void {
+    if (!this.calmo.matches && this.jogo.e.opcoes.tremer) this.tremor = Math.max(this.tremor, f)
+  }
+
+  private ouvir(ev: EventoJogo): void {
+    const { jogo, part, fazenda } = this
+    const e = jogo.e
+    const v = this.visao()
+    const falarAqui = (s: string): string => falar(s, e.ciclo)
+    switch (ev.tipo) {
+      case 'colheu': {
+        const s = skinAtual(e.skin)
+        const x = ev.x ?? (Math.random() - 0.5) * 30
+        const y = ev.y ?? 118
+        fazenda.cutucar()
+        const n = ev.critico ? 6 : Math.random() < 0.5 ? 2 : 1
+        for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
+        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
+        if (ev.critico) this.tremer(0.5)
+        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando) {
+          this.proximaFala = e.contadores.cliques + 45 + Math.floor(Math.random() * 60)
+          fazenda.dizer(falarAqui(s.falas[Math.floor(Math.random() * s.falas.length)]))
+        }
+        break
+      }
+      case 'pingo':
+        part.numero(`+${curto(ev.valor)}`, ev.x * v.hw, ev.y - 8, '#e3c8ff')
+        part.estilhaco(['#a689f2', '#6352ad', '#b9e06b'], ev.x * v.hw, ev.y, 7)
+        break
+      case 'douradaPegou':
+        part.soltar('p_estrela', 0, 110, 14)
+        part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
+        if (ev.efeito === 'achado') part.numero(`+${curto(ev.valor)}`, 0, 96, '#ffe36b', 1.6)
+        this.tremer(0.6)
+        break
+      case 'comprou':
+        if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
+        else for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })
+        break
+      case 'skin': {
+        const s = skinAtual(ev.id)
+        part.soltar('p_fumaca', 0, 130, 10, 'sobe')
+        part.soltar(s.particulas[0], 0, 124, 8, s.voo)
+        fazenda.cutucar()
+        fazenda.dizer(falarAqui(s.falas[0]))
+        break
+      }
+      case 'missao':
+        part.soltar('p_estrela', 0, 112, 6)
+        break
+      case 'raposa':
+        if (ev.acordou) {
+          fazenda.acordarRaposa()
+          fazenda.dizer('Shhh! Deixa ela dormir.')
+        } else part.soltar('p_z', v.hw * 0.3 + 8, 158, 2, 'sobe')
+        break
+      case 'lutaComecou':
+        part.limpar()
+        this.batalha.comecar(jogo.luta!, falarAqui)
+        break
+      case 'luta':
+        this.tremer(this.batalha.ouvir(ev.ev, v))
+        break
+      case 'lutaDecidida':
+        this.batalha.decidir(ev.resultado === 'vitoria', v)
+        this.tremer(ev.resultado === 'vitoria' ? 1 : 0.4)
+        break
+      case 'lutaFechou':
+        part.limpar()
+        break
+    }
+  }
+
+  // ---------------------------------------------------------------- desenho
+  /** O que está em cartaz: a fazenda do ato, uma batalha ou uma conversa. */
+  private lugar(): string {
+    const { jogo } = this
+    const c = jogo.cena
+    if (c?.tipo === 'dialogo') return REGIOES[c.regiao].cenario
+    if (jogo.luta) return REGIOES[jogo.luta.regiao].cenario
+    return `fazenda_${atoDaRegiao(jogo.e.regioes)}`
+  }
+
+  quadro(dt: number): void {
+    this.t += dt
+    if (this.folga && !this.jogo.noTitulo) {
+      this.medir()
+      this.iris = 0
+    }
+    const { g, jogo, w, h } = this
+    const nome = this.lugar()
+    if (nome !== this.fundoDe) {
+      if (this.fundoDe) this.iris = 0
+      this.fundoDe = nome
+      this.fundo = null
+    }
+    this.fundo ??= montarFundo(nome, w, h, this.folga)
+    this.tremor = Math.max(0, this.tremor - dt * 4)
+    const f = this.tremor
+    const dx = f ? Math.round((Math.random() * 2 - 1) * 2.4 * f) : 0
+    const dy = f ? Math.round((Math.random() * 2 - 1) * 2 * f) : 0
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.drawImage(this.fundo, 0, 0)
+    if (dx || dy) g.drawImage(this.fundo, dx, dy)
+    mirar(g, w, h, dx, dy - this.folga)
+    const v = this.visao(dt)
+    this.part.passar(dt)
+    const c = jogo.cena
+    if (c?.tipo === 'dialogo') this.batalha.conversar(v, c.regiao, c.falas, this.passoFala, jogo.e.regioes > c.regiao)
+    else if (jogo.luta) this.batalha.pintar(v)
+    else this.fazenda.pintar(v)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+
+    const filtro = skinAtual(jogo.e.skin).filtro
+    if (filtro) this.filtro(filtro)
+    this.iris += dt
+    if (this.iris < 0.45 && !v.calmo) this.pintarIris(this.iris / 0.45)
+  }
+
+  /** A troca de cena abre em círculo, como desenho antigo. */
+  private pintarIris(k: number): void {
+    const { g, w, h } = this
+    const r = k ** 1.6 * Math.hypot(w, h) * 0.62
+    const cy = h - 34
+    g.fillStyle = '#140c22'
+    for (let y = 0; y < h; y++) {
+      const m = Math.abs(y - cy) < r ? Math.floor(Math.sqrt(r * r - (y - cy) ** 2)) : 0
+      const a = Math.floor(w / 2) - m
+      g.fillRect(0, y, Math.max(0, a), 1)
+      g.fillRect(Math.floor(w / 2) + m, y, w, 1)
+    }
+  }
+
+  private filtro(qual: 'portatil' | 'cinema'): void {
+    const { g, w, h } = this
+    const im = g.getImageData(0, 0, w, h)
+    filtrar(im.data, qual)
+    g.putImageData(im, 0, 0)
+    if (qual !== 'cinema' || this.calmo.matches) return
+    // risco e poeira de película velha
+    g.fillStyle = 'rgba(240,232,210,.35)'
+    if (Math.floor(this.t * 9) % 5 === 0) g.fillRect(Math.floor(Math.random() * w), 0, 1, h)
+    for (let i = 0; i < 3; i++) g.fillRect(Math.floor(Math.random() * w), Math.floor(Math.random() * h), 1, 1 + Math.floor(Math.random() * 2))
+    g.fillStyle = `rgba(20,16,12,${0.04 + Math.random() * 0.06})`
+    g.fillRect(0, 0, w, h)
+  }
+}

@@ -1,0 +1,80 @@
+// Mede uma tela em pixels inteiros do aparelho e monta o cenário no tamanho dela.
+// Convenção de todas as cenas: x = 0 é o meio, y vai de 0 a 180 e o chão dos personagens é 156.
+import { cenario, novaTela, type Pincel, type Tela } from './atlas'
+
+export const ALTURA_CENA = 180
+
+export interface Medida {
+  w: number
+  h: number
+  mudou: boolean
+}
+
+/** Ajusta o canvas ao pai. `minW` e `minH` são o pedaço da cena que tem que caber sempre. */
+export function medirTela(tela: HTMLCanvasElement, minW: number, minH: number): Medida {
+  const pai = tela.parentElement!
+  const dpr = window.devicePixelRatio || 1
+  const W = Math.max(1, Math.round(pai.clientWidth * dpr))
+  const H = Math.max(1, Math.round(pai.clientHeight * dpr))
+  const s = Math.max(1, Math.floor(Math.min(W / minW, H / minH)))
+  const w = Math.ceil(W / s)
+  const h = Math.ceil(H / s)
+  const mudou = w !== tela.width || h !== tela.height
+  if (mudou) {
+    tela.width = w
+    tela.height = h
+  }
+  tela.style.width = `${(w * s) / dpr}px`
+  tela.style.height = `${(h * s) / dpr}px`
+  return { w, h, mudou }
+}
+
+/** Coloca a origem no meio da base, com a altura da cena alinhada por baixo. */
+export function mirar(g: Pincel, w: number, h: number, dx = 0, dy = 0): void {
+  g.setTransform(1, 0, 0, 1, Math.floor(w / 2) + dx, h - ALTURA_CENA + dy)
+}
+
+/** Cor que domina a primeira linha do cenário, ou nada se ela tem desenho. Serve pra continuar o céu sem esticar estrela. */
+const topos = new WeakMap<Tela, string | null>()
+function corDoTopo(c: Tela): string | null {
+  const ja = topos.get(c)
+  if (ja !== undefined) return ja
+  const d = c.getContext('2d')!.getImageData(0, 0, c.width, 1).data
+  const conta = new Map<string, number>()
+  for (let i = 0; i < d.length; i += 4) {
+    const cor = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`
+    conta.set(cor, (conta.get(cor) ?? 0) + 1)
+  }
+  const [cor, n] = [...conta].sort((a, b) => b[1] - a[1])[0]
+  const lisa = n > c.width * 0.85 ? cor : null
+  topos.set(c, lisa)
+  return lisa
+}
+
+/** Altura do pedaço de chão que se repete quando a cena precisa de mais chão. */
+const SULCO = 15
+
+/**
+ * O cenário repete a coluna da borda em telas largas e o céu em telas altas.
+ * `folga` sobe a cena e completa com chão embaixo.
+ */
+export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela {
+  const c = cenario(nome)
+  const [t, g] = novaTela(w, h)
+  const x = Math.floor(w / 2) - c.width / 2
+  const y = h - ALTURA_CENA - folga
+  if (x > 0) {
+    g.drawImage(c, 0, 0, 1, c.height, 0, y, x, c.height)
+    g.drawImage(c, c.width - 1, 0, 1, c.height, x + c.width, y, x + 2, c.height)
+  }
+  g.drawImage(c, x, y)
+  if (y > 0) {
+    const cor = corDoTopo(c)
+    if (cor) {
+      g.fillStyle = cor
+      g.fillRect(0, 0, w, y)
+    } else g.drawImage(t, 0, y, w, 1, 0, 0, w, y)
+  }
+  for (let yy = h - folga; yy < h; yy += SULCO) g.drawImage(t, 0, h - folga - SULCO, w, SULCO, 0, yy, w, SULCO)
+  return t
+}
