@@ -111,8 +111,8 @@ export class Som {
     this.vEfeitos = efeitos
     if (!this.ctx) return
     const t = this.ctx.currentTime
-    this.busMusica.gain.setTargetAtTime(musica ** 1.6 * 0.55, t, 0.04)
-    this.busEfeitos.gain.setTargetAtTime(efeitos ** 1.6 * 0.8, t, 0.02)
+    this.busMusica.gain.setTargetAtTime(musica ** 1.6 * 0.8, t, 0.04)
+    this.busEfeitos.gain.setTargetAtTime(efeitos ** 1.6 * 1.15, t, 0.02)
   }
 
   desligar(): void {
@@ -315,13 +315,13 @@ export class Som {
       case 'sanfona': for (const f of [392, 494, 587]) t({ onda: 'p25', f: f * (Math.random() < 0.5 ? 1 : 1.122), dura: 0.09, volume: 0.045, ataque: 0.012 }); break
       case 'apito': t({ onda: 'sine', f: 2350 * v, dura: 0.1, volume: 0.1, vibrato: 0.05 }); r({ dura: 0.09, volume: 0.04, tipo: 'bandpass', f: 2500, q: 6 }); break
       case 'corneta': t({ onda: 'sawtooth', f: 466 * v, dura: 0.11, volume: 0.06, ataque: 0.01 }); t({ onda: 'sawtooth', f: 472 * v, dura: 0.11, volume: 0.05, ataque: 0.01 }); break
-      case 'onda': r({ dura: 0.2, volume: 0.12, tipo: 'lowpass', f: 700, ate: 2400, ataque: 0.07 }); break
+      case 'onda': r({ dura: 0.2, volume: 0.2, tipo: 'lowpass', f: 700, ate: 2400, ataque: 0.07 }); break
       case 'caixa': r({ dura: 0.08, volume: 0.17, f: 1300 }); t({ onda: 'triangle', f: 220 * v, ate: 160, dura: 0.05, volume: 0.15, corpo: 0.1 }); break
       case 'clarim': t({ onda: 'p50', f: 523 * v, dura: 0.04, volume: 0.08 }); t({ onda: 'p50', f: 784 * v, dura: 0.07, volume: 0.08, quando: 0.045 }); break
       case 'radio': r({ dura: 0.05, volume: 0.06, tipo: 'bandpass', f: 1700, q: 3 }); t({ onda: 'sine', f: 1450, dura: 0.05, volume: 0.09, quando: 0.04 }); break
       case 'metal': t({ onda: 'square', f: 870 * v, dura: 0.07, volume: 0.05, corpo: 0.1 }); t({ onda: 'square', f: 1391 * v, dura: 0.1, volume: 0.04, corpo: 0.08 }); break
       case 'grave': t({ onda: 'sawtooth', f: 92 * v, ate: 58, dura: 0.16, volume: 0.16, corpo: 0.3 }); t({ onda: 'sine', f: 60, dura: 0.16, volume: 0.24, corpo: 0.3 }); break
-      case 'vento': r({ dura: 0.09, volume: 0.13, tipo: 'bandpass', f: 1100, ate: 5200, q: 1.6 }); break
+      case 'vento': r({ dura: 0.09, volume: 0.26, tipo: 'bandpass', f: 1100, ate: 5200, q: 1.6 }); break
       case 'sino': t({ onda: 'sine', f: 1318 * v, dura: 0.4, volume: 0.13, corpo: 0.02 }); t({ onda: 'sine', f: 2637 * v * 1.01, dura: 0.2, volume: 0.05, corpo: 0.02 }); break
       case 'tecla': r({ dura: 0.018, volume: 0.17, tipo: 'bandpass', f: 2600 * v, q: 2 }); r({ dura: 0.02, volume: 0.09, tipo: 'bandpass', f: 1500 * v, q: 2, quando: 0.045 }); break
       case 'portatil': t({ onda: 'p50', f: 988, dura: 0.035, volume: 0.1 }); t({ onda: 'p50', f: 1319, dura: 0.08, volume: 0.1, quando: 0.035, corpo: 0.2 }); break
@@ -359,7 +359,7 @@ export class Som {
       case 'gene': seq('sine', [60, 67, 72, 76, 79, 84], 0.06, 0.4, 0.14); break
       case 'semSaldo': t({ onda: 'p50', f: 150, dura: 0.07, volume: 0.08 }); t({ onda: 'p50', f: 118, dura: 0.1, volume: 0.08, quando: 0.08 }); break
       case 'aba': t({ onda: 'p25', f: 620, dura: 0.025, volume: 0.07 }); break
-      case 'pagina': r({ dura: 0.14, volume: 0.09, tipo: 'bandpass', f: 900, ate: 3800 }); break
+      case 'pagina': r({ dura: 0.14, volume: 0.16, tipo: 'bandpass', f: 900, ate: 3800 }); break
       case 'abrir': t({ onda: 'p25', f: 440, ate: 880, dura: 0.08, volume: 0.08 }); break
       case 'fechar': t({ onda: 'p25', f: 780, ate: 390, dura: 0.08, volume: 0.07 }); break
       case 'critico': seq('p25', [79, 86, 91], 0.03, 0.08, 0.11); r({ dura: 0.09, volume: 0.09, f: 2500 }); break
@@ -373,8 +373,8 @@ export class Som {
       case 'golpeCritico': r({ dura: 0.13, volume: 0.24, tipo: 'lowpass', f: 5000, ate: 400 }); t({ onda: 'p25', f: 420, ate: 90, dura: 0.15, volume: 0.13 }); break
       case 'especial': seq('p25', [74, 81, 86], 0.035, 0.09, 0.1); r({ dura: 0.1, volume: 0.13, tipo: 'lowpass', f: 3000, ate: 500 }); break
       case 'toin': for (const [f, v] of [[1230, 0.1], [1745, 0.07], [2610, 0.045], [3390, 0.03]]) t({ onda: 'square', f, dura: 0.5, volume: v * 0.55, corpo: 0.02 }); r({ dura: 0.02, volume: 0.17, f: 3000 }); break
-      case 'frigideira': r({ dura: 0.12, volume: 0.08, tipo: 'bandpass', f: 700, ate: 2200 }); t({ onda: 'square', f: 900, dura: 0.09, volume: 0.03, quando: 0.08, corpo: 0.1 }); break
-      case 'arremesso': r({ dura: 0.18, volume: 0.09, tipo: 'bandpass', f: 600, ate: 2400, q: 2 }); break
+      case 'frigideira': r({ dura: 0.12, volume: 0.2, tipo: 'bandpass', f: 700, ate: 2200 }); t({ onda: 'square', f: 900, dura: 0.09, volume: 0.07, quando: 0.08, corpo: 0.1 }); break
+      case 'arremesso': r({ dura: 0.18, volume: 0.45, tipo: 'bandpass', f: 600, ate: 2400, q: 2 }); break
       case 'splat': r({ dura: 0.18, volume: 0.28, tipo: 'lowpass', f: 1400, ate: 260 }); t({ onda: 'sine', f: 170, ate: 60, dura: 0.16, volume: 0.25 }); break
       case 'estouro': r({ dura: 0.08, volume: 0.2, tipo: 'lowpass', f: 3200, ate: 600 }); t({ onda: 'p25', f: 520, ate: 1040, dura: 0.06, volume: 0.09 }); break
       case 'plop': t({ onda: 'sine', f: ac(380, 460), ate: 820, dura: 0.06, volume: 0.2, corpo: 0.3 }); break
@@ -383,7 +383,7 @@ export class Som {
       case 'espuma': r({ dura: 0.35, volume: 0.1, tipo: 'highpass', f: 5200, ate: 2400, ataque: 0.08 }); break
       case 'barraAlta': t({ onda: 'p25', f: 240, ate: 620, dura: 0.16, volume: 0.09 }); break
       case 'barraBaixa': t({ onda: 'square', f: 170, ate: 110, dura: 0.1, volume: 0.06 }); r({ dura: 0.06, volume: 0.13, tipo: 'bandpass', f: 1400 }); break
-      case 'luz': r({ dura: 0.02, volume: 0.2, tipo: 'bandpass', f: 1800, q: 2 }); t({ onda: 'square', f: 110, dura: 0.05, volume: 0.04 }); break
+      case 'luz': r({ dura: 0.02, volume: 0.3, tipo: 'bandpass', f: 1800, q: 2 }); t({ onda: 'square', f: 110, dura: 0.05, volume: 0.04 }); break
       case 'reprovado': t({ onda: 'sawtooth', f: 116, dura: 0.28, volume: 0.13, corpo: 0.8 }); t({ onda: 'sawtooth', f: 123, dura: 0.28, volume: 0.1, corpo: 0.8 }); break
       case 'aviaoVem': t({ onda: 'sawtooth', f: 84, ate: 128, dura: 1.1, volume: 0.09, ataque: 0.3, corpo: 0.8, vibrato: 0.05 }); break
       case 'aviaoHit': r({ dura: 0.06, volume: 0.18, tipo: 'bandpass', f: 1500 }); t({ onda: 'square', f: 640, ate: 420, dura: 0.05, volume: 0.05 }); break
@@ -395,13 +395,13 @@ export class Som {
       case 'livre': seq('p25', [67, 72, 76, 79, 84], 0.05, 0.14, 0.11); break
       case 'camada': r({ dura: 0.3, volume: 0.26, tipo: 'lowpass', f: 2000, ate: 200 }); seq('p25', [60, 67, 72], 0.06, 0.12, 0.09); break
       case 'mole': t({ onda: 'sine', f: 200, ate: 150, dura: 0.06, volume: 0.16 }); break
-      case 'refresco': r({ dura: 0.4, volume: 0.09, tipo: 'bandpass', f: 1200, ate: 2600, q: 3 }); break
-      case 'garfada': r({ dura: 0.03, volume: 0.12, tipo: 'bandpass', f: 3600, q: 3 }); break
+      case 'refresco': r({ dura: 0.4, volume: 0.3, tipo: 'bandpass', f: 1200, ate: 2600, q: 3 }); break
+      case 'garfada': r({ dura: 0.03, volume: 0.32, tipo: 'bandpass', f: 3600, q: 3 }); break
       case 'limpo': seq('p25', [79, 83, 86, 91], 0.045, 0.12, 0.1); break
       case 'mangia': t({ onda: 'sawtooth', f: 196, ate: 294, dura: 0.24, volume: 0.13 }); t({ onda: 'sawtooth', f: 294, ate: 220, dura: 0.3, volume: 0.13, quando: 0.22 }); break
       case 'martelo': for (const q of [0, 0.12]) { r({ dura: 0.04, volume: 0.2, tipo: 'bandpass', f: 1300, quando: q }); t({ onda: 'triangle', f: 260, ate: 150, dura: 0.06, volume: 0.3, quando: q }) } break
       case 'aprovado': seq('p25', [72, 79, 84], 0.06, 0.14, 0.09); break
-      case 'tempoAcabando': t({ onda: 'square', f: 1040, dura: 0.035, volume: 0.045 }); break
+      case 'tempoAcabando': t({ onda: 'square', f: 1040, dura: 0.035, volume: 0.07 }); break
       case 'silencio': t({ onda: 'sine', f: 392, ate: 196, dura: 1.2, volume: 0.13, corpo: 0.1 }); break
       case 'tecla': r({ dura: 0.014, volume: 0.09, tipo: 'bandpass', f: ac(2100, 2900), q: 2 }); break
     }
