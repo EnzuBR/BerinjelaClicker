@@ -8,7 +8,7 @@ import { curto, duracao } from '../jogo/numeros'
 import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
 import { heroi, MEIO, PE } from './heroi'
 
-export const ENDERECO = 'https://enzubr.github.io/BeringelaClicker/'
+export const ENDERECO = 'https://enzubr.github.io/BerinjelaClicker/'
 /** tamanho em pixels do jogo, e quanto cada um mede na imagem */
 const W = 108
 const H = 135
@@ -93,7 +93,7 @@ export function montarCartao(e: Estado, grafia: string): Tela {
   })
   escrever(g, `${duracao(e.contadores.tempo)} de revolução`, (W * P) / 2, (CARTAZ + 40.5) * P, 40, '#6b4a1e')
   caixa(TINTA, 0, H - 7, W, 7)
-  escrever(g, 'enzubr.github.io/BeringelaClicker', (W * P) / 2, (H - 2) * P, 50, '#ffe14d')
+  escrever(g, 'enzubr.github.io/BerinjelaClicker', (W * P) / 2, (H - 2) * P, 50, '#ffe14d')
   return t
 }
 

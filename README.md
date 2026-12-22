@@ -2,7 +2,7 @@
 
 As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou disso, e agora vai dominar o mundo. Falta o seu dedo.
 
-**[Jogar no navegador](https://enzubr.github.io/BeringelaClicker/)**, no PC ou no celular. Não instala nada e não pede cadastro.
+**[Jogar no navegador](https://enzubr.github.io/BerinjelaClicker/)**, no PC ou no celular. Não instala nada e não pede cadastro.
 
 ![A fazenda no primeiro ato, com a Beri no meio e a banca de melhorias do lado](docs/ato1.png)
 
@@ -20,7 +20,7 @@ O jogo salva sozinho no navegador. Pra levar a horta pra outro aparelho, é só 
 
 ## A v1
 
-Esta é a segunda versão. A [primeira](https://github.com/kikepuppi/PyGame-BeringelaClicker) é de 2023, um trabalho do primeiro semestre feito em Pygame pelo Raposo Studios: Zeba, Kike e Sid. Tem um [vídeo dela funcionando](https://youtu.be/gaHF5bncJI4).
+Esta é a segunda versão. A [primeira](https://github.com/kikepuppi/PyGame-BeringelaClicker) é de 2023, um trabalho do primeiro semestre da faculdade de Engenharia de Computação, feito em Pygame pelo Raposo Studios: Zeba, Kike e Sid. Tem um [vídeo dela funcionando](https://youtu.be/gaHF5bncJI4).
 
 O código é todo novo, mas muita coisa veio de lá. As três frases da abertura são as mesmas. O "Click" ainda é a primeira melhoria e ainda custa 50. Beri, Beringuela e Zé da Manga usam os desenhos originais, e o resto do jogo foi desenhado pra combinar com eles, na mesma grade de pixels. A raposa do estúdio agora dorme na fazenda. Não acorda ela.
 
