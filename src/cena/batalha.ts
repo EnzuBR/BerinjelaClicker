@@ -1,5 +1,6 @@
 // O palco das batalhas. A regra toda está em jogo/luta.ts; aqui só se mostra (e se exagera).
 import { ULTIMA } from '../dados/historia'
+import { falar } from '../dados/legumes'
 import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
@@ -45,7 +46,7 @@ export class Batalha {
   private queda = 0
   private carimbos: { x: number; y: number; vida: number }[] = []
 
-  comecar(l: Luta, falar: (s: string) => string): void {
+  comecar(l: Luta, ciclo: number): void {
     this.entrou = 0
     this.clarao = 0
     this.tranco = 0
@@ -57,7 +58,7 @@ export class Batalha {
     const g = REGIOES[l.regiao]
     // a escaramuça não tem diálogo: o inimigo se apresenta num balão
     if (l.chefe) this.dizer('', 0)
-    else this.dizer(falar(g.inimigos[l.etapa].fala), 3.4)
+    else this.dizer(falar(g.inimigos[l.etapa].fala, ciclo), 3.4)
   }
 
   private piscar(segundos: number): void {
@@ -160,7 +161,7 @@ export class Batalha {
         return 0.7
       case 'reprovado':
         this.susto = 0.4
-        part.numero('REPROVADA!', ev.x!, ev.y! - 18, '#ff7a8a', 1)
+        part.numero(falar('REPROVAD{A}!', v.jogo.e.ciclo), ev.x!, ev.y! - 18, '#ff7a8a', 1)
         return 0.4
       case 'camada':
         part.estilhaco(['#dca772', '#7cc25a', '#ffe36b'], LUGAR.chefe, 126, 24, 1.5)

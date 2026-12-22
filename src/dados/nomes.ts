@@ -22,7 +22,7 @@ export function sortearGrafia(legume: string, ultima: string | undefined, r: Sor
 
 /** Título do cartão, de acordo com o que já caiu. */
 const PATENTES = [
-  'Fugitiva da geladeira', 'Dona da cozinha', 'Rainha da xepa', 'Líder de boteco', 'Terror do bairro', 'General de tampinha', 'Apresentadora única',
-  'Dona da terra', 'Imperatriz do Brasil', 'Ameaça internacional', 'Problema diplomático', 'Quase tudo', 'Dona do mundo',
+  'Fugitiv{a} da geladeira', 'Don{a} da cozinha', '{Rainha|Rei} da xepa', 'Líder de boteco', 'Terror do bairro', 'General de tampinha', '{Apresentadora única|Apresentador único}',
+  'Don{a} da terra', '{Imperatriz|Imperador} do Brasil', 'Ameaça internacional', 'Problema diplomático', 'Quase tudo', 'Don{a} do mundo',
 ]
 export const patente = (regioes: number): string => PATENTES[Math.max(0, Math.min(PATENTES.length - 1, regioes))]

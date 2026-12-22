@@ -33,7 +33,10 @@ export const legumeAnterior = (ciclo: number): Legume | null => (ciclo <= 1 ? nu
 
 const maiuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Troca os marcadores do texto pelo legume do ciclo. */
+/** Carmim e laranja são nome de coisa: na hora de pintar duas, não vão pro plural. */
+export const corNoPlural = (cor: string): string => (cor === 'carmim' || cor === 'laranja' ? cor : `${cor}s`)
+
+/** Troca os marcadores pelo legume do ciclo. Quando a frase muda com o gênero: `{minha filha|meu filho}`. */
 export function falar(texto: string, ciclo = 1): string {
   if (!texto.includes('{')) return texto
   const g = legumeDoCiclo(ciclo)
@@ -41,7 +44,7 @@ export function falar(texto: string, ciclo = 1): string {
   const depois = legumeDoCiclo(ciclo + 1)
   const f = g.feminino
   const tabela: Record<string, string> = {
-    n: g.nome, l: g.um, ls: g.varios, roxo: g.cor, roxa: g.corFeminina, roxos: g.cor + 's', roxas: g.corFeminina + 's',
+    n: g.nome, l: g.um, ls: g.varios, roxo: g.cor, roxa: g.corFeminina, roxos: corNoPlural(g.cor), roxas: corNoPlural(g.corFeminina),
     a: f ? 'a' : 'o', as: f ? 'as' : 'os', uma: f ? 'uma' : 'um', da: f ? 'da' : 'do', das: f ? 'das' : 'dos', na: f ? 'na' : 'no', nas: f ? 'nas' : 'nos',
     ela: f ? 'ela' : 'ele', elas: f ? 'elas' : 'eles', dela: f ? 'dela' : 'dele', nenhuma: f ? 'nenhuma' : 'nenhum', toda: f ? 'toda' : 'todo', todas: f ? 'todas' : 'todos',
     dourada: f ? 'dourada' : 'dourado', douradas: f ? 'douradas' : 'dourados',
@@ -49,7 +52,8 @@ export function falar(texto: string, ciclo = 1): string {
     seguinte: depois.um, seguintes: depois.varios, prato: depois.prato,
     a_seguinte: `${depois.feminino ? 'a' : 'o'} ${depois.um}`, as_seguintes: `${depois.feminino ? 'as' : 'os'} ${depois.varios}`,
   }
-  return texto.replace(/\{(\w+)\}/g, (inteiro, chave: string) => {
+  return texto.replace(/\{(?:(\w+)|([^{}|]+)\|([^{}|]+))\}/g, (inteiro, chave: string | undefined, nela: string, nele: string) => {
+    if (chave === undefined) return f ? nela : nele
     const v = tabela[chave.toLowerCase()]
     if (v === undefined) return inteiro
     if (chave.length > 1 && chave === chave.toUpperCase()) return v.toUpperCase()

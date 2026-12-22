@@ -158,7 +158,7 @@ export class Palco {
         break
       case 'lutaComecou':
         part.limpar()
-        this.batalha.comecar(jogo.luta!, falarAqui)
+        this.batalha.comecar(jogo.luta!, e.ciclo)
         break
       case 'luta':
         this.tremer(this.batalha.ouvir(ev.ev, v))

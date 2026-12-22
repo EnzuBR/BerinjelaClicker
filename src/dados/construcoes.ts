@@ -110,19 +110,19 @@ export const CONSTRUCOES: Construcao[] = [
       ['Merchan discreto', 'Compre {l}. Compre {l}.'],
       ['Repórter no local', 'O local é sempre a horta.'],
       ['Ibope de 100%', 'Os outros canais saíram do ar. Que pena.'],
-      ['Horário eleitoral eterno', 'Só tem uma candidata.'],
+      ['Horário eleitoral eterno', 'Só tem {uma candidata|um candidato}.'],
     ],
   },
   {
     id: 'predio', nome: 'Latifúndio Vertical', plural: 'Latifúndios Verticais', sprite: 'c_predio',
-    frase: '80 andares de {l} e um porteiro, o Cláudio.',
+    frase: '80 andares de {l} e um porteiro, o Wanderley.',
     custo: 2.6e11, producao: 2.1e8,
     niveis: [
       ['Elevador de serviço', '{As} {ls} vão no social.'],
       ['Reunião de condomínio', 'Durou nove horas. A pauta era a garagem.'],
       ['Cobertura com piscina', '{L} não nada. É status.'],
       ['Puxadinho no 81º', 'A prefeitura agora é nossa.'],
-      ['Promoção do Cláudio', 'Agora são dois Cláudios. Ninguém pergunta como.'],
+      ['Promoção do Wanderley', 'Agora são dois Wanderleys. Ninguém pergunta como.'],
     ],
   },
   {

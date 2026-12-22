@@ -1,6 +1,6 @@
 // "A Revolução das Berinjelas", em três atos. Tudo passa por `falar()` antes de aparecer.
 import type { Estado } from '../jogo/estado'
-import { legumeAnterior, legumeDoCiclo } from './legumes'
+import { corNoPlural, legumeAnterior, legumeDoCiclo } from './legumes'
 import { REGIOES, type Fala } from './regioes'
 
 // ------------------------------------------------------------------ abertura (as três frases são da v1)
@@ -121,11 +121,11 @@ export const DIARIO: string[] = [
   'Festa. Fiz um discurso em cima da mesa bamba. Falei que nenhum vegetal ia mandar em outro. Ficou tão bonito que pintaram na placa do celeiro.',
   'O bairro é nosso. Dormi na cama do chef. Lençol de mil fios. Pensei em dividir. Amanhã eu penso de novo.',
   'Contratei um assessor. Ele diz que me falta presença. Mandou fazer medalhas. São de tampinha, mas de longe ninguém vê.',
-  'Dei uma entrevista pra mim. Fui ótima. Fiz boas perguntas.',
+  'Dei uma entrevista pra mim. Fui ótim{a}. Fiz boas perguntas.',
   'Uma mudinha dormiu no turno. Deixei passar. Aí pensei: e se todas dormirem? Não consegui dormir.',
   'Posse. Choveu pétala. Perguntei de que flor era. Ninguém respondeu e ninguém parou de jogar.',
   'Hoje eu mandei ligar a fritadeira. Fiquei olhando o óleo. Dizem que o cheiro é bom. É bom.',
-  'A velha me chamou de magrinha. Faz tempo que ninguém me chama de alguma coisa.',
+  'A velha me chamou de magrinh{a}. Faz tempo que ninguém me chama de alguma coisa.',
   'Conquistei tudo. Perguntei pro espelho "e agora?". O assessor tinha deixado um bilhete colado nele. Dizia "mais".',
   'Falta uma cozinha só. Eu conheço o endereço. Eu ainda tenho a chave.',
 ]
@@ -177,7 +177,7 @@ export function nomeDoChefe(regiao: number, ciclo: number): string {
   if (!antes) return nome
   const feminino = truque === 'frigideira' || truque === 'ultima' || truque === 'mangia' || truque === 'votos'
   const cor = feminino ? antes.corFeminina : antes.cor
-  const fim = truque === 'jurados' ? `${cor}s` : cor
+  const fim = truque === 'jurados' ? corNoPlural(cor) : cor
   return `${nome} ${fim.charAt(0).toUpperCase()}${fim.slice(1)}`
 }
 
@@ -187,7 +187,7 @@ export const RECADOS: { id: string; texto: string; quando: (e: Estado) => boolea
   { id: 'mudinha', texto: 'Uma mudinha. Toda horta começa com um copo roubado da cozinha.', quando: (e) => e.construcoes[0] >= 1 && e.contadores.cliques >= 40 },
   { id: 'trezentos', texto: 'Trezentos cliques. Ninguém está contando. Só eu.', quando: (e) => e.contadores.cliques >= 300 },
   { id: 'perdeu', texto: 'Perder faz parte. Contratar mais fazendeiro também.', quando: (e) => e.contadores.derrotas >= 1 },
-  { id: 'escapou', texto: 'Aquela {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
+  { id: 'escapou', texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
   { id: 'devagar', texto: '{A} {n} pediu pra eu narrar mais devagar. Achei fofo.', quando: (e) => e.regioes === 3 },
   { id: 'adjetivos', texto: 'Recebi um papel timbrado pedindo mais adjetivos. A magnífica liderança segue em frente.', quando: (e) => e.regioes === 5 },
@@ -231,6 +231,6 @@ export const FIM_EM_PAZ: Tela[] = [
 export const CREDITOS: { titulo: string; linhas: string[] }[] = [
   { titulo: 'A v1, de 2023', linhas: ['Raposo Studios', 'Zeba, Kike e Sid', 'Feita à mão, em Pygame, no primeiro semestre'] },
   { titulo: 'A v2, de 2026', linhas: ['Zeba', 'com os outros dois jogando depois'] },
-  { titulo: 'Agradecimentos', linhas: ['À raposa, que dormiu o jogo inteiro', 'Ao seu dedo', 'Ao Cláudio'] },
+  { titulo: 'Agradecimentos', linhas: ['À raposa, que dormiu o jogo inteiro', 'Ao seu dedo'] },
   { titulo: 'Nenhum legume foi ferido', linhas: ['Refogado não conta'] },
 ]

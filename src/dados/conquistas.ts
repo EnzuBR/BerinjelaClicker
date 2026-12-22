@@ -57,7 +57,7 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'b_estufa', nome: 'Efeito estufa', descricao: 'Tenha 60 Estufas Gourmet', icone: 'c_estufa', quando: unidades('estufa', 60) },
   { id: 'b_robo', nome: 'Revolta das máquinas (adiada)', descricao: 'Tenha 50 Plantas Robotizadas', icone: 'c_robo', quando: unidades('robo', 50) },
   { id: 'b_tv', nome: 'Horário nobre', descricao: 'Tenha 50 TVs {L}', icone: 'c_tv', quando: unidades('tv', 50) },
-  { id: 'b_predio', nome: 'Bom dia, Cláudio', descricao: 'Tenha 40 Latifúndios Verticais', icone: 'c_predio', quando: unidades('predio', 40) },
+  { id: 'b_predio', nome: 'Bom dia, Wanderley', descricao: 'Tenha 40 Latifúndios Verticais', icone: 'c_predio', quando: unidades('predio', 40) },
   { id: 'b_ministerio', nome: 'Volte com duas vias', descricao: 'Tenha 40 Ministérios', icone: 'c_ministerio', quando: unidades('ministerio', 40) },
   { id: 'b_satelite', nome: 'Oi, estamos te vendo', descricao: 'Tenha 30 Satélites', icone: 'c_satelite', quando: unidades('satelite', 30) },
   { id: 'b_planeta', nome: 'Sistema solar próprio', descricao: 'Tenha 20 Planetas {L}', icone: 'c_planeta', quando: unidades('planeta', 20) },

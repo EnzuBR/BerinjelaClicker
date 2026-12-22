@@ -119,7 +119,7 @@ function LutaTopo() {
         <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência de ${nome}`} />
         <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>
       </div>
-      {veto && <div class="proposta" role="status"><strong>Em votação</strong><p>{PROPOSTAS[l.proposta].texto}</p><Barra k={1 - veto.idade / TEMPO_VOTO} /></div>}
+      {veto && <div class="proposta" role="status"><strong>Em votação</strong><p>{fala(PROPOSTAS[l.proposta].texto)}</p><Barra k={1 - veto.idade / TEMPO_VOTO} /></div>}
     </>
   )
 }

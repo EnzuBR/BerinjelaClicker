@@ -8,7 +8,7 @@ import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
 import { MELHORIAS } from '../src/dados/melhorias'
 import { MISSOES, MISSOES_SEM_FIM } from '../src/dados/missoes'
-import { GRAFIAS, sortearGrafia } from '../src/dados/nomes'
+import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import { SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
@@ -31,6 +31,7 @@ describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
     historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS,
+    Array.from({ length: 13 }, (_, r) => patente(r)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
   ])
 
@@ -49,6 +50,13 @@ describe('textos', () => {
     expect(falar('{Nenhuma} {l} vai pra panela', 4)).toBe('Nenhum chuchu vai pra panela')
     expect(falar('{Uma} {l} {dourada}', 5)).toBe('Um jiló dourado')
     expect(falar('{A_seguinte} e {as_seguintes}', 5)).toBe('A berinjela e as berinjelas')
+    expect(falar('Entra, {minha filha|meu filho}. REPROVAD{A}!', 1)).toBe('Entra, minha filha. REPROVADA!')
+    expect(falar('Entra, {minha filha|meu filho}. REPROVAD{A}!', 4)).toBe('Entra, meu filho. REPROVADO!')
+    expect([1, 2, 3, 4, 5].map((c) => falar('{roxos}', c))).toEqual(['roxos', 'verdes', 'carmim', 'verde-claros', 'laranja'])
+  })
+  it('ninguém chama o chuchu de minha filha', () => {
+    const noFeminino = /minha filha|guerreira|moça\?|magrinha|figlia|tá cansada|freguesa brava|convocada|reprovada|eliminada|candidata|ótima|(a|à|da) ré( |$)|dona d[ao] (cozinha|terra|mundo)|rainha da/i
+    for (const t of tudo) for (const c of [4, 5]) expect(falar(t, c)).not.toMatch(noFeminino)
   })
   it('notícia sempre cabe em duas linhas de celular', () => {
     for (const n of NOTICIAS) expect(falar(n.texto, 3).length, n.texto).toBeLessThanOrEqual(100)
