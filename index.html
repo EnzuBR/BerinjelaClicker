@@ -19,6 +19,13 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // navegador velho demais ou arquivo que não baixou: avisa, em vez de regar a horta pra sempre
+      addEventListener('error', function () {
+        var p = document.querySelector('.carregando')
+        if (p) p.textContent = 'A horta não carregou. Recarregue a página ou abra num navegador mais novo.'
+      }, true)
+    </script>
   </head>
   <body>
     <div id="app"><p class="carregando">Regando a horta...</p></div>
