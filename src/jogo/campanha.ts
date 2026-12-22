@@ -1,17 +1,19 @@
 // A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
+import { BONUS_POR_SEMENTE } from '../dados/genetica'
 import { QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { SKIN_DA_REGIAO, SKINS_DO_CICLO } from '../dados/skins'
 import { producaoBase, temGene, temRaposa } from './economia'
 import { novoEstado, type Estado } from './estado'
 import { bonito } from './numeros'
 
-/** Quanto a resistência engrossa a cada replantio (depois do 5º ciclo segue multiplicando). */
-const DUREZA = [1, 7, 32, 260, 3000]
-export const dureza = (ciclo: number): number => (ciclo <= DUREZA.length ? DUREZA[ciclo - 1] : DUREZA[DUREZA.length - 1] * 3 ** (ciclo - DUREZA.length))
+/** Quanto a resistência engrossa a cada replantio, do 6º ciclo em diante sempre igual. */
+const DUREZA = [1, 3.2, 7, 16, 150, 450]
+/** A herança entra na conta: quem volta com mais sementes volta mais forte, e assim nenhum ciclo vira passeio nem parede. */
+export const dureza = (e: Estado): number => DUREZA[Math.min(e.ciclo, DUREZA.length) - 1] * (1 + BONUS_POR_SEMENTE * e.sementesTotais)
 
 /** O começo do ciclo endurece menos: a volta pelo bairro tem que ser rápida. */
 export const vidaInimigo = (e: Estado, regiao: number, etapa: number): number =>
-  bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e.ciclo) ** (0.35 + (0.65 * regiao) / (QTD_REGIOES - 1)))
+  bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e) ** (0.35 + (0.65 * regiao) / (QTD_REGIOES - 1)))
 
 export interface Premio {
   berinjelas: number

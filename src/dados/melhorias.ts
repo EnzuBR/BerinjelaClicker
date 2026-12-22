@@ -114,7 +114,7 @@ const deSinergia: Melhoria[] = [
   sinergia('sin_tv', 'Boteco com TV', 'Tá passando o jogo. O {da} {l}.', 7, 4, 0.02, 7, 1.8e11),
   sinergia('sin_andar', 'Estufa no 12º andar', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 5.6e12),
   sinergia('sin_nota', 'Nota Fiscal {Roxa}', 'A barraca agora tem CNPJ e saudade.', 9, 2, 0.015, 9, 2.2e14),
-  sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 9.6e15),
+  sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 9.2e15),
 ]
 
 export const MELHORIAS: Melhoria[] = [...deClique, ...gerais, ...deSinergia, ...deConstrucao]

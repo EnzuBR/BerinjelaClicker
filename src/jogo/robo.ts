@@ -30,6 +30,15 @@ function vidaPossivel(regiao: number, etapa: number, x: Armas): number {
   return a
 }
 
+/** O que ele leva pra briga. A dourada só ajuda enquanto dura, e ela costuma acabar no meio. */
+function armasNaBriga(e: Estado, tempo: number): Armas {
+  const cheias = armas(e)
+  if (!e.bonus.length) return cheias
+  const puras = armas({ ...e, bonus: [] })
+  const parte = (tipo: string): number => Math.min(1, (e.bonus.find((b) => b.tipo === tipo)?.resta ?? 0) / tempo)
+  return { ...cheias, ataque: puras.ataque + (cheias.ataque - puras.ataque) * parte('safra'), clique: puras.clique + (cheias.clique - puras.clique) * parte('dedo') }
+}
+
 export interface Marco {
   tempo: number
   producao: number
@@ -181,7 +190,8 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     }
     // guerra
     if (ativo() && t >= proximaTentativa) {
-      const a = armas(e)
+      const gasto = e.etapa >= 3 ? 35 : 18
+      const a = armasNaBriga(e, gasto)
       const pode = arbitro
         ? arbitro(e, e.regioes, e.etapa)
         : robozada(e.regioes, e.etapa, vidaInimigo(e, e.regioes, e.etapa), a, r, perfil) !== null
@@ -190,9 +200,9 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       if (apanhou) derrotas++
       if (!arbitro) contar?.(t, `${pode ? 'VENCEU' : 'perdeu'} região ${e.regioes + 1} etapa ${e.etapa + 1}`)
       if (pode) {
-        const gasto = e.etapa >= 3 ? 35 : 18
         t += gasto
         e.tempoCiclo += gasto
+        for (const b of e.bonus) b.resta -= gasto
         ultimaCompra += gasto // lutar não é ficar sem ter o que fazer
         eco.colher(e, eco.producaoBase(e) * gasto)
         const p = recompensaBatalha(e, e.regioes, e.etapa)
@@ -237,6 +247,8 @@ const naHora = (e: Estado, regiao: number, etapa: number): boolean => {
 
 /** Quanto da maior vida possível cada um leva: a escaramuça perdoa um pouco, o chefe não perdoa nada. */
 const FOLGA = { escaramuca: 0.92, chefe: 1 }
+/** Cada escaramuça aguenta no mínimo isto a mais que a anterior, mesmo onde a fazenda mal cresce entre uma e outra. */
+const DEGRAU = 1.2
 
 /** Joga a campanha com hora marcada e acerta custos, produções e a vida de cada inimigo. */
 export function calibrar(folga = FOLGA): void {
@@ -257,14 +269,18 @@ export function calibrar(folga = FOLGA): void {
       semente,
       arbitro(e, regiao, etapa) {
         if (!naHora(e, regiao, etapa)) return false
-        const bonus = e.bonus
-        e.bonus = []
-        hp[regiao][etapa] = Math.min(hp[regiao][etapa], vidaPossivel(regiao, etapa, armas(e)))
-        e.bonus = bonus
+        // o Decreto Final existe pra derrubar o último chefe: a vida dele conta que a pessoa assinou
+        const decreto = regiao === 11 && etapa === 3 && !e.melhorias.includes('decreto_final') ? ['decreto_final'] : []
+        const forma = { ...e, bonus: [], melhorias: [...e.melhorias, ...decreto] }
+        hp[regiao][etapa] = Math.min(hp[regiao][etapa], vidaPossivel(regiao, etapa, armas(forma)))
         return true
       },
     })
   }
-  hp.forEach((l, i) => l.forEach((v, k) => { REGIOES[i].hp[k] = bonito(v * (k === 3 ? folga.chefe : folga.escaramuca)) }))
-  REGIOES[0].hp[0] = 280 // o Garfo é tutorial: tem que dar certo de primeira
+  hp.forEach((l, i) => l.forEach((v, k) => {
+    const g = REGIOES[i]
+    g.hp[k] = bonito(k === 3 ? v * folga.chefe : Math.max(v * folga.escaramuca, k ? g.hp[k - 1] * DEGRAU : 0))
+  }))
+  // o primeiro bairro ensina a brigar: o Garfo tem que dar certo de primeira, e as outras duas perdoam quem clica devagar
+  REGIOES[0].hp.splice(0, 3, 280, 800, 1050)
 }

@@ -338,10 +338,12 @@ describe('campanha e replantio', () => {
 
   it('o segundo ciclo endurece, mais no fim do que no começo', () => {
     const a = novoEstado()
-    const b = { ...novoEstado(), ciclo: 2 }
+    const b = { ...novoEstado(), ciclo: 2, sementesTotais: 12 }
     const vezes = (r: number): number => vidaInimigo(b, r, 3) / vidaInimigo(a, r, 3)
     expect(vezes(0)).toBeGreaterThan(1.5)
     expect(vezes(11)).toBeGreaterThan(vezes(0) * 2)
+    // quem volta mais forte encontra gente mais forte
+    expect(vidaInimigo({ ...b, sementesTotais: 30 }, 11, 3)).toBeGreaterThan(vidaInimigo(b, 11, 3) * 1.5)
   })
 
   it('a raposa é da casa: fica no replantio, e vem junto com o gene do turno dela', () => {

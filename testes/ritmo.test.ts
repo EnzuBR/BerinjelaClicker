@@ -1,9 +1,19 @@
 // O jogo tem hora: a campanha dura uma tarde comprida, e sempre tem o que comprar.
 import { describe, expect, it } from 'vitest'
-import { replantar, sementesDoReplantio } from '../src/jogo/campanha'
+import { GENES } from '../src/dados/genetica'
+import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
+import type { Estado } from '../src/jogo/estado'
 import { simularCampanha } from '../src/jogo/robo'
 
 const HORA = 3600
+
+/** Replanta e já gasta as sementes no Banco Genético. */
+function comGenes(e: Estado, genes: string[]): Estado {
+  const n = replantar(e)
+  n.genes.push(...genes)
+  aplicarGenesDeInicio(n)
+  return n
+}
 
 describe('ritmo da campanha', () => {
   const partidas = [7, 21, 99].map((semente) => simularCampanha({ semente }))
@@ -41,7 +51,17 @@ describe('ritmo da campanha', () => {
     const n = sementesDoReplantio(p.estado)
     expect(n).toBeGreaterThanOrEqual(9)
     expect(n).toBeLessThanOrEqual(16)
-    const segundo = simularCampanha({ semente: 8, estado: replantar(p.estado) })
-    expect(segundo.estado.tempoCiclo).toBeLessThan(p.estado.tempoCiclo * 0.75)
+    const segundo = simularCampanha({ semente: 8, estado: comGenes(p.estado, ['crioula', 'noturna', 'raiz_forte']) })
+    expect(segundo.estado.tempoCiclo).toBeLessThan(p.estado.tempoCiclo * 0.5)
+  })
+  it('quem já replantou muitas vezes não acha nem passeio nem parede', () => {
+    const veterano = { ...partidas[0].estado, genes: GENES.map((g) => g.id) }
+    for (const [ciclo, sementes] of [[6, 170], [8, 400], [11, 700]]) {
+      const n = comGenes({ ...veterano, ciclo: ciclo - 1, sementesTotais: sementes }, [])
+      const p = simularCampanha({ semente: ciclo, estado: n })
+      expect(p.estado.regioes).toBe(12)
+      expect(p.estado.tempoCiclo).toBeGreaterThan(HORA / 6)
+      expect(p.estado.tempoCiclo).toBeLessThan(5 * HORA)
+    }
   })
 })

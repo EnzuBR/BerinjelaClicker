@@ -188,6 +188,11 @@ describe('batalha', () => {
     const hp = l.hp
     passoLuta(l, 1, a)
     expect(hp - l.hp).toBeCloseTo(200)
+    a.ataque = 0
+    ate(() => l.alvos.length > 0)
+    const [antes, refri] = [l.hp, l.alvos[0]]
+    for (let i = 0; i < 5; i++) cliqueLuta(l, refri.x, refri.y, a, refri)
+    expect(antes - l.hp).toBeCloseTo(l.hpMax * 0.03)
   })
 
   it('10. prato que esfria deixa a Nonna orgulhosa', () => {

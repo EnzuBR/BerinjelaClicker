@@ -460,7 +460,12 @@ const TRUQUES: Record<TipoTruque, Truque> = {
     alvo(l, g, a) {
       g.vida--
       a.emitir({ tipo: 'plop', x: g.x, y: g.y })
-      if (g.vida <= 0) tirar(l, g)
+      if (g.vida > 0) return
+      // na salada o dedo não bate nele, mas derrubar a bebida bate: ninguém fica assistindo a fazenda trabalhar
+      tirar(l, g)
+      const v = l.hpMax * 0.03
+      ferir(l, v)
+      a.emitir({ tipo: 'golpeEspecial', valor: v, x: LUGAR.chefe, y: 110 })
     },
   },
 

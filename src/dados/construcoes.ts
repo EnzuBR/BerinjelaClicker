@@ -152,7 +152,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'planeta', nome: 'Planeta {L}', plural: 'Planetas {L}', sprite: 'c_planeta',
     frase: 'E, por fim, se fez {a} {l}.',
-    custo: 5.7e15, producao: 3.4e12,
+    custo: 5.5e15, producao: 3.3e12,
     niveis: [
       ['Gravidade local', 'Só puxa pra baixo quem discorda.'],
       ['Anel de casca', 'Descascado à mão. Muitas mãos.'],

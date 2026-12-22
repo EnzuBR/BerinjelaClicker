@@ -62,7 +62,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Chega de banho-maria!',
       recado: 'A Dona Neide mandou te buscar. Traga azeite.',
     },
-    tempo: 45, hp: [280, 990, 1200, 2400],
+    tempo: 45, hp: [280, 800, 1050, 2400],
   },
   {
     id: 'feira', nome: 'Feira de Domingo', lugar: 'Do outro lado da rua', ato: 1, cenario: 'feira',
@@ -134,7 +134,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Só mais uma. Só mais uma. Só mais uma.',
       recado: 'O Kléber tá aquecendo. É o quarto aquecimento.',
     },
-    tempo: 50, hp: [5.2e6, 1.3e7, 1.8e7, 5.6e7],
+    tempo: 50, hp: [4.9e6, 1.2e7, 1.7e7, 5.3e7],
   },
   {
     id: 'estudio', nome: 'Reality Panela Quente', lugar: 'Nordeste, ao vivo', ato: 2, cenario: 'estudio',
@@ -152,7 +152,7 @@ export const REGIOES: Regiao[] = [
       furia: 'TROCA A LUZ! TROCA! TROCA!',
       recado: 'Os jurados te chamaram. Leva lenço.',
     },
-    tempo: 50, hp: [9.3e7, 1.5e8, 2e8, 5.1e8],
+    tempo: 50, hp: [8.1e7, 1.4e8, 2e8, 5.1e8],
   },
   {
     id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',
@@ -170,7 +170,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Eu tenho outro avião. Tenho doze.',
       recado: 'O patrão vem aí. De avião, que é mais perto.',
     },
-    tempo: 55, hp: [2.7e9, 6e9, 9.4e9, 4.3e10],
+    tempo: 55, hp: [2.8e9, 5.8e9, 9.4e9, 3.9e10],
   },
   {
     id: 'brasilia', nome: 'CPI {da} {L}', lugar: 'Brasília', ato: 2, cenario: 'brasilia',
@@ -188,7 +188,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mudou a norma. Agora são quatro vias.',
       recado: 'O deputado vai te receber. Traga três vias.',
     },
-    tempo: 60, hp: [5.7e10, 2e11, 2.4e11, 1.1e12],
+    tempo: 60, hp: [3.9e10, 1.7e11, 2.4e11, 1.1e12],
   },
   {
     id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
@@ -199,13 +199,13 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Tio Combo', titulo: 'Número 1, sem picles', truque: 'camadas', sprite: 'combo_0',
-      dica: 'Pão: só clique resolve. Salada: só a fazenda (e derrube o refri dele). Carne: vale tudo.',
+      dica: 'Pão: só clique resolve. Salada: só a fazenda, e derrubar o refri dele dói. Carne: vale tudo.',
       antes: [c('Welcome! Quer aumentar o combo por mais um país?'), b('Quero.', 'neutra'), c('...Ninguém nunca respondeu só isso.')],
       depois: [c('Eu era... só... pão...', 'combo_ferida'), b('Liga a fritadeira.', 'vazia'), { quem: 'voz', nome: 'Voz do rádio', texto: 'Pra fritar o quê, chefe?' }, b('Tem {seguinte} sobrando.', 'vazia'), n('O primeiro mandamento diz: {nenhuma} {l} vai pra panela. Não falava nada {das outras|dos outros}. Agora fala.')],
       vence: 'Volte sempre! Sua senha é o número DOIS!',
       recado: 'O Tio Combo te chamou. Acho que é promoção.',
     },
-    tempo: 60, hp: [2.7e12, 8.4e12, 1.7e13, 2.9e13],
+    tempo: 60, hp: [2.7e12, 8.9e12, 1.7e13, 5.4e13],
   },
   {
     id: 'vilarejo', nome: 'Vilarejo da Nonna', lugar: 'Itália', ato: 3, cenario: 'vilarejo',
@@ -223,7 +223,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Já limpou? Então repete.',
       recado: 'A Nonna mandou entrar. E mandou comer.',
     },
-    tempo: 60, hp: [2.9e14, 4e14, 8.6e14, 2e15],
+    tempo: 60, hp: [2.9e14, 6.4e14, 8.2e14, 2e15],
   },
   {
     id: 'cupula', nome: 'Cúpula Mundial dos Chefs', lugar: 'O resto do mundo', ato: 3, cenario: 'cupula',
@@ -241,7 +241,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Votação em regime de urgência.',
       recado: 'A Madame abriu a sessão. A pauta é você.',
     },
-    tempo: 60, hp: [1.4e16, 3.3e16, 4.1e16, 1.1e17],
+    tempo: 60, hp: [1.3e16, 3.3e16, 4.1e16, 1.1e17],
   },
   {
     id: 'ultima', nome: 'A Última Cozinha', lugar: 'Rua das Abobrinhas, 24', ato: 3, cenario: 'ultima_cozinha',
@@ -257,7 +257,7 @@ export const REGIOES: Regiao[] = [
       depois: [n('E, por fim, se fez {a} {l}.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
-    tempo: 60, hp: [5.4e16, 5.6e16, 5.8e16, 3.6e17],
+    tempo: 60, hp: [5.3e16, 6.4e16, 7.7e16, 5.8e17],
   },
 ]
 
