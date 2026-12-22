@@ -50,17 +50,22 @@
 .fala .seguir { position: absolute; right: 24px; bottom: 16px; }
 
 /* ------------------------------------------------ região tomada */
-.conquista { place-items: center; padding: 20px 16px; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--marca-escura) 0 7.5deg, var(--marca) 7.5deg 15deg); }
+.conquista { --borda: 20px; place-items: center; padding: var(--borda) 16px; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--marca-escura) 0 7.5deg, var(--marca) 7.5deg 15deg); }
 .conquista-cartao { display: grid; justify-items: center; gap: 16px; width: min(560px, 100%); text-align: center; }
 .conquista h2 { font-size: 60px; line-height: 52px; text-shadow: var(--contorno); color: #fff; text-wrap: balance; }
 .conquista .moldura { width: 100%; }
 .conquista .ganhos { padding: 12px 20px 16px; width: 100%; background: #231c35; }
+.conquista-cartao > .botao { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) - var(--borda)); }
 .ganho-largo { width: 100%; justify-content: center; font-size: 20px !important; }
 .ganho-largo strong { color: #ffe14d; }
 
+/* o pé da cena, com o botão de seguir, fica sempre à vista: se ela for mais alta que a tela, o resto passa por baixo dele.
+   o sticky para na margem da cortina, não na beira da tela: sem descontar a --borda, o texto aparece numa fresta embaixo */
+.pe { position: sticky; bottom: calc(var(--borda) * -1); justify-self: stretch; margin-inline: calc(var(--lado) * -1); padding: 12px var(--lado) max(16px, env(safe-area-inset-bottom)); border-top: 4px solid; background: inherit; text-align: center; }
+
 /* ------------------------------------------------ jornal */
-.banca-de-jornal { place-items: start center; padding: 24px 12px; background: #4a3a33; }
-.jornal { width: min(680px, 100%); margin-block: auto; padding: 20px 24px 24px; background: #f0e8d6; color: #231c28; box-shadow: 8px 8px rgb(0 0 0 / 0.35); }
+.banca-de-jornal { --borda: 24px; place-items: start center; padding: var(--borda) 12px; background: #4a3a33; }
+.jornal { --lado: 24px; width: min(680px, 100%); margin-block: auto; padding: 20px var(--lado) 0; background: #f0e8d6; color: #231c28; box-shadow: 8px 8px rgb(0 0 0 / 0.35); }
 .jornal header { border-bottom: 4px double #231c28; padding-bottom: 8px; }
 .jornal header h2 { font: 72px/60px 'Jacquard 12', serif; text-align: center; }
 .jornal header p { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; }
@@ -71,27 +76,28 @@
 .jornal-corpo canvas { width: 300px; height: 184px; }
 .jornal aside { grid-column: 1 / -1; padding: 8px 12px 12px; border: 4px solid #231c28; }
 .jornal aside strong { display: block; color: #5a4d50; }
-.jornal footer { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.jornal .pe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; border-top-style: double; }
 .jornal-2 h3 { color: #a01528; }
 .jornal-3 { background: #dccdf0; color: #1d1033; }
 .jornal-3 h3, .jornal-3 header h2 { color: var(--marca-escura); }
 [data-ato='3'] .banca-de-jornal { background: #1d1033; }
 
 /* ------------------------------------------------ placa, bilhetes, banco e replantio */
-.placa-fundo, .ausencia, .replantio, .banco-fundo { place-items: center; padding: 20px 16px; background: rgb(18 11 32 / 0.86); }
-.placa { display: grid; justify-items: center; gap: 20px; width: min(600px, 100%); padding: 24px 28px 28px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: repeating-linear-gradient(#0000 0 60px, rgb(60 10 20 / 0.16) 60px 64px), #a33a3f; background-clip: padding-box; box-shadow: inset 0 4px #cf6660, inset 0 -4px #6d1f2c; color: #fff6dc; }
+.placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 20px; place-items: center; padding: var(--borda) 16px; background: rgb(18 11 32 / 0.86); }
+.placa { --lado: 28px; display: grid; justify-items: center; gap: 20px; width: min(600px, 100%); padding: 24px var(--lado) 0; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: repeating-linear-gradient(#0000 0 60px, rgb(60 10 20 / 0.16) 60px 64px), #a33a3f; background-clip: padding-box; box-shadow: inset 0 4px #cf6660, inset 0 -4px #6d1f2c; color: #fff6dc; }
 [data-ato='3'] .placa { background: repeating-linear-gradient(#0000 0 60px, rgb(10 4 24 / 0.2) 60px 64px), var(--marca-escura); background-clip: padding-box; box-shadow: inset 0 4px var(--marca), inset 0 -4px #1d1033; }
 .placa h2 { font-size: 40px; line-height: 36px; text-align: center; }
 .placa ol { display: grid; gap: 16px; width: 100%; font-size: 30px; line-height: 30px; counter-reset: lei; }
 .placa li { display: grid; grid-template-columns: 32px 1fr; counter-increment: lei; }
 .placa li::before { content: counter(lei) '.'; }
+.placa .pe { border-color: #6d1f2c; box-shadow: inset 0 -4px #6d1f2c; }
+[data-ato='3'] .placa .pe { border-color: #1d1033; box-shadow: inset 0 -4px #1d1033; }
 
-.bilhete { display: grid; justify-items: center; gap: 16px; width: min(520px, 100%); padding: 24px 24px 28px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; }
+.bilhete { --lado: 24px; display: grid; justify-items: center; gap: 16px; width: min(520px, 100%); padding: 24px var(--lado) 28px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; }
 .bilhete h2 { font-size: 40px; line-height: 38px; text-wrap: balance; }
 .bilhete p strong { white-space: nowrap; }
 .bilhete-largo { width: min(680px, 100%); text-align: left; }
-/* a lista de genes é comprida: o botão de seguir fica sempre à mão */
-.bilhete-pe { position: sticky; bottom: -28px; justify-self: stretch; margin: 0 -24px -28px; padding: 12px 24px 16px; background: #fff6dc; border-top: 4px solid #231c35; text-align: center; }
+.bilhete:has(> .pe) { padding-bottom: 0; }
 .troca { display: grid; gap: 12px; width: 100%; text-align: left; }
 .troca div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; }
 .troca dt { color: #8a2333; }
@@ -116,13 +122,16 @@
   .fala-nome { left: 16px; }
   .fim .equipe { font-size: 20px; line-height: 24px; }
   .conquista h2 { font-size: 50px; line-height: 44px; }
-  .jornal { padding: 16px 16px 20px; }
+  /* o mapa cede altura pro prêmio e pro botão */
+  .conquista .moldura { width: min(100%, max(220px, (100dvh - 420px) * 1.47 + 24px)); }
+  .jornal { --lado: 16px; padding-top: 16px; }
+  .jornal .pe .botao, .replantio .pe .botao { flex: 1 1 auto; padding-inline: 8px; }
   .jornal header h2 { font-size: 48px; line-height: 44px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }
   .jornal-corpo { grid-template-columns: 1fr; }
   .jornal-corpo canvas { width: 100%; height: auto; }
   .placa ol { font-size: 20px; line-height: 24px; }
-  .placa { padding: 20px 16px 24px; }
+  .placa { --lado: 16px; padding-top: 20px; }
 }
 /* a conversa toma a tela (palco.css) */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 640px) {
@@ -131,6 +140,17 @@
 }
 @media (max-width: 379px) {
   .jornal header h2 { font-size: 36px; line-height: 36px; }
+}
+@media (max-height: 599px) and (orientation: portrait) {
+  .conquista { --borda: 12px; }
+  .conquista-cartao { gap: 8px; }
+  .conquista h2 { font-size: 40px; line-height: 36px; }
+  .conquista .moldura { width: min(100%, max(160px, (100dvh - 420px) * 1.47 + 24px)); }
+  .conquista .ganhos { gap: 4px 16px; padding: 8px 12px 12px; }
+  .conquista .ganhos li { font-size: 20px; line-height: 24px; }
+}
+@media (max-width: 359px) {
+  .bilhete { --lado: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .titulo { padding-top: 12px; }
@@ -141,5 +161,19 @@
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 132px; }
   .fala { height: 132px; padding: 16px 24px 12px; font-size: 20px; line-height: 24px; }
   .fala-nome { left: 16px; }
+  /* mapa de um lado, prêmio do outro */
+  .conquista-cartao { grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; width: min(760px, 100%); }
+  .conquista .moldura { grid-area: 1 / 1 / 4 / 2; align-self: center; width: min(44vw, (100dvh - 48px) * 1.47 + 24px); }
+  .conquista h2 { font-size: 40px; line-height: 36px; }
+  .conquista .ganhos { gap: 4px 16px; padding: 8px 12px 12px; }
+  .conquista .ganhos li { font-size: 20px; line-height: 24px; }
+  .conquista, .banca-de-jornal, .placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 12px; }
+  .jornal { padding-top: 12px; }
+  .jornal header h2 { font-size: 48px; line-height: 40px; }
+  .jornal h3 { margin-top: 12px; font-size: 40px; line-height: 36px; }
+  .placa { gap: 12px; padding-top: 12px; }
+  .placa ol { gap: 8px; font-size: 20px; line-height: 24px; }
+  .bilhete { gap: 12px; padding-block: 12px 16px; }
+  .pe { padding-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .cortina, .seguir-pronto { animation: none; } }

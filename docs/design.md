@@ -72,6 +72,7 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 - As abas abrem conforme a história chega nelas. Quem acabou de chegar só vê a horta e a gaveta.
 - A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma seta avisa quando tem mais embaixo.
+- O botão de seguir nunca fica abaixo da dobra. Ele mora no pé da cena, que não sai da tela, e o que for alto demais passa por baixo.
 
 ## O replantio
 

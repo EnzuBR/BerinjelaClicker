@@ -158,7 +158,7 @@
 .banco { display: grid; gap: 12px; }
 .banco-saldo { display: flex; align-items: center; gap: 8px; }
 .banco-saldo strong { font-size: 40px; line-height: 36px; }
-.gene { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 12px 0; border-bottom: 4px solid color-mix(in srgb, currentColor 14%, transparent); line-height: 20px; }
+.gene { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 12px 0; border-bottom: 4px solid color-mix(in srgb, currentColor 14%, transparent); line-height: 20px; }
 .gene > .sprite { justify-self: center; }
 .gene strong, .gene small, .gene i { display: block; }
 .gene strong { font-size: 30px; line-height: 28px; }

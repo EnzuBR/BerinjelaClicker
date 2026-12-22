@@ -191,7 +191,7 @@ function Jornal({ regiao }: { regiao: number }) {
           <p>{fala(capa.texto)}</p>
           <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
         </div>
-        <footer>
+        <footer class="pe">
           <Botao foco aoClicar={avancar}>Fechar o jornal</Botao>
           <Botao tipo="claro" aoClicar={() => void enviarCartao()}>Mandar no grupo</Botao>
         </footer>
@@ -208,7 +208,7 @@ function Placa() {
       <div class="placa">
         <h2>Mandamentos da horta</h2>
         <ol>{placaDoCeleiro(app.jogo.e.regioes).map((m) => <li key={m}>{fala(m)}</li>)}</ol>
-        <Botao foco tipo="claro" aoClicar={avancar}>Voltar pra fazenda</Botao>
+        <div class="pe"><Botao foco tipo="claro" aoClicar={avancar}>Voltar pra fazenda</Botao></div>
       </div>
     </Cortina>
   )
@@ -261,7 +261,7 @@ function Replantio() {
           <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões, genes e a raposa.</dd></div>
           <div><dt>Fica pra trás</dt><dd>{fala('{Ls}')}, construções, melhorias e as doze regiões.</dd></div>
         </dl>
-        <div class="escolha">
+        <div class="pe escolha">
           <Botao aoClicar={() => jogo.replantar()}>Replantar</Botao>
           <Botao tipo="claro" foco aoClicar={avancar}>Ficar mais um pouco</Botao>
         </div>
@@ -276,7 +276,7 @@ function BancoCheio({ comecando }: { comecando: boolean }) {
       <div class="bilhete bilhete-largo">
         <h2>Banco Genético</h2>
         <Banco />
-        <div class="bilhete-pe"><Botao aoClicar={avancar}>{comecando ? `Começar o ciclo ${app.jogo.e.ciclo}` : 'Fechar'}</Botao></div>
+        <div class="pe"><Botao aoClicar={avancar}>{comecando ? `Começar o ciclo ${app.jogo.e.ciclo}` : 'Fechar'}</Botao></div>
       </div>
     </Cortina>
   )
