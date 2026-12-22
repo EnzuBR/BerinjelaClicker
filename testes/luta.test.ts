@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, cliqueLuta, ferir, LUGAR, novaLuta, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
 import { COMUM, palpite, robozada } from '../src/jogo/palpite'
 
@@ -270,6 +270,23 @@ describe('batalha', () => {
     }
     // o Combo já troca de camada, e a última é justo quem cansa
     expect(REGIOES.filter((g) => !g.chefe.furia).map((g) => g.chefe.truque)).toEqual(['camadas', 'ultima'])
+  })
+
+  it('quando a briga acaba, some da tela tudo que era pra acertar. Só os jurados ficam, que eles são o chefe', () => {
+    const { a } = montar('frigideira')
+    const escaramuca = novaLuta(0, 0, 1e6)
+    ponto(escaramuca, a)
+    ferir(escaramuca, 1e6)
+    expect(escaramuca.fim).toBe('vitoria')
+    expect(escaramuca.alvos).toEqual([])
+    for (const truque of ['tomates', 'conta', 'espuma', 'jurados', 'aviao', 'formularios', 'mangia', 'votos']) {
+      const { l, ate } = montar(truque)
+      ate(() => l.alvos.length > 0)
+      l.tempo = 0.01
+      passoLuta(l, 0.05, a)
+      expect(l.fim).toBe('derrota')
+      expect(l.alvos).toHaveLength(truque === 'jurados' ? 3 : 0)
+    }
   })
 
   it('entre dois alvos encostados vale o mais perto do dedo', () => {

@@ -110,11 +110,17 @@ const tirar = (l: Luta, a: Alvo): void => { l.alvos = l.alvos.filter((o) => o !=
 const doTipo = (l: Luta, tipo: TipoAlvo): Alvo[] => l.alvos.filter((a) => a.tipo === tipo)
 const posar = (l: Luta, pose: string, dura = Infinity): void => { l.pose = pose; l.poseDura = dura }
 
+/** A cena continua uns segundos na tela: o que era pra acertar some, senão a pessoa segue batendo. Os jurados ficam, que eles são o chefe. */
+function acabar(l: Luta, fim: NonNullable<Luta['fim']>): void {
+  l.fim = fim
+  l.alvos = doTipo(l, 'jurado')
+}
+
 /** Bate no chefe respeitando fim de jogo. */
 export function ferir(l: Luta, valor: number): void {
   if (l.fim || valor <= 0) return
   l.hp = Math.max(0, l.hp - valor)
-  if (l.hp <= 0) l.fim = 'vitoria'
+  if (l.hp <= 0) acabar(l, 'vitoria')
 }
 const curar = (l: Luta, fracao: number, a: Ajuda): void => {
   const v = Math.min(l.hpMax - l.hp, l.hpMax * fracao)
@@ -554,7 +560,7 @@ const TRUQUES: Record<TipoTruque, Truque> = {
         a.emitir({ tipo: 'ultimoGolpe' })
       }
       if (l.fase >= 2) {
-        if (l.fase === 3 && l.semClicar >= 60) l.fim = 'paz'
+        if (l.fase === 3 && l.semClicar >= 60) acabar(l, 'paz')
         return
       }
       panela(l, dt, a, 'velha_panela', 'velha_defesa')
@@ -595,7 +601,7 @@ export function passoLuta(l: Luta, dt: number, a: Ajuda): void {
     l.tempo -= dt
     if (l.tempo <= 0) {
       l.tempo = 0
-      l.fim = 'derrota'
+      acabar(l, 'derrota')
     }
   }
 }
