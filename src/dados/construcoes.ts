@@ -119,7 +119,7 @@ export const CONSTRUCOES: Construcao[] = [
     custo: 2.6e11, producao: 2.1e8,
     niveis: [
       ['Elevador de serviço', '{As} {ls} vão no social.'],
-      ['Reunião de condomínio', 'Durou nove horas. A pauta era a garagem.'],
+      ['Assembleia geral', 'Durou nove horas. A pauta era a garagem.'],
       ['Cobertura com piscina', '{L} não nada. É status.'],
       ['Puxadinho no 81º', 'A prefeitura agora é nossa.'],
       ['Promoção do Wanderley', 'Agora são dois Wanderleys. Ninguém pergunta como.'],

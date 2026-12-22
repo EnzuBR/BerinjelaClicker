@@ -3,6 +3,7 @@ import { useEffect, useReducer } from 'preact/hooks'
 import type { Palco } from '../cena/palco'
 import { falar } from '../dados/legumes'
 import type { Jogo } from '../jogo/motor'
+import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
 
 export type Aba = 'horta' | 'mundo' | 'skins' | 'trofeus' | 'mais'
@@ -10,7 +11,7 @@ export type Pagina = 'menu' | 'banco' | 'diario' | 'cartao' | 'numeros' | 'opcoe
 
 export interface Aviso {
   id: number
-  tipo: 'missao' | 'conquista' | 'recado' | 'dourada' | 'sistema'
+  tipo: 'conquista' | 'recado' | 'sistema'
   titulo: string
   texto?: string
   icone?: string
@@ -21,6 +22,12 @@ export interface Aviso {
 }
 type Recado = Omit<Aviso, 'id' | 'nasceu'>
 
+export interface Cumprida {
+  numero: number
+  texto: string
+  premio: number
+}
+
 interface Interface {
   aba: Aba
   pagina: Pagina
@@ -28,7 +35,13 @@ interface Interface {
   qtd: number
   /** como o nome do jogo está escrito desta vez */
   grafia: string
-  avisos: Aviso[]
+  aviso: Aviso | null
+  /** a missão que acabou de ser cumprida, enquanto o cartão dela comemora */
+  cumprida: Cumprida | null
+  /** o que o narrador deixou pro letreiro falar */
+  notas: string[]
+  /** o que a tela mostra só com desenho, pra leitor de tela */
+  dito: string
   /** outra aba do navegador assumiu a partida */
   outraAba: boolean
   /** o navegador recusou o salvamento */
@@ -37,7 +50,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', qtd: 1, grafia: 'Berinjela', avisos: [], outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }
@@ -82,17 +95,17 @@ export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
   mudar({ aba, pagina })
 }
 
-// ------------------------------------------------------------------ avisos que aparecem e somem
-let proximo = 1
-const DURA: Record<Aviso['tipo'], number> = { missao: 4200, conquista: 5200, recado: 7500, dourada: 3600, sistema: 5000 }
-
 /** celular em pé: palco em cima, banca embaixo (palco.css) */
 const emPe = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px)')
 /** Em pé, quem abre outra página ganha a tela pra ela, e da fazenda sobra o céu com o placar. */
 export const fazendaCoberta = (): boolean => ui.aba !== 'horta' && emPe.matches
 
-/** na tela pequena só cabe um por vez (palco.css); na grande eles se empilham */
-const pequena = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px)')
+// ------------------------------------------------------------------ avisos: um por vez, na faixa do letreiro
+let proximo = 1
+const DURA: Record<Aviso['tipo'], number> = { conquista: 4200, recado: 6500, sistema: 5000 }
+/** silêncio entre um e outro: dois avisos seguidos já parecem três */
+const RESPIRO = 2500
+/** com menos que isso na tela, ninguém leu */
 const leitura = (a: Recado): number => 1400 + 40 * (a.titulo.length + (a.texto?.length ?? 0))
 const espera: Recado[] = []
 /** quando o próximo da fila pode aparecer */
@@ -101,32 +114,49 @@ const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.cena)
 
 /** Limpa a tela. O que não deu tempo de ler volta pro começo da fila. */
 function recolher(agora: number): void {
-  if (!ui.avisos.length) return
-  espera.unshift(...ui.avisos.filter((a) => agora - a.nasceu < leitura(a)))
-  mudar({ avisos: [] })
+  const a = ui.aviso
+  if (!a) return
+  if (agora - a.nasceu < leitura(a)) espera.unshift(a)
+  mudar({ aviso: null })
 }
 
 function mostrar(a: Recado, agora: number): void {
-  if (pequena.matches) recolher(agora)
+  recolher(agora)
   const id = proximo++
-  const fila = ui.avisos.filter((x) => x.tipo !== 'dourada' || a.tipo !== 'dourada')
-  vaga = agora + (pequena.matches ? leitura(a) : 1100)
-  mudar({ avisos: [...fila.slice(-2), { ...a, id, nasceu: agora }] })
+  vaga = agora + DURA[a.tipo] + RESPIRO
+  mudar({ aviso: { ...a, id, nasceu: agora } })
   window.setTimeout(() => tirarAviso(id), DURA[a.tipo])
+}
+
+/** Chefe derrotado costuma render três troféus de uma vez: viram um aviso só. */
+function juntarTrofeus(a: Recado): Recado {
+  if (a.tipo !== 'conquista') return a
+  const outros = espera.filter((x) => x.tipo === 'conquista')
+  if (!outros.length) return a
+  espera.splice(0, espera.length, ...espera.filter((x) => x.tipo !== 'conquista'))
+  const nomes = [a, ...outros].map((x) => x.titulo)
+  const lista = nomes.length > 3 ? `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}` : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`
+  return { ...a, titulo: `${nomes.length} troféus novos`, texto: `${lista}. +${nomes.length}% de produção` }
 }
 
 /** Solta o próximo da fila, se a tela estiver livre: briga e cena vêm primeiro. */
 export function soltarAvisos(agora = performance.now()): void {
   if (ocupado()) recolher(agora)
-  else if (espera.length && agora >= vaga) mostrar(espera.shift()!, agora)
+  else if (!ui.aviso && espera.length && agora >= vaga) mostrar(juntarTrofeus(espera.shift()!), agora)
 }
 
 export function avisar(a: Recado): void {
-  // o bônus dourado já está correndo e resposta de botão não espera: os dois furam a fila
-  if (!ocupado() && (a.tipo === 'dourada' || a.tipo === 'sistema')) mostrar(a, performance.now())
+  // resposta de botão não espera: fura a fila
+  if (!ocupado() && a.tipo === 'sistema') mostrar(a, performance.now())
   else espera.push(a)
   soltarAvisos()
 }
 export function tirarAviso(id: number): void {
-  if (ui.avisos.some((a) => a.id === id)) mudar({ avisos: ui.avisos.filter((a) => a.id !== id) })
+  if (ui.aviso?.id === id) mudar({ aviso: null })
+}
+
+/** A missão cumprida comemora no próprio cartão, e só depois ele mostra a próxima. */
+export function cumprir(m: Cumprida): void {
+  mudar({ cumprida: m, dito: `Missão cumprida: ${m.texto}. Mais ${curto(m.premio)} gemas.` })
+  window.setTimeout(() => { if (ui.cumprida === m) mudar({ cumprida: null }) }, 1700)
 }

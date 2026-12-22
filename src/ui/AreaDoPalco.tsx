@@ -1,18 +1,17 @@
 // O palco e tudo que flutua por cima dele: placar, missão, bônus, letreiro, batalha e avisos.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { Palco } from '../cena/palco'
+import { DOURADA, Palco } from '../cena/palco'
 import { nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { missaoAtual, PREMIO_MISSAO } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
 import { PROPOSTAS, REGIOES } from '../dados/regioes'
-import { DEDO_VEZES, producao, SAFRA_VEZES } from '../jogo/economia'
-import type { TipoBonus } from '../jogo/estado'
+import { producao } from '../jogo/economia'
 import { TEMPO_VOTO, type Luta } from '../jogo/luta'
 import type { ResultadoLuta } from '../jogo/motor'
 import { curto, longo } from '../jogo/numeros'
 import { Barra, Botao, calmo, soltar, Sprite } from './pecas'
-import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique } from './vivo'
+import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique, type Aba } from './vivo'
 
 export function AreaDoPalco() {
   useTique('lento')
@@ -41,31 +40,41 @@ function Placar() {
     <div class="placar">
       <p class="placar-total"><Sprite nome="i_berinjela" escala={2} /><span class="largo">{longo(e.berinjelas)}</span><span class="estreito">{curto(e.berinjelas)}</span></p>
       <p class="placar-taxa"><span class="largo">{legume.varios},</span> {curto(producao(e))} por segundo</p>
-      <p class="placar-gemas"><Sprite nome="i_gema" escala={1} /><span>{curto(e.gemas)}</span></p>
+      <p class="placar-gemas" key={e.gemas}><Sprite nome="i_gema" escala={1} /><span>{curto(e.gemas)}</span></p>
     </div>
   )
 }
 
+/** O que tem pra fazer na outra página, pra missão que não se resolve na horta. */
+const IR: Partial<Record<Aba, string>> = { mundo: 'Batalhar', skins: 'Ver skins' }
+
+/** A missão cumprida comemora aqui mesmo por um instante, e a próxima toma o lugar. */
 function Missao() {
   useTique('lento')
+  const feita = ui.cumprida
+  if (feita) return (
+    <div class="missao missao-feita">
+      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> Missão {feita.numero}</span>
+      <span class="missao-premio">+{curto(feita.premio)} <Sprite nome="i_gema" escala={1} /></span>
+      <span class="missao-texto">{feita.texto}</span>
+    </div>
+  )
   const m = missaoAtual(app.jogo.e)
   const ir = m.aba
-  const conta = `${curto(m.feito)}/${curto(m.alvo)}`
+  const la = ir && ir !== ui.aba && IR[ir]
   const miolo = (
     <>
-      <span class="missao-topo"><span>Missão {m.numero}</span><span class="missao-premio">{curto(PREMIO_MISSAO)} <Sprite nome="i_gema" escala={1} /></span><span class="missao-conta">{conta}</span></span>
+      <span class="missao-n">Missão {m.numero}</span>
+      <span class="missao-premio">{curto(PREMIO_MISSAO)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{fala(m.texto)}</span>
-      <span class="missao-barra"><Barra k={m.feito / m.alvo} rotulo="Progresso da missão" /><span>{conta}</span></span>
+      {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
+      {m.alvo > 1 && <span class="missao-conta">{curto(m.feito)}/{curto(m.alvo)}</span>}
+      {la && <span class="missao-ir">{la}</span>}
     </>
   )
-  return ir ? <button type="button" class="missao" onClick={(ev) => { soltar(ev); irPara(ir) }}>{miolo}</button> : <div class="missao">{miolo}</div>
+  return ir ? <button type="button" class="missao" key={m.numero} onClick={(ev) => { soltar(ev); irPara(ir) }}>{miolo}</button> : <div class="missao" key={m.numero}>{miolo}</div>
 }
 
-const BONUS: Record<TipoBonus, [string, string]> = {
-  safra: ['Safra Boa', `produção ${SAFRA_VEZES}x`],
-  dedo: ['Dedo de Ouro', `clique ${DEDO_VEZES}x`],
-  xepa: ['Hora da Xepa', 'tudo 25% mais barato'],
-}
 function Bonus() {
   useTique('rapido')
   const { bonus } = app.jogo.e
@@ -73,19 +82,21 @@ function Bonus() {
   return (
     <ul class="bonus" aria-label="Efeitos ativos">
       {bonus.map((b) => (
-        <li key={b.tipo}><strong>{BONUS[b.tipo][0]}</strong><b>{Math.ceil(b.resta)}s</b><span class="bonus-faz">{BONUS[b.tipo][1]}</span><Barra k={b.resta / b.total} /></li>
+        <li key={b.tipo}><strong>{DOURADA[b.tipo][0]}</strong><b>{Math.ceil(b.resta)}s</b><span class="bonus-faz">{DOURADA[b.tipo][1]}</span><Barra k={b.resta / b.total} /></li>
       ))}
     </ul>
   )
 }
 
-// ------------------------------------------------------------------ letreiro de notícias
+// ------------------------------------------------------------------ letreiro de notícias, onde o narrador também dá palpite
 function Letreiro() {
   const recentes = useRef<string[]>([])
-  const passar = (): { texto: string; n: number } => {
+  const passar = (): { texto: string; n: number; narrador: boolean } => {
+    const nota = ui.notas.shift()
+    if (nota) return { texto: nota, n: Math.random(), narrador: true }
     const crua = proximaNoticia(app.jogo.e, recentes.current, Math.random)
     recentes.current = [...recentes.current, crua].slice(-14)
-    return { texto: fala(crua), n: recentes.current.length + Math.random() }
+    return { texto: fala(crua), n: recentes.current.length + Math.random(), narrador: false }
   }
   const [nota, setNota] = useState(passar)
   const parado = calmo()
@@ -96,7 +107,7 @@ function Letreiro() {
   }, [nota, parado])
   return (
     <button type="button" class="letreiro" title="Próxima notícia" onClick={(ev) => { soltar(ev); setNota(passar()) }}>
-      <span key={nota.n} class="letreiro-texto" style={{ animationDuration: `${7 + nota.texto.length * 0.125}s` }} onAnimationEnd={() => setNota(passar())}>{nota.texto}</span>
+      <span key={nota.n} class={nota.narrador ? 'letreiro-texto letreiro-narrador' : 'letreiro-texto'} style={{ animationDuration: `${7 + nota.texto.length * 0.125}s` }} onAnimationEnd={() => setNota(passar())}>{nota.texto}</span>
     </button>
   )
 }
@@ -188,14 +199,19 @@ function Desfecho() {
 // ------------------------------------------------------------------ avisos
 export function Avisos() {
   useTique('lento')
+  const a = ui.aviso
   return (
-    <div class="avisos" role="status">
-      {ui.avisos.map((a) => (
-        <button key={a.id} type="button" class={`aviso aviso-${a.tipo}${a.oficial ? ' aviso-oficial' : ''}`} onClick={() => tirarAviso(a.id)}>
-          {a.icone && <Sprite nome={a.icone} escala={a.tipo === 'recado' ? 1 : 2} />}
-          <span><strong>{a.titulo}</strong>{a.texto && <span>{a.texto}</span>}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      <div class="avisos" role="status">
+        {a && (
+          <div key={a.id} class={`aviso aviso-${a.tipo}${a.oficial ? ' aviso-oficial' : ''}`}>
+            {a.icone && <Sprite nome={a.icone} escala={2} />}
+            <p><strong>{a.titulo}</strong> {a.texto}</p>
+            <button type="button" class="fechar" aria-label="Fechar" onClick={(ev) => { soltar(ev); tirarAviso(a.id) }}><Sprite nome="i_xis" escala={2} /></button>
+          </div>
+        )}
+      </div>
+      <p class="so-leitor" role="status">{ui.dito}</p>
+    </>
   )
 }

@@ -36,6 +36,7 @@ export function higienizar(bruto: unknown): Estado | null {
   e.missao = inteiro(bruto.missao)
   e.missaoBase = numero(bruto.missaoBase)
   e.conquistas = textos(bruto.conquistas, (id) => CONQUISTA.has(id))
+  e.trofeusVistos = inteiro(bruto.trofeusVistos, e.conquistas.length, 0, e.conquistas.length)
   e.skins = [...new Set(['beri', ...textos(bruto.skins, (id) => SKIN.has(id))])]
   e.skin = typeof bruto.skin === 'string' && e.skins.includes(bruto.skin) ? bruto.skin : 'beri'
   e.bonus = (Array.isArray(bruto.bonus) ? bruto.bonus : []).filter(

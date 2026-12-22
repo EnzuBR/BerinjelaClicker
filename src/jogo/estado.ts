@@ -60,6 +60,8 @@ export interface Estado {
   /** valor do contador quando a missão infinita começou */
   missaoBase: number
   conquistas: string[]
+  /** quantas delas a pessoa já viu na estante */
+  trofeusVistos: number
   skins: string[]
   skin: string
   bonus: Bonus[]
@@ -98,7 +100,7 @@ export function novoEstado(agora = 0): Estado {
     regioes: 0, etapa: 0, ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
     missao: 0, missaoBase: 0,
-    conquistas: [],
+    conquistas: [], trofeusVistos: 0,
     skins: ['beri'], skin: 'beri',
     bonus: [], proximaDourada: 75,
     contadores: novosContadores(),
@@ -109,6 +111,9 @@ export function novoEstado(agora = 0): Estado {
     opcoes: { ...OPCOES_PADRAO },
   }
 }
+
+/** A estante de troféus só entra na conversa depois do primeiro chefe. */
+export const estanteAberta = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
 
 export const viu = (e: Estado, chave: string): boolean => e.vistos.includes(chave)
 export function marcarVisto(e: Estado, chave: string): boolean {

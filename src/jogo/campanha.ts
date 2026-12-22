@@ -80,6 +80,7 @@ export function replantar(e: Estado): Estado {
   n.missao = e.missao
   n.missaoBase = e.missaoBase
   n.conquistas = [...e.conquistas]
+  n.trofeusVistos = e.trofeusVistos
   n.skins = [...e.skins]
   for (const s of SKINS_DO_CICLO[n.ciclo] ?? []) if (!n.skins.includes(s)) n.skins.push(s)
   n.skin = 'beri'

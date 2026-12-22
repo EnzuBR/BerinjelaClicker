@@ -38,7 +38,19 @@ describe('motor', () => {
     expect(j.e.contadores.cliques).toBe(10)
     expect(j.e.missao).toBe(1)
     expect(j.e.gemas).toBeGreaterThanOrEqual(1000)
-    expect(ev.some((x) => x.tipo === 'missao')).toBe(true)
+    expect(ev.find((x) => x.tipo === 'missao')).toMatchObject({ numero: 1, premio: 1000 })
+  })
+
+  it('no começo o narrador só interrompe uma vez, o resto ele fala no letreiro', () => {
+    const { j, ev } = novo()
+    j.e.construcoes[0] = 1
+    j.e.contadores.cliques = 400
+    j.e.contadores.tempo = 1300
+    j.e.contadores.derrotas = j.e.contadores.douradasPerdidas = 1
+    passar(j, 8)
+    const recados = ev.filter((x) => x.tipo === 'recado')
+    expect(recados).toHaveLength(6)
+    expect(recados.filter((x) => !x.letreiro)).toHaveLength(1)
   })
 
   it('as missões vêm uma por vez, com respiro', () => {
@@ -291,6 +303,14 @@ describe('salvar', () => {
     expect(e.bonus).toEqual([])
     expect(e.recordes).toHaveLength(12)
     expect(e.opcoes.musica).toBe(1)
+  })
+  it('troféu de save antigo já foi visto, e troféu novo não', () => {
+    const e = novoEstado()
+    e.conquistas.push('c1', 'placa')
+    e.trofeusVistos = 1
+    expect(higienizar(e)?.trofeusVistos).toBe(1)
+    expect(higienizar({ ...e, trofeusVistos: undefined })?.trofeusVistos).toBe(2)
+    expect(higienizar({ ...e, trofeusVistos: 50 })?.trofeusVistos).toBe(2)
   })
   it('a fila tem 40 missões, como a conquista promete', () => {
     expect(MISSOES).toHaveLength(40)

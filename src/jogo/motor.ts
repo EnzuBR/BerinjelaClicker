@@ -61,7 +61,7 @@ export type EventoJogo =
   | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
   | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
   | { tipo: 'semSaldo' }
-  | { tipo: 'missao'; texto: string; premio: number }
+  | { tipo: 'missao'; numero: number; texto: string; premio: number }
   | { tipo: 'conquista'; id: string }
   | { tipo: 'douradaVeio' }
   | { tipo: 'douradaFoi' }
@@ -73,7 +73,7 @@ export type EventoJogo =
   | { tipo: 'lutaDecidida'; resultado: 'vitoria' | 'derrota' | 'paz'; chefe: boolean }
   | { tipo: 'lutaFechou' }
   | { tipo: 'regiaoCaiu'; regiao: number }
-  | { tipo: 'recado'; texto: string; novoNarrador: boolean }
+  | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
   | { tipo: 'raposa'; acordou: boolean }
   | { tipo: 'cena' }
@@ -183,7 +183,7 @@ export class Jogo {
         e.missaoBase = basePraMissao(e)
         e.gemas += PREMIO_MISSAO
         this.esperaMissao = 1.6
-        this.avisar({ tipo: 'missao', texto: m.texto, premio: PREMIO_MISSAO })
+        this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: PREMIO_MISSAO })
       }
     }
     this.esperaConquista -= dt
@@ -196,7 +196,7 @@ export class Jogo {
     const recado = RECADOS.find((k) => !viu(e, `recado:${k.id}`) && k.quando(e))
     if (recado) {
       marcarVisto(e, `recado:${recado.id}`)
-      this.avisar({ tipo: 'recado', texto: recado.texto, novoNarrador: atoDaRegiao(e.regioes) === 3 })
+      this.avisar({ tipo: 'recado', texto: recado.texto, novoNarrador: atoDaRegiao(e.regioes) === 3, letreiro: recado.letreiro ?? false })
     }
   }
 

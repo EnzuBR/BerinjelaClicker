@@ -13,20 +13,23 @@
 .placar p { display: flex; align-items: center; gap: 8px; }
 .placar-total { font-size: 40px; line-height: 40px; }
 .placar-taxa { margin-top: 4px; }
-.placar-gemas { margin-top: 8px; }
+.placar-gemas { margin-top: 8px; animation: pular 0.24s steps(3); }
+@keyframes pular { 50% { transform: translateY(-8px); } }
 .placar .estreito { display: none; }
 
 .missao {
   position: absolute; top: 16px; right: 20px; width: 264px;
-  display: grid; gap: 4px; padding: 8px 12px 12px;
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 8px 12px 12px;
   border: 4px solid transparent; border-image: var(--quadro) 4 stretch;
   background: var(--papel); background-clip: padding-box; color: #231c35;
 }
-.missao-topo { display: flex; justify-content: space-between; color: var(--marca); }
-[data-ato='3'] .missao-topo { color: var(--marca-escura); }
-.missao-barra { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-.missao-conta { display: none; }
+.missao-n, .missao-premio { color: var(--marca); }
+[data-ato='3'] :is(.missao-n, .missao-premio) { color: var(--marca-escura); }
+.missao-texto { grid-column: 1 / -1; }
+.missao-ir { justify-self: start; padding: 0 12px 4px; background: var(--marca); color: #fff; }
 @media (hover: hover) { button.missao:hover { background: #fff; background-clip: padding-box; } }
+.missao-feita { background-color: #2f8a4c; color: #fff; animation: pular 0.24s steps(3); }
+.missao-feita :is(.missao-n, .missao-premio) { color: #ffe14d !important; }
 
 .bonus { position: absolute; top: 140px; left: 20px; display: grid; gap: 8px; width: 208px; pointer-events: none; }
 .bonus li { display: grid; grid-template-columns: 1fr auto; padding: 4px 12px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #ffe14d; background-clip: padding-box; color: #231c35; }
@@ -38,29 +41,28 @@
 /* ------------------------------------------------ letreiro */
 .letreiro { grid-area: 2 / 1; position: relative; display: block; width: 100%; height: 36px; overflow: hidden; background: #231c35; border-top: 4px solid #3f3359; color: #ffe14d; container-type: inline-size; }
 .letreiro-texto { position: absolute; top: 4px; left: 0; white-space: nowrap; animation: correr linear both; }
+.letreiro-narrador { color: #fff6dc; }
 [data-ato='3'] .letreiro { color: var(--marca-clara); background: #0f0820; border-color: var(--marca-escura); }
 @keyframes correr { from { transform: translateX(100cqw); } to { transform: translateX(-100%); } }
 
 /* só existe no celular em pé, com outra página aberta: o pedaço de céu que sobrou leva de volta pra fazenda */
 .ver-fazenda { position: absolute; inset: 0; }
 
-/* ------------------------------------------------ avisos */
-.avisos { grid-area: palco; place-self: end start; z-index: 1; display: grid; gap: 8px; width: min(360px, 100% - 40px); margin: 0 20px 56px; pointer-events: none; }
+/* ------------------------------------------------ avisos: um por vez, por cima do letreiro. A fazenda continua inteira à vista */
+.avisos { grid-area: palco; align-self: end; z-index: 1; overflow: hidden; pointer-events: none; }
 .aviso {
-  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 12px 12px; pointer-events: auto;
-  border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--papel); background-clip: padding-box; color: #231c35;
-  animation: chegar 0.22s steps(4) both;
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 60px 8px 20px; border-top: 4px solid #231c35;
+  background: var(--papel); color: #231c35; animation: subir 0.16s steps(4) both;
 }
-.aviso strong { display: block; color: var(--marca); }
+.aviso strong { margin-right: 8px; color: var(--marca); }
+[data-ato='3'] .aviso strong { color: var(--marca-escura); }
 .aviso-conquista { background-color: #ffe14d; }
-.aviso-conquista strong { color: #b8152f; }
-.aviso-dourada { background-color: #ffcf33; }
-.aviso-dourada strong { color: #b8152f; font-size: 30px; line-height: 30px; }
+.aviso-conquista strong, [data-ato='3'] .aviso-conquista strong { color: #b8152f; }
 /* o narrador fala na legenda, como em documentário */
-.aviso-recado { grid-template-columns: 1fr; background-color: #231c35; color: #fff6dc; }
+.aviso-recado { justify-content: center; padding-left: 60px; border-color: #3f3359; background-color: #231c35; color: #fff6dc; text-align: center; }
 .aviso-recado strong { color: #ffe14d; }
-.aviso-oficial strong { color: var(--marca-clara); }
-@keyframes chegar { from { transform: translateX(-24px); opacity: 0; } }
+[data-ato='3'] .aviso-oficial strong { color: var(--marca-clara); }
+.aviso .fechar { top: calc(50% - 22px); right: 8px; pointer-events: auto; }
 
 /* ------------------------------------------------ batalha */
 .luta-topo { position: absolute; top: 16px; left: 50%; width: min(560px, calc(100% - 40px)); transform: translateX(-50%); color: #fff; text-shadow: var(--contorno); pointer-events: none; }
@@ -114,17 +116,19 @@
   .placar .largo { display: none; }
   .placar .estreito { display: inline; }
   .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(46%, 220px); padding: 4px 8px 8px; line-height: 20px; }
-  .missao-premio, .missao-barra { display: none; }
-  .missao-conta { display: inline; color: #231c35; }
-  .bonus { top: calc(100px + env(safe-area-inset-top)); left: 4px; width: auto; gap: 0; }
-  .bonus li { gap: 0 8px; padding: 0 8px 4px; line-height: 20px; }
-  .bonus-faz, .bonus .barra { display: none; }
-  /* aviso não pode tapar a Beri nem roubar o toque de quem está clicando */
-  .avisos { margin: 0 4px 36px; gap: 0; width: calc(100% - 8px); pointer-events: none; }
-  .aviso { grid-template-columns: 1fr; padding: 0 8px 4px; line-height: 20px; pointer-events: none; }
-  .aviso .sprite { display: none; }
-  .aviso strong { display: inline; margin-right: 8px; font-size: 20px; line-height: 20px; }
-  .aviso:nth-last-child(n + 2) { display: none; }
+  .missao .barra, .missao:not(.missao-feita) .missao-premio { display: none; }
+  .missao-conta, .missao-ir { grid-area: 1 / 2; }
+  .missao-ir { padding: 0 8px 4px; }
+  /* bônus aceso toma o lugar das notícias: assim não tapa a fazenda */
+  .bonus { inset: auto 0 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0; width: auto; border-top: 4px solid #231c35; background: #ffe14d; }
+  .bonus li { position: relative; flex: 1 0 auto; display: flex; justify-content: center; gap: 8px; padding: 0 8px 8px; border: 0; background: none; line-height: 20px; }
+  .bonus li:not(:only-child) strong { display: none; }
+  .bonus b { order: 1; }
+  .bonus .barra { position: absolute; inset: auto 0 0; height: 4px; margin: 0; border: 0; background: #e2b93a; }
+  .app:not(.folheando):has(.bonus) .avisos { margin-bottom: 32px; }
+  /* aqui o aviso some sozinho e não rouba o toque de quem está clicando */
+  .aviso { min-height: 32px; padding: 0 12px 4px; line-height: 20px; }
+  .aviso .sprite, .aviso .fechar { display: none; }
   .letreiro { height: 32px; }
 }
 
@@ -136,7 +140,7 @@
   .folheando .palco { height: var(--palco-altura); }
   .folheando .conteudo { z-index: 1; }
   .folheando .bonus { display: none; }
-  .folheando .avisos { grid-area: conteudo; margin-bottom: 8px; }
+  .folheando .avisos { grid-area: conteudo; }
   .luta-topo { top: calc(12px + env(safe-area-inset-top)); width: calc(100% - 24px); }
   .luta-base { min-height: 96px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
   .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
@@ -173,9 +177,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .letreiro { height: auto; min-height: 36px; padding: 4px 12px; }
-  /* o letreiro parado pode ter duas linhas */
-  .avisos { margin-bottom: 72px; }
   .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
-  .aviso, .desfecho { animation: none; }
+  .aviso, .desfecho, .missao-feita, .placar-gemas { animation: none; }
   .barra-vida > span { transition: none; }
 }

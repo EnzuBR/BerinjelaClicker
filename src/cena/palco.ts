@@ -1,7 +1,8 @@
 // O canvas do jogo: escala em pixel inteiro, câmera, toque, tremor, troca de cena e filtros.
 import { falar } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
-import type { EventoJogo, Jogo } from '../jogo/motor'
+import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
+import type { EfeitoDourado, EventoJogo, Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
 import { quandoPintar, type Pincel, type Tela } from './atlas'
 import { Batalha } from './batalha'
@@ -13,6 +14,15 @@ import type { Visao } from './visao'
 
 /** em pixels de CSS, numa tela pequena (palco.css) */
 const ALTURA_PLACAR = 98
+
+/** O que a dourada deu, em letra grande no meio do palco, e o que isso muda. */
+export const DOURADA: Record<EfeitoDourado, [string, string]> = {
+  safra: ['Safra Boa', `produção ${SAFRA_VEZES}x`],
+  dedo: ['Dedo de Ouro', `clique ${DEDO_VEZES}x`],
+  xepa: ['Hora da Xepa', 'tudo 25% mais barato'],
+  achado: ['Achado', ''],
+  chuva: ['Chuva', 'pegue antes que caia'],
+}
 
 export class Palco {
   readonly fazenda = new Fazenda()
@@ -38,7 +48,7 @@ export class Palco {
   private fundo: Tela | null = null
   private fundoDe = ''
   private iris = 9
-  private proximaFala = 25
+  private proximaFala = 60
   private calmo = matchMedia('(prefers-reduced-motion: reduce)')
   private observador: ResizeObserver
 
@@ -132,7 +142,7 @@ export class Palco {
         if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
         if (ev.critico) this.tremer(0.5)
         if (e.contadores.cliques >= this.proximaFala && !fazenda.falando) {
-          this.proximaFala = e.contadores.cliques + 45 + Math.floor(Math.random() * 60)
+          this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
           fazenda.dizer(falarAqui(s.falas[Math.floor(Math.random() * s.falas.length)]))
         }
         break
@@ -141,12 +151,14 @@ export class Palco {
         part.numero(`+${curto(ev.valor)}`, ev.x * v.hw, ev.y - 8, '#e3c8ff')
         part.estilhaco(['#a689f2', '#6352ad', '#b9e06b'], ev.x * v.hw, ev.y, 7)
         break
-      case 'douradaPegou':
+      case 'douradaPegou': {
+        const [titulo, efeito] = DOURADA[ev.efeito]
         part.soltar('p_estrela', 0, 110, 14)
         part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
-        if (ev.efeito === 'achado') part.numero(`+${curto(ev.valor)}`, 0, 96, '#ffe36b', 1.6)
+        part.manchete(`${titulo}!`, Math.max(v.livre + 5, 78), { total: 1.9, sub: ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito })
         this.tremer(0.6)
         break
+      }
       case 'comprou':
         if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
         else for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })

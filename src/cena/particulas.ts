@@ -29,6 +29,8 @@ interface Numero {
   sobe: number
   /** palavra que vale a tela inteira, na letra do título */
   grande: boolean
+  /** o que vem embaixo dela, em letra miúda */
+  sub?: string
 }
 
 const LIMITE = 180
@@ -74,9 +76,9 @@ export class Particulas {
   }
 
   /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. */
-  manchete(s: string, y: number, cor = '#ffe36b', total = 1.5): void {
+  manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub }: { cor?: string; total?: number; sub?: string } = {}): void {
     this.numeros = this.numeros.filter((n) => !n.grande)
-    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: 6, grande: true })
+    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: 6, grande: true, sub })
   }
 
   numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = 36): void {
@@ -119,6 +121,7 @@ export class Particulas {
     for (const n of this.numeros) {
       if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
       escrever(g, n.s, n.x, alturaDe(n), n.grande ? { cor: n.cor, ...GRANDE } : { cor: n.cor })
+      if (n.sub) escrever(g, n.sub, n.x, alturaDe(n) + GRANDE.altura + 2)
     }
   }
 

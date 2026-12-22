@@ -8,40 +8,37 @@ import './estilos/banca.css'
 import './estilos/cenas.css'
 import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
+import { DOURADA } from './cena/palco'
 import { CONQUISTA } from './dados/conquistas'
 import { legumeDoCiclo } from './dados/legumes'
 import { sortearGrafia } from './dados/nomes'
-import { novoEstado } from './jogo/estado'
-import { Jogo, type EfeitoDourado } from './jogo/motor'
+import { estanteAberta, novoEstado } from './jogo/estado'
+import { Jogo } from './jogo/motor'
 import { curto } from './jogo/numeros'
 import { carregar, CHAVE, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
-import { app, atualizar, avisar, bater, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
+import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
 
-const DOURADA: Record<EfeitoDourado, [string, string]> = {
-  safra: ['Safra Boa!', 'A fazenda produz 7x mais.'],
-  dedo: ['Dedo de Ouro!', 'Cada clique vale 20x mais. Corre.'],
-  xepa: ['Hora da Xepa!', 'Tudo na banca 25% mais barato.'],
-  achado: ['Achado!', 'Tinha um saco escondido atrás do celeiro.'],
-  chuva: ['Chuva de {ls}!', 'Pega no ar antes que caia.'],
-}
-
-/** Traduz o que o jogo anuncia em aviso na tela. */
+/** Traduz o que o jogo anuncia em aviso na tela. O que dá pra mostrar no lugar onde aconteceu não vira aviso. */
 function anunciar(jogo: Jogo): void {
   jogo.ouvir((ev) => {
     switch (ev.tipo) {
-      case 'missao': avisar({ tipo: 'missao', titulo: 'Missão cumprida', texto: `${fala(ev.texto)}. +${curto(ev.premio)} gemas`, icone: 'i_certo' }); break
+      case 'missao': cumprir({ numero: ev.numero, texto: fala(ev.texto), premio: ev.premio }); break
       case 'conquista': {
+        // quem está começando já tem no que prestar atenção: o troféu espera na estante, com o número na aba
         const c = CONQUISTA.get(ev.id)
-        if (c) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
+        if (c && estanteAberta(jogo.e)) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
         break
       }
-      case 'recado': avisar({ tipo: 'recado', titulo: 'Narrador', texto: fala(ev.texto), oficial: ev.novoNarrador }); break
+      case 'recado':
+        if (ev.letreiro) ui.notas.push(`Narrador: ${fala(ev.texto)}`)
+        else avisar({ tipo: 'recado', titulo: 'Narrador', texto: fala(ev.texto), oficial: ev.novoNarrador })
+        break
       case 'douradaPegou': {
-        const [titulo, texto] = DOURADA[ev.efeito]
-        avisar({ tipo: 'dourada', titulo: fala(titulo), texto: ev.efeito === 'achado' ? `${texto} +${curto(ev.valor)}` : texto, icone: 'dourada' })
+        const [titulo, efeito] = DOURADA[ev.efeito]
+        ui.dito = `${titulo}: ${ev.efeito === 'achado' ? `mais ${curto(ev.valor)}` : efeito}.`
         break
       }
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta

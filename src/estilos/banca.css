@@ -15,6 +15,7 @@
 .aba .sprite { height: 24px !important; }
 .aba[aria-current] { background: var(--parede); box-shadow: none; color: var(--letra); }
 .aba-chama::after { content: '!'; position: absolute; top: 4px; right: 8px; box-sizing: content-box; width: 12px; height: 20px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #ffe14d; background-clip: padding-box; color: #b8152f; line-height: 18px; text-align: center; }
+.aba-conta { position: absolute; top: 4px; right: 4px; min-width: 20px; padding: 0 4px 2px; background: var(--papel); color: #231c35; line-height: 20px; text-align: center; }
 @media (hover: hover) { .aba:not([aria-current]):hover { background: var(--tabua-luz); } }
 
 .conteudo { grid-area: conteudo; overflow-y: auto; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); }
@@ -133,6 +134,7 @@
 .trofeu-ok { color: var(--letra); }
 .trofeu-icone { display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; }
 .trofeu strong, .trofeu small { display: block; }
+.novo { margin-left: 8px; padding: 0 8px 4px; background: var(--selo); color: var(--selo-letra); }
 .trofeu-ok strong { color: var(--marca); }
 [data-ato='3'] .trofeu-ok strong { color: var(--marca-clara); }
 
@@ -239,8 +241,9 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .toldo::before { height: 24px; background-size: 32px 24px; }
   .tabuleta { top: 0; max-width: calc(100% - 112px); padding: 2px 12px 6px; font-size: 20px; line-height: 22px; }
   .som { bottom: 2px; }
-  .aba { min-height: 0; grid-template-columns: auto; padding: 4px; }
+  .aba { min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px; }
   .aba .sprite { display: none; }
+  .aba-conta { position: static; }
   /* o botão de atacar vem antes dos números, senão fica embaixo da dobra */
   .proxima-dados, .veredito { order: 1; }
   /* sem ícone não sobra canto pro "!": a aba inteira acende */

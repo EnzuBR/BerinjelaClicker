@@ -105,7 +105,7 @@ const sinergia = (id: string, nome: string, piada: string, ganha: number, por: n
 
 // As construções velhas empurram as novas: sempre tem motivo pra comprar mais uma mudinha.
 const deSinergia: Melhoria[] = [
-  sinergia('sin_kombi', 'Kombi na porta da feira', 'Para em cima da calçada e chama de logística.', 3, 2, 0.02, 3, 2.1e6),
+  sinergia('sin_kombi', 'Kombi na feira', 'Para em cima da calçada e chama de logística.', 3, 2, 0.02, 3, 2.1e6),
   sinergia('sin_remoto', 'Fazendeiro remoto', 'Acorda às 4h pra reunião.', 6, 1, 0.015, 6, 9.6e9),
   sinergia('sin_tv', 'Boteco com TV', 'Tá passando o jogo. O {da} {l}.', 7, 4, 0.02, 7, 3.8e11),
   sinergia('sin_andar', 'Estufa no 12º andar', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 1.3e13),

@@ -185,13 +185,14 @@ export const nomeDoInimigo = (regiao: number, etapa: number, ciclo: number): str
   etapa >= 3 ? nomeDoChefe(regiao, ciclo) : falar(REGIOES[regiao].inimigos[etapa].nome, ciclo)
 
 // ------------------------------------------------------------------ o narrador se mete na fazenda, uma vez por assunto
-export const RECADOS: { id: string; texto: string; quando: (e: Estado) => boolean }[] = [
-  { id: 'clicou', texto: 'Isso. Agora repita umas cinquenta mil vezes.', quando: (e) => e.contadores.cliques >= 12 },
-  { id: 'mudinha', texto: 'Uma mudinha. Toda horta começa com um copo roubado da cozinha.', quando: (e) => e.construcoes[0] >= 1 && e.contadores.cliques >= 40 },
-  { id: 'trezentos', texto: 'Trezentos cliques. Ninguém está contando. Só eu.', quando: (e) => e.contadores.cliques >= 300 },
-  { id: 'perdeu', texto: 'Perder faz parte. Contratar mais fazendeiro também.', quando: (e) => e.contadores.derrotas >= 1 },
-  { id: 'escapou', texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
-  { id: 'vinte', texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
+/** `letreiro`: comentário solto, passa no meio das notícias. Os outros param a tela numa legenda. */
+export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (e: Estado) => boolean }[] = [
+  { id: 'clicou', texto: 'Isso. Agora repita umas cinquenta mil vezes.', quando: (e) => e.contadores.cliques >= 25 },
+  { id: 'mudinha', letreiro: true, texto: 'Uma mudinha. Toda horta começa com um copo roubado da cozinha.', quando: (e) => e.construcoes[0] >= 1 && e.contadores.cliques >= 60 },
+  { id: 'trezentos', letreiro: true, texto: 'Trezentos cliques. Ninguém está contando. Só eu.', quando: (e) => e.contadores.cliques >= 300 },
+  { id: 'perdeu', letreiro: true, texto: 'Perder faz parte. Contratar mais fazendeiro também.', quando: (e) => e.contadores.derrotas >= 1 },
+  { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
+  { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
   { id: 'devagar', texto: '{A} {n} pediu pra eu narrar mais devagar. Achei fofo.', quando: (e) => e.regioes === 3 },
   { id: 'adjetivos', texto: 'Recebi um papel timbrado pedindo mais adjetivos. A magnífica liderança segue em frente.', quando: (e) => e.regioes === 5 },
   { id: 'canais', texto: 'Não posso comentar o sumiço dos outros canais. Não posso mesmo.', quando: (e) => e.regioes === 6 },

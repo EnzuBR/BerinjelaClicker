@@ -72,13 +72,13 @@ export class Fazenda {
 
   /**
    * O jogo sorteia o lugar da dourada sem saber o tamanho da tela. Aqui ela é encaixada no que sobra
-   * livre: abaixo do placar e, se tiver bônus aceso na esquerda, à direita dele.
+   * livre: abaixo do placar e, na tela grande, à direita dos bônus acesos.
    */
   private ondeDourada(d: Dourada, v: Visao): { x: number; y: number } {
     if (this.vaga?.de === d) return this.vaga
     const estreita = v.livre > v.topo
     const teto = estreita ? v.livre + 10 : v.topo + 42
-    const esquerda = !v.jogo.e.bonus.length ? -0.8 : estreita ? -0.15 : -0.42
+    const esquerda = v.jogo.e.bonus.length && !estreita ? -0.42 : -0.8
     this.vaga = {
       de: d,
       x: (esquerda + ((d.x + 0.8) / 1.6) * (0.8 - esquerda)) * v.hw,

@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { missaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
-import { SKINS } from '../dados/skins'
 import { AreaDoPalco, Avisos } from './AreaDoPalco'
 import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
@@ -19,27 +18,26 @@ const ABAS: [Aba, string, string][] = [
   ['horta', 'Horta', 'i_cesta'], ['mundo', 'Mundo', 'i_globo'], ['skins', 'Skins', 'i_camiseta'], ['trofeus', 'Troféus', 'i_trofeu'], ['mais', 'Mais', 'i_mais'],
 ]
 
-/** Onde vale a pena a pessoa olhar agora. */
-function chama(aba: Aba): boolean {
+/** A única aba com "!": onde vale a pena a pessoa olhar agora. Duas chamando ao mesmo tempo não chamam ninguém. */
+function quemChama(): Aba | null {
   const e = app.jogo.e
-  if (ui.aba === aba) return false
-  if (missaoAtual(e).aba === aba && aba !== 'mundo') return true
-  if (aba === 'mundo') {
-    if (e.regioes >= QTD_REGIOES || app.jogo.luta || e.contadores.cliques < 20) return false
-    const d = app.jogo.veredito()
-    return d === 'moleza' || d === 'parelho'
-  }
-  // só cutuca pela loja de skins até a pessoa comprar a primeira
-  return aba === 'skins' && e.skins.length === 1 && SKINS.some((s) => s.preco && s.preco <= e.gemas)
+  if (missaoAtual(e).aba === 'skins') return 'skins'
+  if (e.regioes >= QTD_REGIOES || app.jogo.luta || e.contadores.cliques < 20) return null
+  const d = app.jogo.veredito()
+  return d === 'moleza' || d === 'parelho' ? 'mundo' : null
 }
 
 function Abas() {
   useTique('lento')
+  const e = app.jogo.e
+  const chama = quemChama()
+  const trofeus = e.conquistas.length - e.trofeusVistos
   return (
     <nav class="abas" aria-label="Seções">
       {ABAS.map(([id, nome, icone]) => (
-        <button key={id} type="button" aria-current={ui.aba === id ? 'page' : undefined} class={chama(id) ? 'aba aba-chama' : 'aba'} onClick={(ev) => { soltar(ev); irPara(id) }}>
+        <button key={id} type="button" aria-current={ui.aba === id ? 'page' : undefined} class={chama === id && ui.aba !== id ? 'aba aba-chama' : 'aba'} onClick={(ev) => { soltar(ev); irPara(id) }}>
           <Sprite nome={icone} escala={2} /><span>{nome}</span>
+          {id === 'trofeus' && ui.aba !== id && trofeus > 0 && <b class="aba-conta" aria-label={`${trofeus} novos`}>{trofeus}</b>}
         </button>
       ))}
     </nav>
