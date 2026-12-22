@@ -19,7 +19,7 @@ import { carregar, CHAVE, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
-import { app, atualizar, avisar, bater, fala, mudar, ui } from './ui/vivo'
+import { app, atualizar, avisar, bater, fala, mudar, soltarAvisos, ui } from './ui/vivo'
 
 const DOURADA: Record<EfeitoDourado, [string, string]> = {
   safra: ['Safra Boa!', 'A fazenda produz 7x mais.'],
@@ -131,6 +131,7 @@ async function iniciar(): Promise<void> {
     if (rapido >= 0.08) { rapido = 0; bater('rapido') }
     if (lento >= 0.25) {
       lento = 0
+      soltarAvisos(agora)
       bater('lento')
       som.musica(musicaDaVez(jogo))
       document.title = jogo.noTitulo ? `${ui.grafia} Clicker` : `${curto(jogo.e.berinjelas)} | ${ui.grafia} Clicker`

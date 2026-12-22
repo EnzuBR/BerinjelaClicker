@@ -83,7 +83,21 @@ export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
 let proximo = 1
 const DURA: Record<Aviso['tipo'], number> = { missao: 4200, conquista: 5200, recado: 7500, dourada: 3600, sistema: 5000 }
 
+/** o que aconteceu no meio de uma briga ou de uma cena espera a tela ficar livre */
+const espera: Omit<Aviso, 'id'>[] = []
+let ultimoSolto = 0
+const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.resultado || app.jogo.cena)
+export function soltarAvisos(agora: number): void {
+  if (!espera.length || ocupado() || agora - ultimoSolto < 1100) return
+  ultimoSolto = agora
+  avisar(espera.shift()!)
+}
+
 export function avisar(a: Omit<Aviso, 'id'>): void {
+  if (ocupado()) {
+    espera.push(a)
+    return
+  }
   const id = proximo++
   const fila = ui.avisos.filter((x) => x.tipo !== 'dourada' || a.tipo !== 'dourada')
   mudar({ avisos: [...fila.slice(-2), { ...a, id }] })

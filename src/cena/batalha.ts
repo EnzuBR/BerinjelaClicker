@@ -32,6 +32,8 @@ interface Tiro {
 export class Batalha {
   private entrou = 0
   private clarao = 0
+  /** o clarão nunca passa de três por segundo, por mais rápido que a pessoa clique */
+  private descansoClarao = 0
   private tranco = 0
   private bote = 9
   private toin = 0
@@ -58,6 +60,12 @@ export class Batalha {
     else this.dizer(falar(g.inimigos[l.etapa].fala), 3.4)
   }
 
+  private piscar(segundos: number): void {
+    if (this.descansoClarao > 0) return
+    this.clarao = segundos
+    this.descansoClarao = 0.36
+  }
+
   dizer(s: string, segundos: number): void {
     this.fala = s
     this.falaResta = segundos
@@ -72,7 +80,7 @@ export class Batalha {
       case 'golpe': {
         const x = ev.x ?? LUGAR.chefe + (Math.random() - 0.5) * 24
         const y = ev.y ?? 118 + (Math.random() - 0.5) * 14
-        this.clarao = 0.07
+        this.piscar(0.06)
         this.tranco = ev.critico ? 1 : 0.5
         this.bote = 0
         part.numero(ev.critico ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.1 : 0.8)
@@ -82,7 +90,7 @@ export class Batalha {
         return ev.critico ? 0.7 : 0.18
       }
       case 'golpeEspecial':
-        this.clarao = 0.1
+        this.piscar(0.1)
         this.tranco = 1
         part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', 1.2)
         part.estilhaco(['#7dffb0', '#ffffff'], ev.x, ev.y + 6, 10)
@@ -210,6 +218,7 @@ export class Batalha {
     const { g, dt } = v
     this.entrou += dt
     this.clarao -= dt
+    this.descansoClarao -= dt
     this.toin -= dt
     this.susto -= dt
     this.bote += dt
