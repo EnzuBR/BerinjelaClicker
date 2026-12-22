@@ -88,6 +88,7 @@
 
 .bilhete { display: grid; justify-items: center; gap: 16px; width: min(520px, 100%); padding: 24px 24px 28px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; }
 .bilhete h2 { font-size: 40px; line-height: 38px; text-wrap: balance; }
+.bilhete p strong { white-space: nowrap; }
 .bilhete-largo { width: min(680px, 100%); text-align: left; }
 /* a lista de genes é comprida: o botão de seguir fica sempre à mão */
 .bilhete-pe { position: sticky; bottom: -28px; justify-self: stretch; margin: 0 -24px -28px; padding: 12px 24px 16px; background: #fff6dc; border-top: 4px solid #231c35; text-align: center; }

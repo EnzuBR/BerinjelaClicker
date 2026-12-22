@@ -26,7 +26,7 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Construção custa 15% a mais a cada unidade comprada.
 - Cada chefe derrotado libera a construção seguinte, que chega rendendo umas dez vezes mais.
 - O dano da fazenda é 20% da produção por segundo. O do clique vem da mesma conta que a colheita. Um número só pra entender.
-- Com o jogo fechado a horta rende metade, por até oito horas.
+- Com o jogo fechado a horta rende um quarto, por até duas horas, e nunca mais do que a pessoa já colheu. É um agrado pra quem volta. Já foi metade por oito horas, e uma noite de sono pulava uma região inteira.
 - Bônus dourado na batalha ajuda, mas vale bem menos que na horta: chefe não pode depender de sorte.
 - Skin nunca mexe em número.
 

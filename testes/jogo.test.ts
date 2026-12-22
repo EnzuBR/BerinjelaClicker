@@ -228,13 +228,19 @@ describe('motor', () => {
     expect(j.e.skins).toContain('raposa')
   })
 
-  it('paga o que a fazenda fez com o jogo fechado', () => {
-    const e = novoEstado()
-    e.construcoes[0] = 100
-    e.salvoEm = MEIO_DIA - 9 * 3600_000
-    const { j } = novo(e)
-    j.voltar()
-    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 8 * 3600 })
+  it('paga o que a fazenda fez com o jogo fechado, e conta se ela parou antes de a pessoa voltar', () => {
+    const voltarDepoisDe = (horas: number): Jogo => {
+      const e = novoEstado()
+      e.construcoes[0] = 100
+      e.colhidas = 1e6
+      e.salvoEm = MEIO_DIA - horas * 3600_000
+      const { j } = novo(e)
+      j.voltar()
+      return j
+    }
+    expect(voltarDepoisDe(1).cena).toMatchObject({ tipo: 'ausencia', segundos: 3600, dormiu: false })
+    const j = voltarDepoisDe(9)
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 2 * 3600, dormiu: true })
     expect(j.e.conquistas).toContain('voltou')
   })
 })

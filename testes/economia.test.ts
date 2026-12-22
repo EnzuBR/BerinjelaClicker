@@ -86,13 +86,16 @@ describe('fazenda', () => {
     expect(eco.danoFazenda(e)).toBeCloseTo(d * eco.SAFRA_NA_LUTA)
   })
 
-  it('rende metade com o jogo fechado, até 8 horas', () => {
+  it('com o jogo fechado rende um quarto, por duas horas, e nunca mais do que já se colheu', () => {
     const e = novoEstado()
     e.construcoes[0] = 10
-    expect(eco.ganhoAusente(e, 100).ganho).toBeCloseTo(eco.producaoBase(e) * 50)
-    expect(eco.ganhoAusente(e, 1e9).segundos).toBe(8 * 3600)
+    e.colhidas = 1e6
+    expect(eco.ganhoAusente(e, 100).ganho).toBeCloseTo(eco.producaoBase(e) * 25)
+    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 2 * 3600, ganho: eco.producaoBase(e) * 1800 })
     expect(eco.ganhoAusente(e, -50).ganho).toBe(0)
+    e.colhidas = 300
+    expect(eco.ganhoAusente(e, 1e9).ganho).toBe(300)
     e.genes.push('noturna')
-    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 24 * 3600, ganho: eco.producaoBase(e) * 24 * 3600 })
+    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 8 * 3600, ganho: eco.producaoBase(e) * 4 * 3600 })
   })
 })

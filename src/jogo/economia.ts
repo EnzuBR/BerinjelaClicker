@@ -161,10 +161,11 @@ export function comprarMelhoria(e: Estado, id: string): boolean {
   return true
 }
 
-/** O que a fazenda rendeu com o jogo fechado. */
+/** O que a fazenda rendeu com o jogo fechado: um agrado pra quem volta, e não um jeito de pular região. */
 export function ganhoAusente(e: Estado, segundos: number): { segundos: number; ganho: number } {
-  const teto = temGene(e, 'noturna') ? 24 * 3600 : 8 * 3600
-  const taxa = temGene(e, 'noturna') ? 1 : 0.5
-  const s = Math.max(0, Math.min(segundos, teto))
-  return { segundos: s, ganho: producaoBase(e) * s * taxa }
+  const noturna = temGene(e, 'noturna')
+  const s = Math.max(0, Math.min(segundos, (noturna ? 8 : 2) * 3600))
+  const ganho = producaoBase(e) * s * (noturna ? 0.5 : 0.25)
+  // quem mal começou voltaria rico: longe, a horta nunca rende mais do que a pessoa já colheu
+  return { segundos: s, ganho: noturna ? ganho : Math.min(ganho, e.colhidas) }
 }

@@ -42,7 +42,8 @@ export type Cena =
   | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number }
   | { tipo: 'jornal'; regiao: number }
   | { tipo: 'placa' }
-  | { tipo: 'ausencia'; segundos: number; ganho: number }
+  /** `segundos`: quanto a fazenda trabalhou. `dormiu`: a pessoa demorou mais do que isso */
+  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number }
   | { tipo: 'final'; paz: boolean }
   | { tipo: 'replantio' }
   | { tipo: 'banco'; comecando: boolean }
@@ -555,7 +556,7 @@ export class Jogo {
     if (fora >= 8 * 3600) this.conceder('voltou')
     if (ganho < 1) return
     eco.colher(e, ganho)
-    if (fora >= 300) this.mostrar({ tipo: 'ausencia', segundos, ganho })
+    if (fora >= 300) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho })
   }
 
   // ---------------------------------------------------------------- replantio
