@@ -1,9 +1,9 @@
 // A moldura do jogo: palco de um lado, banca do outro, cenas por cima.
-import { useEffect } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { missaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
-import { AreaDoPalco } from './AreaDoPalco'
+import { AreaDoPalco, Avisos } from './AreaDoPalco'
 import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
 import { Horta } from './Horta'
@@ -46,11 +46,27 @@ function Abas() {
   )
 }
 
+/** Páginas que a pessoa já rolou: quem descobriu que tem mais embaixo não precisa da setinha. */
+const roladas = new Set<string>()
+
 function Conteudo() {
   useTique('lento')
+  const ref = useRef<HTMLDivElement>(null)
+  const seta = useRef<HTMLDivElement>(null)
+  const pagina = ui.aba + ui.pagina
+  // o tamanho da página muda sozinho (cartaz novo, construção nova), então a conta é refeita a cada tique
+  useLayoutEffect(() => {
+    const c = ref.current!
+    seta.current!.hidden = roladas.has(pagina) || c.scrollHeight - c.clientHeight < 40
+  })
+  const rolou = (): void => {
+    roladas.add(pagina)
+    seta.current!.hidden = true
+  }
   return (
-    <div class="conteudo" key={ui.aba + ui.pagina}>
+    <div class="conteudo" key={pagina} ref={ref} onScroll={rolou}>
       {ui.aba === 'horta' ? <Horta /> : ui.aba === 'mundo' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
+      <div class="tem-mais" ref={seta} hidden aria-hidden="true"><span><i class="seguir seguir-pronto" /></span></div>
     </div>
   )
 }
@@ -139,7 +155,8 @@ export function App() {
   const e = jogo.e
   const c = jogo.cena
   const coberto = jogo.noTitulo || ui.outraAba || (c !== undefined && c.tipo !== 'dialogo')
-  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', !jogo.noTitulo && c?.tipo === 'dialogo' && 'em-conversa'].filter(Boolean).join(' ')
+  const conversando = !jogo.noTitulo && c?.tipo === 'dialogo'
+  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', conversando && 'em-conversa', !jogo.luta && !conversando && ui.aba !== 'horta' && 'folheando'].filter(Boolean).join(' ')
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])
@@ -150,6 +167,7 @@ export function App() {
         <div class="toldo"><p class="tabuleta">{ui.grafia} Clicker</p><BotaoDeSom /></div>
         <Abas />
         <Conteudo />
+        <Avisos />
         {ui.semSalvar && <p class="faixa-aviso" role="alert">Este navegador não deixou salvar. Copie o salvamento em Mais, Opções. <button type="button" onClick={() => mudar({ semSalvar: false })}>Entendi</button></p>}
       </div>
       {jogo.noTitulo && <Titulo />}

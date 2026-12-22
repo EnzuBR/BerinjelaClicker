@@ -94,11 +94,11 @@ export function Mundo() {
   const tomadas = e.regioes - (ato - 1) * 4
   return (
     <div class="mundo">
+      {e.regioes >= QTD_REGIOES ? <Dominado e={e} /> : <Proxima e={e} />}
       <figure class="moldura">
         <Mapa vista={(t) => ({ regioes: app.jogo.e.regioes, t })} rotulo={`Mapa: ${NOME_ATO[ato]}, ${tomadas} de 4 regiões tomadas`} />
         <figcaption><span>{NOME_ATO[ato]}</span><span>{tomadas} de 4</span></figcaption>
       </figure>
-      {e.regioes >= QTD_REGIOES ? <Dominado e={e} /> : <Proxima e={e} />}
       <ol class="regioes" aria-label="Regiões">
         {REGIOES.map((g, i) => {
           const minha = i < e.regioes

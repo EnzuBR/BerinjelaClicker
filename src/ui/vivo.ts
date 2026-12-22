@@ -86,6 +86,11 @@ export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
 let proximo = 1
 const DURA: Record<Aviso['tipo'], number> = { missao: 4200, conquista: 5200, recado: 7500, dourada: 3600, sistema: 5000 }
 
+/** celular em pé: palco em cima, banca embaixo (palco.css) */
+const emPe = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px)')
+/** Em pé, quem abre outra página ganha a tela pra ela, e da fazenda sobra o céu com o placar. */
+export const fazendaCoberta = (): boolean => ui.aba !== 'horta' && emPe.matches
+
 /** na tela pequena só cabe um por vez (palco.css); na grande eles se empilham */
 const pequena = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px)')
 const leitura = (a: Recado): number => 1400 + 40 * (a.titulo.length + (a.texto?.length ?? 0))

@@ -18,7 +18,7 @@ import { carregar, CHAVE, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
-import { app, atualizar, avisar, bater, fala, mudar, soltarAvisos, ui } from './ui/vivo'
+import { app, atualizar, avisar, bater, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
 
 const DOURADA: Record<EfeitoDourado, [string, string]> = {
   safra: ['Safra Boa!', 'A fazenda produz 7x mais.'],
@@ -116,6 +116,7 @@ async function iniciar(): Promise<void> {
   const passar = (agora: number, visivel: boolean): void => {
     const dt = (agora - antes) / 1000
     antes = agora
+    jogo.olhando = !fazendaCoberta()
     if (ui.outraAba) return
     if (dt > 90) {
       // o aparelho dormiu com o jogo aberto: conta como ausência, não como jogo

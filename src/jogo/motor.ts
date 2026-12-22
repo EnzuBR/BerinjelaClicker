@@ -94,6 +94,8 @@ export class Jogo {
   fila: Cena[] = []
   /** enquanto a tela de título está aberta a fazenda rende, mas nada acontece */
   noTitulo = true
+  /** a fazenda está à vista? Com outra página por cima dela a dourada espera */
+  olhando = true
   private ouvintes = new Set<(ev: EventoJogo) => void>()
   private fechando = 0
   private esperaMissao = 0
@@ -155,7 +157,7 @@ export class Jogo {
       if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
       if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
-      if (visivel) this.passarDourada(Math.min(dt, 1), f)
+      if (visivel && this.olhando) this.passarDourada(Math.min(dt, 1), f)
     }
     this.conferir(dt)
   }

@@ -12,21 +12,22 @@ import { TEMPO_VOTO, type Luta } from '../jogo/luta'
 import type { ResultadoLuta } from '../jogo/motor'
 import { curto, longo } from '../jogo/numeros'
 import { Barra, Botao, calmo, soltar, Sprite } from './pecas'
-import { app, fala, irPara, tirarAviso, ui, useTique } from './vivo'
+import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique } from './vivo'
 
 export function AreaDoPalco() {
+  useTique('lento')
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => { app.palco = new Palco(ref.current!, app.jogo) }, [])
   return (
     <main class="palco">
       <div class="palco-tela"><canvas ref={ref} role="img" aria-label="A fazenda. Clique, ou aperte espaço, pra colher." /></div>
+      {fazendaCoberta() && <button type="button" class="ver-fazenda" aria-label="Voltar pra fazenda" onClick={() => irPara('horta')} />}
       <Placar />
       <Missao />
       <Bonus />
       <LutaTopo />
       <LutaBase />
       <Desfecho />
-      <Avisos />
       <Letreiro />
     </main>
   )
@@ -185,7 +186,7 @@ function Desfecho() {
 }
 
 // ------------------------------------------------------------------ avisos
-function Avisos() {
+export function Avisos() {
   useTique('lento')
   return (
     <div class="avisos" role="status">

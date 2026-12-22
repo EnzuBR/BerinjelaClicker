@@ -41,8 +41,11 @@
 [data-ato='3'] .letreiro { color: var(--marca-clara); background: #0f0820; border-color: var(--marca-escura); }
 @keyframes correr { from { transform: translateX(100cqw); } to { transform: translateX(-100%); } }
 
+/* só existe no celular em pé, com outra página aberta: o pedaço de céu que sobrou leva de volta pra fazenda */
+.ver-fazenda { position: absolute; inset: 0; }
+
 /* ------------------------------------------------ avisos */
-.avisos { position: absolute; left: 20px; bottom: 56px; display: grid; gap: 8px; width: min(360px, calc(100% - 40px)); pointer-events: none; }
+.avisos { grid-area: palco; place-self: end start; z-index: 1; display: grid; gap: 8px; width: min(360px, 100% - 40px); margin: 0 20px 56px; pointer-events: none; }
 .aviso {
   display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 12px 12px; pointer-events: auto;
   border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--papel); background-clip: padding-box; color: #231c35;
@@ -117,7 +120,7 @@
   .bonus li { gap: 0 8px; padding: 0 8px 4px; line-height: 20px; }
   .bonus-faz, .bonus .barra { display: none; }
   /* aviso não pode tapar a Beri nem roubar o toque de quem está clicando */
-  .avisos { bottom: 36px; left: 4px; gap: 0; width: calc(100% - 8px); pointer-events: none; }
+  .avisos { margin: 0 4px 36px; gap: 0; width: calc(100% - 8px); pointer-events: none; }
   .aviso { grid-template-columns: 1fr; padding: 0 8px 4px; line-height: 20px; pointer-events: none; }
   .aviso .sprite { display: none; }
   .aviso strong { display: inline; margin-right: 8px; font-size: 20px; line-height: 20px; }
@@ -127,7 +130,13 @@
 
 /* ------------------------------------------------ celular em pé: palco em cima, banca embaixo */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
-  .app { grid-template: 'palco' max(300px, 42dvh) 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
+  .app { --palco-altura: max(300px, 42dvh); grid-template: 'palco' var(--palco-altura) 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
+  /* fora da horta a página ganha a tela. O palco continua do mesmo tamanho, por baixo dela: só o placar e a missão ficam à vista */
+  .folheando { grid-template-rows: calc(104px + env(safe-area-inset-top)) auto minmax(0, 1fr) auto; }
+  .folheando .palco { height: var(--palco-altura); }
+  .folheando .conteudo { z-index: 1; }
+  .folheando .bonus { display: none; }
+  .folheando .avisos { grid-area: conteudo; margin-bottom: 8px; }
   .luta-topo { top: calc(12px + env(safe-area-inset-top)); width: calc(100% - 24px); }
   .luta-base { min-height: 96px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
   .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
@@ -165,7 +174,7 @@
 @media (prefers-reduced-motion: reduce) {
   .letreiro { height: auto; min-height: 36px; padding: 4px 12px; }
   /* o letreiro parado pode ter duas linhas */
-  .avisos { bottom: 72px; }
+  .avisos { margin-bottom: 72px; }
   .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
   .aviso, .desfecho { animation: none; }
   .barra-vida > span { transition: none; }

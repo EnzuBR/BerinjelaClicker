@@ -10,6 +10,8 @@ import { app, fala, mudar, ui, useTique } from './vivo'
 const LOTES: [number, string][] = [[1, '1x'], [10, '10x'], [100, '100x'], [Infinity, 'Máx']]
 /** quantos cartazes cabem antes do "ver mais" (no celular a fila rola de lado e mostra todos) */
 const VITRINE = 4
+/** comprar de dez em dez só interessa a quem já tem uma horta */
+const HORTA_FEITA = 10
 
 /** "em 2min 10s", ou nada se já dá ou se vai demorar demais pra importar. */
 function espera(custo: number, tem: number, porSegundo: number): string {
@@ -61,10 +63,12 @@ export function Horta() {
         </section>
       )}
 
-      <div class="lotes" role="group" aria-label="Quantas comprar por vez">
-        <span>Comprar de</span>
-        {LOTES.map(([n, s]) => <button key={s} type="button" aria-pressed={ui.qtd === n} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); mudar({ qtd: n }) }}>{s}</button>)}
-      </div>
+      {(e.construcoes.reduce((a, b) => a + b, 0) >= HORTA_FEITA || e.regioes > 0 || e.ciclo > 1) && (
+        <div class="lotes" role="group" aria-label="Quantas comprar por vez">
+          <span>Comprar de</span>
+          {LOTES.map(([n, s]) => <button key={s} type="button" aria-pressed={ui.qtd === n} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); mudar({ qtd: n }) }}>{s}</button>)}
+        </div>
+      )}
 
       <ul class="prateleiras" aria-label="Construções">
         {liberadas.map((c, i) => {
@@ -79,7 +83,7 @@ export function Horta() {
                 <span class="item-arte"><Sprite nome={c.sprite} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
-                  <span class="item-faz">{tem ? <>{curto(partes[i])} por segundo{fatia >= 0.01 && soma > partes[i] ? <i> {Math.round(fatia * 100)}% da horta</i> : null}</> : `Rende ${curto(c.producao * f.construcao[i] * f.tudo * eco.heranca(e))} por segundo`}</span>
+                  <span class="item-faz">{tem ? <>{curto(partes[i])} por segundo{fatia >= 0.01 && soma > partes[i] ? <i> {Math.round(fatia * 100)}%<span class="item-de"> da horta</span></i> : null}</> : `Rende ${curto(c.producao * f.construcao[i] * f.tudo * eco.heranca(e))} por segundo`}</span>
                   <span class="item-frase">{fala(c.frase)}</span>
                 </span>
                 <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
