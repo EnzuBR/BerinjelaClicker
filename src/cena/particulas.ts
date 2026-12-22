@@ -1,7 +1,7 @@
 // Partículas e números que voam. Tudo em pixels lógicos do palco.
 import type { Voo } from '../dados/skins'
 import { noMeio, type Pincel } from './atlas'
-import { escrever } from './texto'
+import { escrever, letreiro } from './texto'
 
 interface Particula {
   nome: string | null
@@ -22,13 +22,16 @@ interface Numero {
   s: string
   x: number
   y: number
-  vx: number
   vida: number
   total: number
   cor: string
 }
 
 const LIMITE = 180
+/** altura de um número com o contorno */
+const LINHA = 9
+/** o número sobe sem frear, 36 pixels por segundo: freando, a fila de um clique rápido se amontoa lá em cima */
+const alturaDe = (n: Numero): number => n.y - 36 * n.vida
 const ac = (a: number, b: number): number => a + Math.random() * (b - a)
 
 export class Particulas {
@@ -36,6 +39,8 @@ export class Particulas {
   private numeros: Numero[] = []
   /** quem pediu menos movimento ganha menos partícula */
   reduzido = false
+  /** meia largura do palco: número nenhum sai pela beirada */
+  hw = 160
 
   soltar(nome: string | null, x: number, y: number, n = 1, voo: Voo = 'salto', extra: Partial<Particula> = {}): void {
     if (this.reduzido) n = Math.min(n, 1)
@@ -65,9 +70,14 @@ export class Particulas {
 
   numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9): void {
     if (this.numeros.length > 14) this.numeros.shift()
-    // dois números nascendo no mesmo lugar viram borrão: empurra o novo pro lado
-    const perto = this.numeros.filter((n) => Math.abs(n.x - x) < 16 && Math.abs(n.y - y) < 7).length
-    this.numeros.push({ s, x: x + (perto ? ac(-14, 14) : ac(-3, 3)), y: y - perto * 5, vx: ac(-5, 5), vida: 0, total, cor })
+    // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e em cima
+    const w = letreiro(s, { cor }).width
+    const beira = Math.max(0, this.hw - w / 2)
+    const cabe = (v: number): number => Math.max(-beira, Math.min(beira, v))
+    const vagas = [0, -LINHA].flatMap((dy) => [0, w, -w].map((dx) => [cabe(x + dx), y + dy]))
+    const livre = vagas.find(([a, b]) => !this.numeros.some((n) => Math.abs(n.x - a) < w && Math.abs(alturaDe(n) - b) < LINHA))
+    const [vx, vy] = livre ?? [cabe(x + ac(-w, w)), y - LINHA]
+    this.numeros.push({ s, x: vx, y: vy, vida: 0, total, cor })
   }
 
   passar(dt: number): void {
@@ -95,9 +105,8 @@ export class Particulas {
       }
     }
     for (const n of this.numeros) {
-      const k = n.vida / n.total
-      if (k > 0.75 && Math.floor(n.vida * 24) % 2) continue
-      escrever(g, n.s, n.x + n.vx * n.vida, n.y - 26 * (1 - (1 - k) ** 2), { cor: n.cor })
+      if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
+      escrever(g, n.s, n.x, alturaDe(n), { cor: n.cor })
     }
   }
 

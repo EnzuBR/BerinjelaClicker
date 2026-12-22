@@ -69,9 +69,11 @@ export class Palco {
 
   private visao(dt = 0): Visao {
     const calmo = this.calmo.matches
+    const hw = Math.floor(this.w / 2)
     this.part.reduzido = calmo
+    this.part.hw = hw
     const topo = ALTURA_CENA - this.h + this.folga
-    return { g: this.g, hw: Math.floor(this.w / 2), topo, livre: topo + this.placar, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
+    return { g: this.g, hw, topo, livre: topo + this.placar, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
   }
 
   // ---------------------------------------------------------------- toque
