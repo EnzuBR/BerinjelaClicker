@@ -82,7 +82,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+/* tocar depressa não dá zoom no iPhone; lá a regra não atravessa o que tem rolagem, por isso a lista */
+html, button, .cortina { touch-action: manipulation; }
 body {
+  user-select: none;
   overflow: hidden;
   background: var(--tinta);
   color: var(--letra);
@@ -99,7 +102,8 @@ strong, b { font-weight: 400; }
 i { font-style: normal; }
 small { font-size: inherit; }
 button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
-button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; touch-action: manipulation; user-select: none; }
+button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+textarea { user-select: text; }
 [aria-disabled='true'] { cursor: default; }
 canvas { image-rendering: pixelated; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }

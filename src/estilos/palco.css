@@ -6,7 +6,7 @@
 }
 .palco { grid-area: palco; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--tinta); }
 .palco-tela { grid-area: 1 / 1; position: relative; overflow: hidden; touch-action: none; }
-.palco-tela canvas { position: absolute; top: 0; left: 0; display: block; cursor: pointer; touch-action: none; user-select: none; }
+.palco-tela canvas { position: absolute; top: 0; left: 0; display: block; cursor: pointer; touch-action: none; }
 
 /* ------------------------------------------------ placar, direto no céu */
 .placar { position: absolute; top: 16px; left: 20px; color: #fff; text-shadow: var(--contorno); pointer-events: none; }
