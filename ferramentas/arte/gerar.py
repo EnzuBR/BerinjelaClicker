@@ -1,0 +1,162 @@
+"""Gera toda a arte do jogo: atlas de sprites, cenarios, mapas e icones do site.
+
+Uso: npm run arte   (precisa de Python 3.10+, Pillow e numpy)
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import beri
+import cenarios
+import coisas
+import gente
+import inimigos
+import mapas
+
+RAIZ = Path(__file__).parents[2]
+SAIDA = RAIZ / "src" / "arte"
+PUBLICO = RAIZ / "public"
+
+
+def aparar(im):
+    """Corta a sobra transparente e guarda onde o recorte ficava."""
+    caixa = im.getbbox()
+    if caixa is None:
+        return im.crop((0, 0, 1, 1)), 0, 0
+    return im.crop(caixa), caixa[0], caixa[1]
+
+
+def empacotar(quadros, largura=1024, folga=1):
+    """Prateleiras: mais alto primeiro. Simples e suficiente pra ~200 sprites."""
+    itens = [(n, t.imagem()) for n, t in quadros.items()]
+    itens = [(n, *aparar(im), im.width, im.height) for n, im in itens]
+    itens.sort(key=lambda i: (-i[1].height, -i[1].width, i[0]))
+    x = y = linha = 0
+    pos, iguais = {}, {}
+    for n, im, ox, oy, fw, fh in itens:
+        chave = (im.size, im.tobytes())
+        if chave in iguais:  # desenho repetido aponta pro mesmo lugar
+            px, py = iguais[chave]
+        else:
+            if x + im.width + folga > largura:
+                x, y, linha = 0, y + linha + folga, 0
+            px, py = x, y
+            iguais[chave] = (px, py)
+            x += im.width + folga
+            linha = max(linha, im.height)
+        pos[n] = (im, [px, py, im.width, im.height, ox, oy, fw, fh])
+    folha = Image.new("RGBA", (largura, y + linha), (0, 0, 0, 0))
+    for im, (px, py, *_) in pos.values():
+        folha.paste(im, (px, py))
+    return folha, {n: v for n, (_, v) in sorted(pos.items())}
+
+
+def rle(m):
+    """Mascara de regioes em texto: digito da regiao + repeticao em base 36."""
+    v = np.asarray(m).ravel()
+    cortes = np.flatnonzero(np.diff(v)) + 1
+    ini = np.concatenate([[0], cortes])
+    tam = np.diff(np.concatenate([ini, [len(v)]]))
+    return ",".join(f"{v[i]}{np.base_repr(n, 36).lower()}" for i, n in zip(ini, tam))
+
+
+def economica(im, caminho, cores=128):
+    """PNG indexado: cenario de poucas cores cai pra poucos KB."""
+    rgb = im.convert("RGB")
+    n = len(rgb.getcolors(1 << 20))
+    p = rgb.quantize(min(cores, n), method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    p.save(caminho, optimize=True)
+    return n
+
+
+def fonte(nome, tam):
+    return ImageFont.truetype(str(RAIZ / f"node_modules/@fontsource/{nome}/files/{nome}-latin-400-normal.woff"), tam)
+
+
+def texto(im, x, y, s, f, cor, contorno=None, grosso=1):
+    m = Image.new("1", im.size, 0)
+    d = ImageDraw.Draw(m)
+    d.fontmode = "1"
+    d.text((x, y), s, font=f, fill=1, anchor="mt")
+    a = np.array(m)
+    if contorno:
+        b = np.zeros_like(a)
+        for dy in range(-grosso, grosso + 2):
+            for dx in range(-grosso, grosso + 1):
+                b |= np.roll(np.roll(a, dy, 0), dx, 1)
+        im.paste(contorno, (0, 0), Image.fromarray(b))
+    im.paste(cor, (0, 0), m)
+
+
+def icones_do_site(q):
+    PUBLICO.mkdir(exist_ok=True)
+    corpo = beri.montar(q).imagem().crop((10, 9, 38, 37))  # busto
+    for lado, nome, escala in ((32, "favicon-32.png", 1), (180, "apple-touch-icon.png", 6), (192, "icone-192.png", 6), (512, "icone-512.png", 17)):
+        im = Image.new("RGBA", (lado, lado), "#632e62" if lado > 32 else (0, 0, 0, 0))
+        if lado > 32:  # raios de sol atras, bem discretos
+            c = lado / 2
+            ys, xs = np.mgrid[0:lado, 0:lado] // escala * escala
+            raio = (np.floor(np.arctan2(ys - c, xs - c) / np.pi * 8) % 2 == 0)
+            a = np.array(im)
+            a[raio] = (146, 39, 143, 255)
+            im = Image.fromarray(a)
+        g = corpo.resize((corpo.width * escala, corpo.height * escala), Image.NEAREST)
+        im.alpha_composite(g, ((lado - g.width) // 2, lado - g.height if lado > 32 else 2))
+        im.save(PUBLICO / nome, optimize=True)
+
+
+def cartao_social(q):
+    """og.png: o que aparece quando alguem cola o link no grupo."""
+    fundo = cenarios.fazenda_1()
+    fundo.colar(coisas.celeiro(1), 226, 70)
+    for i, (x, y) in enumerate(((48, 118), (72, 119), (96, 118), (196, 118), (220, 119), (60, 146), (208, 146), (234, 148))):
+        fundo.colar(coisas.pe_berinjela(i % 3), x, y)
+    ch = gente.chefoes()
+    fundo.colar(ch["neide_normal"], 176, 98)
+    fundo.colar(beri.montar(q, skin="imperatriz"), 88, 108)
+    im = fundo.imagem().crop((40, 50, 280, 176)).convert("RGB")
+    f = fonte("jersey-10", 40)
+    texto(im, 120, 6, "BERINJELA", f, "#ffffff", "#231c35")
+    texto(im, 120, 32, "CLICKER", f, "#ffe36b", "#231c35")
+    im.resize((1200, 630), Image.NEAREST).quantize(96, dither=Image.Dither.NONE).save(PUBLICO / "og.png", optimize=True)
+
+
+def main():
+    (SAIDA / "cenarios").mkdir(parents=True, exist_ok=True)
+    (SAIDA / "mapas").mkdir(parents=True, exist_ok=True)
+
+    q = beri.quadros()
+    quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **coisas.coisas()}
+    folha, tabela = empacotar(quadros)
+    folha.save(SAIDA / "atlas.png", optimize=True)
+    linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in tabela.items())
+    (SAIDA / "atlas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
+    print(f"atlas: {len(tabela)} quadros, {folha.width}x{folha.height}, {(SAIDA / 'atlas.png').stat().st_size / 1024:.0f} KB")
+
+    total = 0
+    for n, t in cenarios.cenarios().items():
+        t.rgb[~t.a] = (111, 181, 138)
+        t.a[:] = True
+        arq = SAIDA / "cenarios" / f"{n}.png"
+        cores = economica(t.imagem(), arq)
+        total += arq.stat().st_size
+        print(f"  {n}: {cores} cores, {arq.stat().st_size / 1024:.1f} KB")
+    print(f"cenarios: {total / 1024:.0f} KB")
+
+    dados = {}
+    for n, f in (("rua", mapas.rua), ("brasil", mapas.brasil)):
+        t, reg = f()
+        economica(t.imagem(), SAIDA / "mapas" / f"{n}.png")
+        dados[n] = {"w": t.w, "h": t.h, "regioes": rle(reg)}
+    dados["globo"] = {"w": mapas.GW, "h": mapas.GH, "regioes": rle(mapas.globo())}
+    (SAIDA / "mapas" / "mapas.json").write_text(json.dumps(dados, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print(f"mapas: {(SAIDA / 'mapas' / 'mapas.json').stat().st_size / 1024:.0f} KB de mascaras")
+
+    icones_do_site(q)
+    cartao_social(q)
+
+
+if __name__ == "__main__":
+    main()

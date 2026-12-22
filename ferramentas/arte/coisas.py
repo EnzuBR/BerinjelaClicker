@@ -527,6 +527,62 @@ ICONES = {
 }
 
 
+# ------------------------------------------------------------------ particulas (sem contorno, 3 a 7 pixels)
+PARTICULAS = {
+    "estrela": (["..Y..", ".YYY.", "YYWYY", ".YYY.", "..Y.."], {"Y": "#ffe36b", "W": "#ffffff"}),
+    "brilho": ([".W.", "WWW", ".W."], {"W": "#ffffff"}),
+    "sol": (["Y..Y..Y", "..YYY..", ".YOOOY.", "YYOOOYY", ".YOOOY.", "..YYY..", "Y..Y..Y"], {"Y": "#ffe36b", "O": "#ffb84a"}),
+    "bandeirinha_0": (["RRRR", "RRRR", "RRRR", "R..R"], {"R": "#ff4a5a"}),
+    "bandeirinha_1": (["RRRR", "RRRR", "RRRR", "R..R"], {"R": "#ffe36b"}),
+    "bandeirinha_2": (["RRRR", "RRRR", "RRRR", "R..R"], {"R": "#6fb0ee"}),
+    "bandeirinha_3": (["RRRR", "RRRR", "RRRR", "R..R"], {"R": "#7cc25a"}),
+    "confete_0": (["RR", "RR"], {"R": "#ff5a8a"}), "confete_1": (["RR", "RR"], {"R": "#ffe36b"}),
+    "confete_2": (["RR", "RR"], {"R": "#6fd0ff"}), "confete_3": (["RR", "RR"], {"R": "#7dff8a"}),
+    "serpentina": (["RR...", "..R..", ".RR..", "R....", ".RR..", "...R."], {"R": "#ff9cd8"}),
+    "bola": ([".WWW.", "WWKWW", "WKKKW", "WWKWW", ".WWW."], {"W": "#ffffff", "K": "#231c35"}),
+    "gota": (["..A..", "..A..", ".AWA.", "AWAAA", ".AAA."], {"A": "#6fd0ff", "W": "#ffffff"}),
+    "medalha": (["R.R", "RRR", ".Y.", "YYY", ".Y."], {"R": "#ff4a5a", "Y": "#ffe36b"}),
+    "petala": ([".RR", "RRR", "RR."], {"R": "#ff5a8a"}),
+    "moeda": ([".YYY.", "YYWYY", "YWYYO", "YYYYO", ".YOO."], {"Y": "#ffe36b", "W": "#ffffff", "O": "#c07f1e"}),
+    "parafuso": (["C.C.C", ".CCC.", "CC.CC", ".CCC.", "C.C.C"], {"C": "#c4d3e2"}),
+    "chama": (["..P..", ".PP..", ".PLP.", "PLLP.", "PLWLP", ".PLP."], {"P": "#b03ae0", "L": "#e79bff", "W": "#ffffff"}),
+    "shuriken": (["C...C", ".CWC.", ".W.W.", ".CWC.", "C...C"], {"C": "#a9b0c2", "W": "#ffffff"}),
+    "fumaca": ([".GG.", "GGGG", "GGGG", ".GG."], {"G": "#d8d4e4"}),
+    "runa_0": (["A.A", "AAA", ".A.", ".A."], {"A": "#8affea"}), "runa_1": (["AAA", "..A", ".A.", "AAA"], {"A": "#ff9cf0"}),
+    "runa_2": ([".A.", "A.A", "AAA", "A.A"], {"A": "#ffe36b"}),
+    "zero": (["GGG", "G.G", "G.G", "G.G", "GGG"], {"G": "#7dff8a"}), "um": ([".G.", "GG.", ".G.", ".G.", "GGG"], {"G": "#7dff8a"}),
+    "mais": ([".V.", "VVV", ".V."], {"V": "#0f380f"}),
+    "folha_0": (["..LL", ".LLL", "LLL.", "L..."], {"L": "#fb8b1e"}), "folha_1": (["..LL", ".LLL", "LLL.", "L..."], {"L": "#d8394a"}),
+    "z": (["WWWW", "..W.", ".W..", "WWWW"], {"W": "#ffffff"}),
+    "dente": (["WWW", "WWW", "W.W"], {"W": "#ffffff"}),
+    "coracao": (["R.R", "RRR", "RRR", ".R."], {"R": "#ff5a8a"}),
+    "nota": (["..WW", "..W.", "..W.", "WWW.", "WWW."], {"W": "#ffffff"}),
+    "manga": ([".OO.", "OOOY", "OOYY", ".YY."], {"O": "#ffb84a", "Y": "#ffe36b"}),
+    "rodela_0": ([".GGG.", "GYYYG", "GYYYG", "GYYYG", ".GGG."], {"G": "#3f8c45", "Y": "#eef4c0"}),
+    "rodela_1": ([".GGG.", "GYPYG", "GPYPG", "GYPYG", ".GGG."], {"G": "#941c50", "Y": "#f0708a", "P": "#d9466f"}),
+    "rodela_2": ([".GGG.", "GYYYG", "GYWYG", "GYYYG", ".GGG."], {"G": "#97b856", "Y": "#f4fcc8", "W": "#ffffff"}),
+    "rodela_3": ([".GGG.", "GYYYG", "GYWYG", "GYYYG", ".GGG."], {"G": "#d0581c", "Y": "#ffdc8c", "W": "#fff4d0"}),
+    "poeira": (["TT", "TT"], {"T": "#c9a07a"}),
+    "faisca": (["Y.", ".Y", "Y."], {"Y": "#ffe36b"}),
+}
+
+
+def pino(tipo):
+    """Marcadores do mapa."""
+    t = Tela(15, 19)
+    if tipo == "conquistada":
+        t.ret(3, 2, 2, 15, CONTORNO), t.ret(3, 2, 1, 14, "#dfe5ee"), t.ret(1, 16, 6, 2, CONTORNO)
+        t.ret(4, 1, 10, 9, CONTORNO), t.ret(5, 2, 8, 7, "#8a3aa8"), t.ret(5, 2, 8, 1, "#b85ad8"), t.ret(8, 4, 2, 3, "#ffe36b"), t.px(9, 3, "#7dff8a")
+    else:
+        c = {"alvo": ("#d8394a", "#f46a5c"), "trancada": ("#787c94", "#a9b0c2")}[tipo]
+        t.peca(uniao(t.elipse(7.5, 7, 5.6), t.poligono([(3, 9.6), (12, 9.6), (7.5, 17)])), [misturar(c[0], "#000000", 0.25), c[0], c[1]], brilho="#ffffff", corte_brilho=0.9)
+        if tipo == "alvo":
+            t.carimbo(5, 4, ["W.W.W", "W.W.W", ".WWW.", "..W..", "..W.."], {"W": "#ffffff"})
+        else:
+            t.carimbo(5, 3, [".KKK.", ".K.K.", "KKKKK", "KKWKK", "KKKKK"], {"K": "#231c35", "W": "#ffffff"})
+    return t
+
+
 def coisas():
     q = {
         "c_mudinha": mudinha(), "c_fazendeiro": fazendeiro(), "c_barraca": barraca(), "c_kombi": kombi(), "c_boteco": boteco(),
@@ -551,4 +607,8 @@ def coisas():
         q[f"prato_{p}_abobrinha"] = prato(p, abob, "#eef4c0")
     for n, (linhas, pal) in ICONES.items():
         q[f"i_{n}"] = ic(linhas, pal)
+    for n, (linhas, pal) in PARTICULAS.items():
+        q[f"p_{n}"] = ic(linhas, pal, contorno=False)
+    for n in ("conquistada", "alvo", "trancada"):
+        q[f"pino_{n}"] = pino(n)
     return q
