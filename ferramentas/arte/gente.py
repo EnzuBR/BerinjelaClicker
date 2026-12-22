@@ -74,9 +74,11 @@ def dona_neide(pose="normal", velha=False):
     if velha:
         # xale
         t.peca(menos(t.elipse(cx, 33, 14.5, 7), t.elipse(cx, 27, 10, 6)), "rosa", volume=0.7)
-        braco(t, (cx + 12, 34), (cx + 14, 41), (cx + 5, 43), "rosa")
-        braco(t, (cx - 12, 34), (cx - 14, 41), (cx - 5, 43), "rosa")
-        return t
+        if pose == "normal":  # maos no colo, sem panela
+            braco(t, (cx + 12, 34), (cx + 14, 41), (cx + 5, 43), "rosa")
+            braco(t, (cx - 12, 34), (cx - 14, 41), (cx - 5, 43), "rosa")
+            return t
+        vestido = "rosa"
     # frigideira
     if pose == "defesa":
         braco(t, (cx - 12, 33), (cx - 19, 34), (cx - 15, 30), vestido)
@@ -462,6 +464,6 @@ def chefoes():
         "combo_0": tio_combo(0), "combo_1": tio_combo(1), "combo_2": tio_combo(2), "combo_ferida": tio_combo(0, "ferida"),
         "nonna_normal": nonna(), "nonna_servindo": nonna("servindo"), "nonna_ferida": nonna("ferida"),
         "fouet_normal": madame_fouet(), "fouet_martelo": madame_fouet("martelo"), "fouet_ferida": madame_fouet("ferida"),
-        "neide_velha": dona_neide(velha=True),
+        "neide_velha": dona_neide(velha=True), "neide_velha_panela": dona_neide("panela", True), "neide_velha_defesa": dona_neide("defesa", True),
     }
     return q
