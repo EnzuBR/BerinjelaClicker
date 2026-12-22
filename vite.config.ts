@@ -5,5 +5,6 @@ export default defineConfig({
   base: '/BerinjelaClicker/',
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: { target: 'es2022', assetsInlineLimit: 2048 },
-  test: { include: ['testes/**/*.test.ts'], environment: 'node' },
+  // os testes de ritmo jogam campanhas inteiras, e a máquina que publica é bem mais lenta que um PC
+  test: { include: ['testes/**/*.test.ts'], environment: 'node', testTimeout: 60_000 },
 })
