@@ -188,6 +188,12 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
 [data-ato='3'] .erro { color: #ff9aa8; }
 .certeza { display: grid; gap: 12px; justify-items: start; }
 .creditos { display: grid; gap: 8px; }
+/* como em filme: a função de um lado, o nome do outro */
+.equipe { display: grid; gap: 4px; margin-top: 4px; }
+.equipe div { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.equipe dt { text-align: right; color: var(--letra-fraca); }
+.equipe dd { text-align: left; }
+.equipe-nota { margin-top: 8px; color: var(--letra-fraca); }
 
 .faixa-aviso { position: fixed; z-index: 30; inset: 0 0 auto; padding: 8px 16px 12px; background: #b8152f; color: #fff; text-align: center; }
 .faixa-aviso button { text-decoration: underline; text-underline-offset: 4px; }

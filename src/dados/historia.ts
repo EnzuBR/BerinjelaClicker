@@ -228,9 +228,20 @@ export const FIM_EM_PAZ: Tela[] = [
   { cena: 'jantar', segundos: 7, texto: 'Só {a_seguinte} da lasanha, no fundo da travessa, ouviu tudo. E anotou.' },
 ]
 
-export const CREDITOS: { titulo: string; linhas: string[] }[] = [
-  { titulo: 'A v1, de 2023', linhas: ['Raposo Studios', 'Zeba, Kike e Sid', 'Feita à mão, em Pygame, no primeiro semestre'] },
-  { titulo: 'A v2, de 2026', linhas: ['Zeba', 'com os outros dois jogando depois'] },
-  { titulo: 'Agradecimentos', linhas: ['À raposa, que dormiu o jogo inteiro', 'Ao seu dedo'] },
-  { titulo: 'Nenhum legume foi ferido', linhas: ['Refogado não conta'] },
+/** O que é de verdade vem antes da equipe, e os agradecimentos depois. */
+export const CREDITOS: Record<'antes' | 'depois', { titulo: string; linhas: string[] }[]> = {
+  antes: [
+    { titulo: 'Raposo Studios', linhas: ['Zeba, Kike e Sid'] },
+    { titulo: 'A primeira, de 2023', linhas: ['Feita à mão, em Pygame, no primeiro semestre da faculdade de Engenharia de Computação.'] },
+    { titulo: 'A segunda, de 2026', linhas: ['Zeba, três anos depois, porque a berinjela ainda não tinha dominado o mundo.'] },
+  ],
+  depois: [
+    { titulo: 'Letras', linhas: ['Jersey 10, Tiny5 e Jacquard 12'] },
+    { titulo: 'Agradecimentos', linhas: ['A quem corrigiu um trabalho sobre berinjela.', 'Ao seu dedo.'] },
+    { titulo: 'Nenhum legume foi ferido', linhas: ['Refogado não conta.'] },
+  ],
+}
+/** Chefe derrotado ganha emprego: a função de cada um, na ordem das regiões. */
+export const EQUIPE: string[] = [
+  'Frigideira', 'Frutas em voo', 'Atendimento, em breve', 'Sotaque', 'Carregou o cenário', 'Opinião não pedida', 'Tráfego aéreo', 'Papelada', 'Lanche', 'Segunda porção', 'Contagem de votos', 'Louça',
 ]

@@ -113,6 +113,7 @@
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 208px; }
   .fala { height: 208px; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
   .fala-nome { left: 16px; }
+  .fim .equipe { font-size: 20px; line-height: 24px; }
   .conquista h2 { font-size: 50px; line-height: 44px; }
   .jornal { padding: 16px 16px 20px; }
   .jornal header h2 { font-size: 48px; line-height: 44px; }

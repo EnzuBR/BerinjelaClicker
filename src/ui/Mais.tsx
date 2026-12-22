@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { mandarNoGrupo, montarCartao } from '../cena/cartao'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA } from '../dados/historia'
+import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, nomeDoChefe } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import * as eco from '../jogo/economia'
 import { curto, duracao, longo } from '../jogo/numeros'
@@ -242,10 +242,22 @@ export function alternarMudo(): void {
 export function Creditos({ noFim = false }: { noFim?: boolean }) {
   const e = app.jogo.e
   const total = e.contadores.cliques
+  const partes = (lista: typeof CREDITOS.antes): ComponentChildren => lista.map((c) => <section key={c.titulo}><h3>{c.titulo}</h3>{c.linhas.map((l) => <p key={l}>{l}</p>)}</section>)
+  // no primeiro ciclo a equipe só cresce com quem já perdeu: a lista inteira contaria a história antes da hora
+  const equipe = EQUIPE.map((funcao, i) => [funcao, nomeDoChefe(i, e.ciclo)]).slice(0, e.ciclo > 1 ? EQUIPE.length : e.regioes)
   return (
     <div class="creditos">
       {noFim && <p>Foram {longo(total)} cliques em {duracao(e.contadores.tempo)}. Seu dedo quer conversar.</p>}
-      {CREDITOS.map((c) => <section key={c.titulo}><h3>{c.titulo}</h3>{c.linhas.map((l) => <p key={l}>{l}</p>)}</section>)}
+      {partes(CREDITOS.antes)}
+      <section>
+        <h3>Equipe</h3>
+        <dl class="equipe">
+          {equipe.map(([funcao, quem]) => <div key={funcao}><dt>{funcao}</dt><dd>{quem}</dd></div>)}
+          <div><dt>Vigia</dt><dd>A raposa, dormindo</dd></div>
+        </dl>
+        {equipe.length < EQUIPE.length && <p class="equipe-nota">Quem perde pra você ganha emprego.</p>}
+      </section>
+      {partes(CREDITOS.depois)}
       {!noFim && <p><a href="https://github.com/kikepuppi/PyGame-BeringelaClicker" target="_blank" rel="noreferrer">Ver o código da v1</a></p>}
     </div>
   )

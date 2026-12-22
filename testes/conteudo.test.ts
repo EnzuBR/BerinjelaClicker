@@ -30,7 +30,7 @@ function textos(v: unknown, saida: string[] = []): string[] {
 describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
-    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS,
+    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE,
     Array.from({ length: 13 }, (_, r) => patente(r)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
   ])
@@ -81,9 +81,10 @@ describe('textos', () => {
     }
     for (const l of LEGUMES) expect(sortearGrafia(l.id, undefined, r)).toBeTruthy()
   })
-  it('existe capa de jornal pra cada região que cai antes do fim, e uma página de diário a mais', () => {
+  it('existe capa de jornal pra cada região que cai antes do fim, uma página de diário a mais e um emprego pra cada chefe', () => {
     expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
     expect(historia.DIARIO).toHaveLength(REGIOES.length + 1)
+    expect(historia.EQUIPE).toHaveLength(REGIOES.length)
   })
 })
 
