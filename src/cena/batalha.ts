@@ -50,8 +50,8 @@ export class Batalha {
   private queda = 0
   private carimbos: { x: number; y: number; vida: number }[] = []
 
-  /** `naCena`: a tela já mostrava este lugar, então só entra andando quem ainda não estava nele. */
-  comecar(l: Luta, ciclo: number, naCena: boolean): void {
+  /** `naCena`: a tela já mostrava este lugar, então só entra andando quem ainda não estava nele. `apresentado`: já falou na fazenda. */
+  comecar(l: Luta, ciclo: number, naCena: boolean, apresentado: boolean): void {
     const quem = `${l.regiao}|${l.etapa}`
     this.heroiEntra = !naCena
     this.inimigoEntra = !naCena || quem !== this.quem
@@ -66,7 +66,7 @@ export class Batalha {
     this.carimbos = []
     const g = REGIOES[l.regiao]
     // a escaramuça não tem diálogo: o inimigo se apresenta num balão
-    if (l.chefe) this.dizer('', 0)
+    if (l.chefe || apresentado) this.dizer('', 0)
     else this.dizer(falar(g.inimigos[l.etapa].fala, ciclo), 3.4)
   }
 

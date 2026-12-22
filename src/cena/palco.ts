@@ -115,6 +115,7 @@ export class Palco {
     }
     const o: Toque = this.fazenda.tocar(x, y, this.visao())
     if (o === 'dourada') jogo.pegarDourada()
+    else if (o === 'visita') jogo.lutar()
     else if (o === 'placa') jogo.lerPlaca()
     else if (o === 'raposa') jogo.cutucarRaposa()
     else if (o === 'heroi') jogo.clicar(x, y)
@@ -183,7 +184,7 @@ export class Palco {
       case 'lutaComecou':
         part.limpar()
         // quem já estava na cena (veio da conversa ou da briga anterior) não entra de novo
-        this.batalha.comecar(jogo.luta!, e.ciclo, this.fundoDe === this.lugar())
+        this.batalha.comecar(jogo.luta!, e.ciclo, this.fundoDe === this.lugar(), ev.apresentado)
         break
       case 'luta':
         this.tremer(this.batalha.ouvir(ev.ev, v))

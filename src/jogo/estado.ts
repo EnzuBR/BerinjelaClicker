@@ -112,8 +112,6 @@ export function novoEstado(agora = 0): Estado {
   }
 }
 
-/** A estante de troféus só entra na conversa depois do primeiro chefe. */
-export const estanteAberta = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
 
 export const viu = (e: Estado, chave: string): boolean => e.vistos.includes(chave)
 export function marcarVisto(e: Estado, chave: string): boolean {

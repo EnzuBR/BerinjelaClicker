@@ -1,13 +1,15 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
 import { CONSTRUCOES } from '../dados/construcoes'
-import { versaoDaPlaca } from '../dados/historia'
+import { versaoDaPlaca, visitante } from '../dados/historia'
+import { falar } from '../dados/legumes'
 import { atoDaRegiao, type Rosto } from '../dados/regioes'
-import { temBonus } from '../jogo/economia'
+import { temBonus, temGene } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
-import type { Dourada } from '../jogo/motor'
-import { desenhar, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
+import type { Dourada, Visita } from '../jogo/motor'
+import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { letreiro } from './texto'
 import { BAYER, type Visao } from './visao'
 
 const I = Object.fromEntries(CONSTRUCOES.map((c, i) => [c.id, i])) as Record<string, number>
@@ -19,7 +21,13 @@ const acaso = (n: number): number => {
   return s - Math.floor(s)
 }
 
-export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | { pingo: number }
+/** quem vem chamar pra briga: segundos até parar no lugar, e até quando fica falando */
+const CHEGOU = 1.2
+const FALOU = 5
+/** altura do pé dentro do quadro de uma escaramuça */
+const PE_INIMIGO = 39
+
+export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | { pingo: number }
 
 export class Fazenda {
   private batida = 9
@@ -34,6 +42,8 @@ export class Fazenda {
   private nuvens = new Map<string, Tela>()
   /** onde a dourada da vez aparece nesta tela */
   private vaga: { de: Dourada; x: number; y: number } | null = null
+  /** último toque no canto onde a visita para */
+  private toqueNela = -9
 
   constructor() {
     quandoPintar(() => this.nuvens.clear())
@@ -64,7 +74,7 @@ export class Fazenda {
   private lugar(id: string, hw: number): [number, number] {
     const f: Record<string, [number, number]> = {
       predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
-      planeta: [0.42, 0], raposa: [0.3, 178],
+      planeta: [0.42, 0], raposa: [0.3, 178], visita: [-0.64, 167],
     }
     const [fx, y] = f[id]
     return [Math.round(fx * hw), y]
@@ -96,6 +106,13 @@ export class Fazenda {
     if (d) {
       const o = this.ondeDourada(d, v)
       if (Math.hypot(o.x - x, o.y - y) < 20) return 'dourada'
+    }
+    const [vx, vy] = this.lugar('visita', hw)
+    if (Math.abs(x - vx) < 23 && y > vy - 60) {
+      // quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá de propósito
+      const martelando = v.t - this.toqueNela < 0.5
+      this.toqueNela = v.t
+      if (jogo.visita && jogo.visita.idade > CHEGOU && !martelando) return 'visita'
     }
     const [rx, ry] = this.lugar('raposa', hw)
     if (Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
@@ -167,6 +184,8 @@ export class Fazenda {
       }
     })
     por(CHAO, () => this.protagonista(v, ato))
+    const { visita } = jogo
+    if (visita) por(this.lugar('visita', hw)[1], () => this.quemVeio(v, visita))
 
     fila.sort((a, b) => a[0] - b[0])
     for (const [, f] of fila) f()
@@ -176,7 +195,51 @@ export class Fazenda {
     this.douradas(v)
     // quem acabou de chegar precisa saber onde clicar; no terceiro clique já entendeu
     if (e.contadores.cliques < 3 && !jogo.noTitulo) noMeio(g, 'i_clique', 13, CHAO - 12 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
+    if (visita) this.convite(v, visita)
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
+  }
+
+  private quadroDaVisita(e: Estado, q: Visita): string {
+    return `inimigo_${visitante(q.regiao, q.etapa, temGene(e, 'pular_novela')).id}`
+  }
+
+  /** O próximo inimigo entra pela esquerda e para do lado dela. */
+  private quemVeio(v: Visao, q: Visita): void {
+    const { g, hw, t } = v
+    const [x0, y] = this.lugar('visita', hw)
+    const k = v.calmo ? 1 : Math.min(1, q.idade / CHEGOU)
+    const x = Math.round(x0 - (1 - k) * (hw + x0 + 24))
+    const pulo = v.calmo ? 0 : k < 1 ? (Math.floor(q.idade * 9) % 2) * 2 : Math.floor(t * 2) % 2
+    sombra(g, x, y + 1, 28)
+    const nome = this.quadroDaVisita(v.jogo.e, q)
+    desenhar(g, nome, x - QUADROS[nome][6] / 2, y - PE_INIMIGO - pulo, true)
+  }
+
+  /** Primeiro ele diz a que veio. Depois fica a plaquinha, até a pessoa topar. */
+  private convite(v: Visao, q: Visita): void {
+    if (q.idade < CHEGOU) return
+    const { g, hw, t, jogo } = v
+    const e = jogo.e
+    const [x, y] = this.lugar('visita', hw)
+    const topo = y - PE_INIMIGO + QUADROS[this.quadroDaVisita(e, q)][5] - 3
+    if (q.idade < FALOU) return balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
+    const texto = letreiro('LUTAR', { cor: '#ffffff', contorno: null })
+    const w = texto.width + 9
+    const h = 13
+    const px = Math.round(x - w / 2)
+    const py = topo - h - (v.calmo || q.idade > 20 ? 0 : Math.floor(t * 3) % 2)
+    const [escuro, forte, claro] = marca()
+    const faixa = (cor: string, dx: number, dy: number, fw: number, fh: number): void => { g.fillStyle = cor; g.fillRect(px + dx, py + dy, fw, fh) }
+    faixa('#231c35', 1, 0, w - 2, h)
+    faixa('#231c35', 0, 1, w, h - 2)
+    faixa('#231c35', Math.floor(w / 2) - 2, h, 4, 1)
+    faixa('#231c35', Math.floor(w / 2) - 1, h + 1, 2, 1)
+    faixa(forte, 1, 1, w - 2, h - 2)
+    faixa(claro, 1, 1, w - 2, 1)
+    faixa(escuro, 1, h - 2, w - 2, 1)
+    g.drawImage(texto, px + 5, py + 2)
+    // na primeira briga da vida, a mesma mãozinha que ensinou a clicar
+    if (e.contadores.batalhas === 0) noMeio(g, 'i_clique', px + w + 2, py + h + 1 + (v.calmo ? 0 : (Math.floor(t * 3) % 2) * 2))
   }
 
   /** A placa mudou e a pessoa ainda não releu? (ou nunca leu, quando a missão pede) */

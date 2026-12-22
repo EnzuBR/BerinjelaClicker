@@ -103,6 +103,9 @@ const MARCA: Record<string, [string, string, string]> = {
   jilo: ['#7a2c10', '#c04d17', '#ffcf8a'],
 }
 
+/** As três cores fortes da interface no ciclo de agora: escura, principal e clara. */
+export const marca = (): [string, string, string] => MARCA[legumeDoCiclo(Math.max(1, cicloPintado)).id]
+
 /** Do mais escuro pro mais claro, na cor de quem manda agora. */
 export const rampaDoPoder = (): [number, number, number][] =>
   RAMPA[legumeDoCiclo(Math.max(1, cicloPintado)).id].map((c) => [hex(c) >> 16, (hex(c) >> 8) & 255, hex(c) & 255])
@@ -167,7 +170,7 @@ export function pintarMundo(ciclo: number): void {
     raiz.setProperty('--atlas', `url("${urlAtlas}")`)
   }
   raiz.setProperty('--legume', poder.hex)
-  const [escuro, forte, claro] = MARCA[poder.id]
+  const [escuro, forte, claro] = marca()
   raiz.setProperty('--marca-escura', escuro)
   raiz.setProperty('--marca', forte)
   raiz.setProperty('--marca-clara', claro)

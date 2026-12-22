@@ -6,7 +6,7 @@ import type { Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
 
-export type Aba = 'horta' | 'mundo' | 'skins' | 'trofeus' | 'mais'
+export type Aba = 'horta' | 'batalha' | 'skins' | 'trofeus' | 'mais'
 export type Pagina = 'menu' | 'banco' | 'diario' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
 
 export interface Aviso {

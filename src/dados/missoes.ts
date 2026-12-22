@@ -8,7 +8,7 @@ export interface Missao {
   alvo: number
   quanto: (e: Estado) => number
   /** onde a pessoa resolve isso (a interface destaca a aba) */
-  aba?: 'horta' | 'mundo' | 'skins'
+  aba?: 'horta' | 'batalha' | 'skins'
 }
 
 export const PREMIO_MISSAO = 1000
@@ -16,7 +16,7 @@ export const PREMIO_MISSAO = 1000
 const indice = (id: string): number => CONSTRUCOES.findIndex((c) => c.id === id)
 const ter = (id: string, qtd: number, texto: string): Missao => ({ texto, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta' })
 const comprar = (id: string, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta' })
-const derrotar = (regiao: number, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'mundo' })
+const derrotar = (regiao: number, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
 const cliques = (n: number, texto: string): Missao => ({ texto, alvo: n, quanto: (e) => e.contadores.cliques })
 
 export const MISSOES: Missao[] = [
@@ -25,7 +25,7 @@ export const MISSOES: Missao[] = [
   comprar('click_1', 'Compre a melhoria Click'),
   ter('mudinha', 5, 'Tenha 5 Mudinhas'),
   ter('fazendeiro', 1, 'Contrate um Fazendeiro'),
-  { texto: 'Vença o Garfo na cozinha da Dona Neide', alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'mundo' },
+  { texto: 'Vença o Garfo', alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'batalha' },
   { texto: 'Colha 1.000 {ls} no total', alvo: 1000, quanto: (e) => e.colhidasSempre },
   { texto: 'Gaste suas gemas numa skin nova', alvo: 1, quanto: (e) => e.skins.length - 1, aba: 'skins' },
   derrotar(0, 'Derrote a Dona Neide'),
@@ -61,6 +61,15 @@ export const MISSOES: Missao[] = [
   derrotar(10, 'Derrote Madame Fouet'),
   derrotar(11, 'Volte pra onde tudo começou'),
 ]
+
+/** A missão que apresenta as batalhas: até ela, ninguém sabe que existe guerra. */
+export const MISSAO_GUERRA = MISSOES.findIndex((m) => m.aba === 'batalha')
+const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
+
+// Cada parte do jogo entra na conversa quando a história chega nela. Quem acabou de abrir tem uma coisa só pra olhar.
+export const guerraAberta = (e: Estado): boolean => e.missao >= MISSAO_GUERRA || e.contadores.batalhas > 0 || e.regioes > 0 || e.ciclo > 1
+export const provadorAberto = (e: Estado): boolean => e.missao >= MISSAO_SKIN || e.skins.length > 1 || e.regioes > 0 || e.ciclo > 1
+export const estanteAberta = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
 
 /** Depois da fila, o serviço não acaba nunca. */
 export const MISSOES_SEM_FIM: { texto: string; alvo: number; contador: (e: Estado) => number }[] = [

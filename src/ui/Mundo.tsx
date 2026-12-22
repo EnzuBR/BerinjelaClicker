@@ -44,7 +44,6 @@ const VEREDITO: Record<Dificuldade, [string, string]> = {
   suicidio: ['Nem tenta', 'Volte pra horta e cresça.'],
 }
 
-
 function Proxima({ e }: { e: Estado }) {
   const g = REGIOES[e.regioes]
   const chefe = e.etapa >= 3
@@ -69,7 +68,7 @@ function Proxima({ e }: { e: Estado }) {
         <div><dt>Gemas</dt><dd>{curto(premio.gemas)} <Sprite nome="i_gema" escala={1} /></dd></div>
       </dl>
       <p class={`veredito veredito-${d}`}><strong>{VEREDITO[d][0]}</strong> {VEREDITO[d][1]}</p>
-      <Botao class="atacar" aoClicar={() => app.jogo.lutar()} desligado={emLuta}>{emLuta ? 'Brigando' : 'Atacar'}</Botao>
+      <Botao class="atacar" aoClicar={() => app.jogo.lutar()} desligado={emLuta}>{emLuta ? 'Lutando' : 'Lutar'}</Botao>
     </section>
   )
 }

@@ -49,7 +49,7 @@ export type Efeito =
   | 'comprar' | 'melhoria' | 'skin' | 'gene' | 'semSaldo' | 'aba' | 'pagina' | 'abrir' | 'fechar' | 'critico' | 'missao' | 'pingo' | 'bonusFim' | 'placa' | 'raposa'
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
-  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla'
+  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -369,6 +369,8 @@ export class Som {
       case 'bonusFim': t({ onda: 'p25', f: 660, ate: 330, dura: 0.22, volume: 0.07 }); break
       case 'placa': t({ onda: 'triangle', f: 180, ate: 120, dura: 0.12, volume: 0.3 }); r({ dura: 0.05, volume: 0.08, tipo: 'bandpass', f: 900 }); break
       case 'raposa': t({ onda: 'sine', f: 240, ate: 170, dura: 0.35, volume: 0.13, ataque: 0.1 }); break
+      // toc, toc, toc: tem alguém na porteira
+      case 'visita': for (const q of [0, 0.15, 0.3]) { t({ onda: 'triangle', f: 230, ate: 130, dura: 0.07, volume: 0.34, quando: q, corpo: 0.15 }); r({ dura: 0.03, volume: 0.14, tipo: 'bandpass', f: 1000, quando: q }) } break
       case 'inicioLuta': seq('p50', [57, 57, 57, 64], 0.09, 0.12, 0.1); r({ dura: 0.3, volume: 0.1, f: 3000 }); break
       case 'golpe': r({ dura: 0.055, volume: 0.15, tipo: 'lowpass', f: 2600, ate: 500 }); t({ onda: 'triangle', f: ac(190, 240), ate: 80, dura: 0.07, volume: 0.26, corpo: 0.2 }); break
       case 'golpeCritico': r({ dura: 0.13, volume: 0.24, tipo: 'lowpass', f: 5000, ate: 400 }); t({ onda: 'p25', f: 420, ate: 90, dura: 0.15, volume: 0.13 }); break

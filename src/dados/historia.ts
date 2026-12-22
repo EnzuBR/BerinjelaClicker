@@ -184,6 +184,12 @@ export function nomeDoChefe(regiao: number, ciclo: number): string {
 export const nomeDoInimigo = (regiao: number, etapa: number, ciclo: number): string =>
   etapa >= 3 ? nomeDoChefe(regiao, ciclo) : falar(REGIOES[regiao].inimigos[etapa].nome, ciclo)
 
+/** Quem vem até a fazenda chamar pra próxima briga, e o que diz. Chefe não se dá ao trabalho: manda quem já apanhou. */
+export function visitante(regiao: number, etapa: number, curta = false): { id: string; fala: string } {
+  const { inimigos, chefe } = REGIOES[regiao]
+  return etapa < 3 ? inimigos[etapa] : { id: inimigos[curta ? 0 : 2].id, fala: chefe.recado ?? '' }
+}
+
 // ------------------------------------------------------------------ o narrador se mete na fazenda, uma vez por assunto
 /** `letreiro`: comentário solto, passa no meio das notícias. Os outros param a tela numa legenda. */
 export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (e: Estado) => boolean }[] = [

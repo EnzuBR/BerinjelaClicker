@@ -1,7 +1,7 @@
 // Liga o que acontece no jogo ao que se ouve.
+import { estanteAberta } from '../dados/missoes'
 import { atoDaRegiao } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
-import { estanteAberta } from '../jogo/estado'
 import type { EventoLuta } from '../jogo/luta'
 import type { EventoJogo, Jogo } from '../jogo/motor'
 import type { NomeMusica } from './musicas'
@@ -54,6 +54,7 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       case 'douradaPegou': som.vinheta('dourada'); break
       case 'pingo': som.efeito('pingo'); break
       case 'bonusFim': som.efeito('bonusFim'); break
+      case 'visita': som.efeito('visita'); break
       case 'lutaComecou': segundo = 99; som.efeito('inicioLuta'); break
       case 'luta': {
         const x = ev.ev

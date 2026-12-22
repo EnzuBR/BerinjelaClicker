@@ -1,5 +1,5 @@
 // Antes de brigar, o jogo joga a batalha umas vezes sozinho e conta como foi.
-// É daqui que sai o "Moleza / Parelho / Difícil / Nem tenta" da aba Mundo.
+// É daqui que sai o "Moleza / Parelho / Difícil / Nem tenta" da aba Batalha.
 import { PROPOSTAS } from '../dados/regioes'
 import { danoClique, danoFazenda, forca } from './economia'
 import type { Estado } from './estado'

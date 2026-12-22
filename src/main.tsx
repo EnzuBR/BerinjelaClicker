@@ -10,9 +10,11 @@ import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
 import { DOURADA } from './cena/palco'
 import { CONQUISTA } from './dados/conquistas'
+import { nomeDoInimigo } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
+import { estanteAberta } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
-import { estanteAberta, novoEstado } from './jogo/estado'
+import { novoEstado } from './jogo/estado'
 import { Jogo } from './jogo/motor'
 import { curto } from './jogo/numeros'
 import { carregar, CHAVE, salvar } from './jogo/salvar'
@@ -41,6 +43,7 @@ function anunciar(jogo: Jogo): void {
         ui.dito = `${titulo}: ${ev.efeito === 'achado' ? `mais ${curto(ev.valor)}` : efeito}.`
         break
       }
+      case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
       case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return

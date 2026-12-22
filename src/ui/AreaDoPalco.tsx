@@ -45,8 +45,8 @@ function Placar() {
   )
 }
 
-/** O que tem pra fazer na outra página, pra missão que não se resolve na horta. */
-const IR: Partial<Record<Aba, string>> = { mundo: 'Batalhar', skins: 'Ver skins' }
+/** Missão que se resolve em outra página leva o nome dela no cartão. */
+const FORA: Partial<Record<Aba, string>> = { batalha: 'Batalha', skins: 'Skins' }
 
 /** A missão cumprida comemora aqui mesmo por um instante, e a próxima toma o lugar. */
 function Missao() {
@@ -61,7 +61,7 @@ function Missao() {
   )
   const m = missaoAtual(app.jogo.e)
   const ir = m.aba
-  const la = ir && ir !== ui.aba && IR[ir]
+  const fora = ir && ir !== ui.aba && FORA[ir]
   const miolo = (
     <>
       <span class="missao-n">Missão {m.numero}</span>
@@ -69,7 +69,7 @@ function Missao() {
       <span class="missao-texto">{fala(m.texto)}</span>
       {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
       {m.alvo > 1 && <span class="missao-conta">{curto(m.feito)}/{curto(m.alvo)}</span>}
-      {la && <span class="missao-ir">{la}</span>}
+      {fora && <span class="missao-ir">{fora}</span>}
     </>
   )
   return ir ? <button type="button" class="missao" key={m.numero} onClick={(ev) => { soltar(ev); irPara(ir) }}>{miolo}</button> : <div class="missao" key={m.numero}>{miolo}</div>

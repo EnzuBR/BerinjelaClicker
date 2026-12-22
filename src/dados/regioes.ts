@@ -32,6 +32,8 @@ export interface Regiao {
     depois: Fala[]
     /** o que diz quando ganha de você */
     vence: string
+    /** ele manda alguém até a fazenda chamar pra briga (historia.ts, `visitante`). Sem recado, ninguém vem */
+    recado?: string
   }
   tempo: number
   hp: [number, number, number, number]
@@ -55,6 +57,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Uai. {A} {l} tá andando.'), b('Hoje não tem lasanha, Dona Neide.', 'brava'), c('Tem sim. Já até ralei o queijo.')],
       depois: [c('Tá bom, tá bom. Fica com a cozinha. Mas lava a louça depois.', 'neide_ferida'), b('Gente! A gente tem uma cozinha!', 'contente'), n('Naquela noite, pela primeira vez, ninguém virou almoço.')],
       vence: 'Volta quando aprender a desviar, {minha filha|meu filho}.',
+      recado: 'A Dona Neide mandou te buscar. Traga azeite.',
     },
     tempo: 45, hp: [280, 590, 1100, 1600],
   },
@@ -71,6 +74,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Olha {a} {l}! Olha {a} {l} fresquinh{a}!'), b('Fresquinha é a sua barraca, seu Osvaldo.', 'brava'), c('{Ela} fala?! Então é dois por cinco!')],
       depois: [c('Leva tudo. Já era hora da xepa mesmo.', 'osvaldo_ferida'), b('Quem tem caule é amigo! Soltem os tomates também!', 'contente'), n('Os tomates choraram. Era só molho, mas valeu a intenção.')],
       vence: '{Freguesa brava é freguesa|Freguês bravo é freguês} que volta!',
+      recado: 'O Osvaldo quer te ver. Ele tá juntando fruta.',
     },
     tempo: 45, hp: [3100, 4200, 5500, 10000],
   },
@@ -87,6 +91,7 @@ export const REGIOES: Regiao[] = [
       antes: [b('Garçom! Ô, garçom! GARÇOM!', 'brava'), c('Já vou.'), n('Ele não foi.')],
       depois: [c('Saindo a saideira.', 'jair_ferida'), b('Põe na conta.', 'contente'), c('Que conta? ...Ah, maldita.', 'jair_ferida'), n('O bar passou a servir só água. A revolução bebeu mesmo assim.')],
       vence: 'Quer que embrulhe a derrota pra viagem?',
+      recado: 'O Jair vai te atender. É sério dessa vez.',
     },
     tempo: 45, hp: [15000, 34000, 48000, 68000],
   },
@@ -103,6 +108,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Mon Dieu! {Uma} {l} na frente do salão!'), b('Quatrocentos reais num prato com três de nós.', 'brava'), c('E ainda cobro a rolha.')],
       depois: [c('Eu... eu sou de Osasco.', 'gaston_ferida'), b('A gente sabe, Gastão.', 'feliz'), n('O bairro era {das} {ls}. E o bairro, como se sabe, é onde tudo começa a dar errado.')],
       vence: 'Non, non. Volte para o acompanhamento.',
+      recado: 'O chef te espera. Com reserva, claro.',
     },
     tempo: 50, hp: [1.5e5, 4.3e5, 1.1e6, 2e6],
   },
@@ -119,6 +125,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Bora, família! Hoje é dia de picar legume!'), b('Você come a gente com frango há nove anos, Kléber.', 'brava'), c('Proteína não tem sentimento, guerreir{a}.', 'kleber_baixo')],
       depois: [c('Falhou o braço. Falhou tudo.', 'kleber_ferida'), b('Quer um emprego?', 'feliz'), c('Com carteira assinada?', 'kleber_ferida'), b('Claro que não.', 'malvada'), n('A primeira contratação do novo regime. Kléber seguiu comendo de marmita. Ninguém perguntou o que tinha dentro.')],
       vence: 'Descansa um minuto e volta. Eu conto.',
+      recado: 'O Kléber tá aquecendo. É o quarto aquecimento.',
     },
     tempo: 50, hp: [3.8e6, 1e7, 1.6e7, 7e7],
   },
@@ -135,6 +142,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Esse prato me lembrou a minha avó.', 'jurado_lagrima', 'Lágrima'), c('TÁ CRU! TÁ VIVO! TÁ FALANDO!', 'jurado_berro', 'Berro'), c('Eu não como.', 'jurado_jejum', 'Jejum'), b('Meu prato de hoje são vocês.', 'malvada')],
       depois: [c('VOCÊ... TEM... TÉCNICA!', 'jurado_berro', 'Berro'), b('Apaga a luz do palco. Agora só tem um canal.', 'malvada'), n('A audiência foi de 100%. As outras emissoras concordaram em fechar.')],
       vence: 'VOCÊ ESTÁ ELIMINAD{A}! Volta depois do comercial!',
+      recado: 'Os jurados te chamaram. Leva lenço.',
     },
     tempo: 50, hp: [9.2e7, 1.8e8, 2.9e8, 7.1e8],
   },
@@ -151,6 +159,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Sabe quanto rende um hectare de {l}, moç{a}?'), b('Sei. Eu nasci num.', 'neutra'), c('Então sabe que quem manda é quem tem a terra.'), b('Sei. Por isso eu vim.', 'brava')],
       depois: [c('E o que você vai fazer com tudo isso?', 'agro_ferida'), b('A mesma coisa. Só que maior.', 'malvada'), n('As plantas comemoraram a noite toda. De manhã, a sirene tocou no horário de sempre.')],
       vence: 'Aqui, legume só levanta pra ir pro caminhão.',
+      recado: 'O patrão vem aí. De avião, que é mais perto.',
     },
     tempo: 55, hp: [3.7e9, 1.1e10, 1.4e10, 5.7e10],
   },
@@ -167,6 +176,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Vossa Excelência {a} {l} está convocad{a}!'), b('Com que acusação?', 'neutra'), c('Formação de quadrilha. São hortaliças demais.')],
       depois: [c('Podemos conversar. Eu tenho uma emenda...', 'deputado_ferida'), b('Agora só existe uma legenda, deputado. A {roxa}.', 'malvada'), n('Na posse choveu pétala, teve desfile e um decreto de quatro páginas que ninguém leu em voz alta.')],
       vence: 'A sessão está encerrada. O almoço, servido.',
+      recado: 'O deputado vai te receber. Traga três vias.',
     },
     tempo: 60, hp: [1.3e11, 2.8e11, 8.4e11, 2e12],
   },
@@ -183,6 +193,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Welcome! Quer aumentar o combo por mais um país?'), b('Quero.', 'neutra'), c('...Ninguém nunca respondeu só isso.')],
       depois: [c('Eu era... só... pão...', 'combo_ferida'), b('Liga a fritadeira.', 'vazia'), { quem: 'voz', nome: 'Voz do rádio', texto: 'Pra fritar o quê, chefe?' }, b('Tem {seguinte} sobrando.', 'vazia'), n('O primeiro mandamento diz: {nenhuma} {l} vai pra panela. Não falava nada {das outras|dos outros}. Agora fala.')],
       vence: 'Volte sempre! Sua senha é o número DOIS!',
+      recado: 'O Tio Combo te chamou. Acho que é promoção.',
     },
     tempo: 60, hp: [9.7e12, 2.9e13, 3.9e13, 6.9e13],
   },
@@ -199,6 +210,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Você está magrinh{a}.'), b('Eu vim tomar o seu país.', 'neutra'), c('Primeiro come.')],
       depois: [c('Ninguém nunca recusou a terceira porção.', 'nonna_ferida'), b('Queimem a receita.', 'vazia'), c('Está na minha cabeça, {figlia|figlio}.', 'nonna_ferida'), n('Foi a primeira vez que {a} {n} não soube o que responder. O jornal não publicou.')],
       vence: 'Viu? De barriga vazia não se faz guerra.',
+      recado: 'A Nonna mandou entrar. E mandou comer.',
     },
     tempo: 60, hp: [5.1e14, 1.4e15, 1.9e15, 3.9e15],
   },
@@ -215,6 +227,7 @@ export const REGIOES: Regiao[] = [
       antes: [c('Está aberta a mesa das Nações Famintas.'), b('Abre espaço. Eu sento na ponta.', 'malvada'), c('E o que você quer, afinal?'), b('No começo eu sabia.', 'vazia')],
       depois: [c('Você venceu. Olhe em volta e me diga o que mudou.', 'fouet_ferida'), b('A cor.', 'vazia'), n('Restava um ponto aceso no mapa. Uma cozinha. O endereço parecia erro do sistema.')],
       vence: 'Rejeitada por unanimidade. E uma abstenção, por educação.',
+      recado: 'A Madame abriu a sessão. A pauta é você.',
     },
     tempo: 60, hp: [3.4e16, 7.5e16, 8.6e16, 2.4e17],
   },

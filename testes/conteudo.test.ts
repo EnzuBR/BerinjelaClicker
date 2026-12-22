@@ -81,6 +81,14 @@ describe('textos', () => {
     }
     for (const l of LEGUMES) expect(sortearGrafia(l.id, undefined, r)).toBeTruthy()
   })
+  it('todo chefe manda alguém chamar pra briga, menos a da última cozinha', () => {
+    REGIOES.forEach((_, r) => {
+      const { id, fala } = historia.visitante(r, 3)
+      expect(REGIOES[r].inimigos.some((i) => i.id === id)).toBe(true)
+      expect(Boolean(fala)).toBe(r < REGIOES.length - 1)
+    })
+    expect(historia.visitante(4, 3, true).id).toBe(REGIOES[4].inimigos[0].id)
+  })
   it('existe capa de jornal pra cada região que cai antes do fim, uma página de diário a mais e um emprego pra cada chefe', () => {
     expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
     expect(historia.DIARIO).toHaveLength(REGIOES.length + 1)

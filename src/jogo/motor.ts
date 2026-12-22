@@ -3,8 +3,8 @@
 import { CONQUISTA, CONQUISTAS, PREMIO_CONQUISTA } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, missaoAtual, PREMIO_MISSAO } from '../dados/missoes'
-import { atoDaRegiao, QTD_REGIOES, type Fala } from '../dados/regioes'
+import { basePraMissao, guerraAberta, missaoAtual, MISSAO_GUERRA, PREMIO_MISSAO } from '../dados/missoes'
+import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
 import * as eco from './economia'
@@ -27,6 +27,12 @@ export interface Pingo {
   x: number
   y: number
   vy: number
+}
+/** O próximo inimigo veio até a fazenda chamar pra briga (historia.ts, `visitante`). */
+export interface Visita {
+  regiao: number
+  etapa: number
+  idade: number
 }
 
 export type Cena =
@@ -68,7 +74,9 @@ export type EventoJogo =
   | { tipo: 'douradaPegou'; efeito: EfeitoDourado; valor: number; segundos: number }
   | { tipo: 'pingo'; valor: number; x: number; y: number }
   | { tipo: 'bonusFim'; bonus: TipoBonus }
-  | { tipo: 'lutaComecou'; regiao: number; etapa: number }
+  | { tipo: 'visita'; regiao: number; etapa: number }
+  /** `apresentado`: o inimigo já disse a que veio lá na fazenda */
+  | { tipo: 'lutaComecou'; regiao: number; etapa: number; apresentado: boolean }
   | { tipo: 'luta'; ev: EventoLuta }
   | { tipo: 'lutaDecidida'; resultado: 'vitoria' | 'derrota' | 'paz'; chefe: boolean }
   | { tipo: 'lutaFechou' }
@@ -84,6 +92,8 @@ const FECHAMENTO = 1.5
 /** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
 const ESPERA_VITORIA = 6
 const ESPERA_DERROTA = 9
+/** segundos de sossego na fazenda até alguém bater na porteira */
+const SOSSEGO = { chegou: 4, venceu: 15, perdeu: 40 }
 
 export class Jogo {
   e: Estado
@@ -91,15 +101,17 @@ export class Jogo {
   resultado: ResultadoLuta | null = null
   dourada: Dourada | null = null
   pingos: Pingo[] = []
+  visita: Visita | null = null
   fila: Cena[] = []
   /** enquanto a tela de título está aberta a fazenda rende, mas nada acontece */
   noTitulo = true
-  /** a fazenda está à vista? Com outra página por cima dela a dourada espera */
+  /** a fazenda está à vista? Com outra página por cima dela a dourada e a visita esperam */
   olhando = true
   private ouvintes = new Set<(ev: EventoJogo) => void>()
   private fechando = 0
   private esperaMissao = 0
   private esperaConquista = 0
+  private sossego = SOSSEGO.chegou
   private contaAgora = 0
   private galho = 0
   private proximoPingo = 1
@@ -157,7 +169,10 @@ export class Jogo {
       if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
       if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
-      if (visivel && this.olhando) this.passarDourada(Math.min(dt, 1), f)
+      if (visivel && this.olhando) {
+        this.passarDourada(Math.min(dt, 1), f)
+        this.passarVisita(Math.min(dt, 1))
+      }
     }
     this.conferir(dt)
   }
@@ -183,6 +198,8 @@ export class Jogo {
         e.missaoBase = basePraMissao(e)
         e.gemas += PREMIO_MISSAO
         this.esperaMissao = 1.6
+        // uma coisa de cada vez: a visita espera o cartão da missão comemorar
+        this.sossego = Math.max(this.sossego, 1.8)
         this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: PREMIO_MISSAO })
       }
     }
@@ -322,24 +339,43 @@ export class Jogo {
 
   private comecarLuta(): void {
     const e = this.e
+    const apresentado = this.visita !== null
+    this.visita = null
     this.dourada = null
     this.pingos = []
     this.fechando = 0
     this.contaAgora = 0
     e.contadores.batalhas++
     this.luta = novaLuta(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), eco.forca(e).tempoLuta)
-    this.avisar({ tipo: 'lutaComecou', regiao: e.regioes, etapa: e.etapa })
+    this.avisar({ tipo: 'lutaComecou', regiao: e.regioes, etapa: e.etapa, apresentado })
+  }
+
+  /** O próximo inimigo não espera a pessoa descobrir a aba: se a briga está ao alcance, ele vem até a fazenda. */
+  private passarVisita(dt: number): void {
+    const e = this.e
+    if (this.visita) {
+      this.visita.idade += dt
+      return
+    }
+    this.sossego -= dt
+    if (this.sossego > 0 || !guerraAberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
+    const d = this.veredito()
+    if (d !== 'moleza' && d !== 'parelho' && e.missao !== MISSAO_GUERRA) return
+    this.visita = { regiao: e.regioes, etapa: e.etapa, idade: 0 }
+    this.avisar({ tipo: 'visita', regiao: e.regioes, etapa: e.etapa })
   }
 
   fugir(): void {
     if (!this.luta || this.luta.fim) return
     this.luta = null
+    this.sossego = SOSSEGO.perdeu
     this.avisar({ tipo: 'lutaFechou' })
   }
 
   /** Sai da cena da briga e volta pra fazenda. */
   fecharResultado(): void {
     if (!this.resultado) return
+    this.sossego = this.resultado.venceu ? SOSSEGO.venceu : SOSSEGO.perdeu
     this.resultado = null
     this.luta = null
     // a missão que a vitória cumpriu espera a fazenda aparecer
@@ -402,6 +438,7 @@ export class Jogo {
     const e = this.e
     this.luta = null
     this.fechando = 0
+    this.sossego = SOSSEGO.venceu
     const paz = l.fim === 'paz'
     const a = campanha.vencerBatalha(e)
     this.avisar({ tipo: 'lutaFechou' })
@@ -529,6 +566,7 @@ export class Jogo {
     this.resultado = null
     this.dourada = null
     this.pingos = []
+    this.visita = null
     this.fila = [{ tipo: 'banco', comecando: true }, { tipo: 'abertura' }]
     this.avisar({ tipo: 'replantou', ciclo: this.e.ciclo })
     this.avisar({ tipo: 'cena' })

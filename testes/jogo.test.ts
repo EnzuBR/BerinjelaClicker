@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MISSOES } from '../src/dados/missoes'
+import { MISSAO_GUERRA, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { novoEstado, type Estado } from '../src/jogo/estado'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
@@ -151,6 +151,65 @@ describe('motor', () => {
     expect(j.e.contadores.derrotas).toBe(1)
     expect(j.e.berinjelas).toBeGreaterThanOrEqual(50)
     expect(j.e.etapa).toBe(0)
+  })
+
+  describe('visita', () => {
+    /** Fazenda que dá conta do Garfo, com a missão dele na vez. */
+    const pronta = (missao = MISSAO_GUERRA): ReturnType<typeof novo> => {
+      const x = novo()
+      x.j.e.construcoes[0] = 2000
+      x.j.e.missao = missao
+      return x
+    }
+
+    it('antes da missão das batalhas ninguém bate na porteira', () => {
+      const { j } = pronta(MISSAO_GUERRA - 1)
+      j.e.construcoes[1] = 0
+      passar(j, 20)
+      expect(j.visita).toBeNull()
+    })
+
+    it('o próximo inimigo vem até a fazenda, e vai embora quando a briga começa', () => {
+      const { j, ev } = pronta()
+      passar(j, 6)
+      expect(j.visita).toMatchObject({ regiao: 0, etapa: 0 })
+      expect(ev.filter((x) => x.tipo === 'visita')).toHaveLength(1)
+      j.lutar()
+      expect(j.visita).toBeNull()
+      expect(ev.find((x) => x.tipo === 'lutaComecou')).toMatchObject({ etapa: 0, apresentado: true })
+    })
+
+    it('com outra página por cima da fazenda, ele espera', () => {
+      const { j } = pronta()
+      j.olhando = false
+      passar(j, 20)
+      expect(j.visita).toBeNull()
+    })
+
+    it('depois de uma derrota dá um sossego maior que depois de uma vitória', () => {
+      const { j } = pronta()
+      j.lutar()
+      brigar(j)
+      expect(j.resultado?.venceu).toBe(true)
+      j.fecharResultado()
+      passar(j, 20)
+      expect(j.visita).toMatchObject({ etapa: 1 })
+      j.lutar()
+      j.fugir()
+      passar(j, 20)
+      expect(j.visita).toBeNull()
+      passar(j, 25)
+      expect(j.visita).toMatchObject({ etapa: 1 })
+    })
+
+    it('na última cozinha ninguém vem chamar', () => {
+      const { j } = pronta(40)
+      j.e.regioes = 11
+      j.e.construcoes = j.e.construcoes.map(() => 5000)
+      passar(j, 20)
+      expect(j.veredito()).toBe('moleza')
+      expect(j.visita).toBeNull()
+    })
   })
 
   it('a placa muda quieta, e reler depois vale conquista', () => {
