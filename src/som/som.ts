@@ -71,7 +71,8 @@ export class Som {
   /** O navegador só libera som depois de um toque: chamado no primeiro clique. */
   ligar(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume()
+      // depois de uma ligação o Safari para em 'interrupted', e não em 'suspended'
+      if (this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume()
       return
     }
     try {

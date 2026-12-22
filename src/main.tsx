@@ -99,8 +99,8 @@ async function iniciar(): Promise<void> {
   render(<App />, raiz)
   vigiarAbas()
 
-  // o navegador só deixa tocar som depois do primeiro gesto
-  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => som.ligar(), { capture: true })
+  // o navegador só deixa tocar som depois do primeiro gesto, e com o dedo o gesto é soltar
+  for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, () => som.ligar(), { capture: true })
 
   let antes = performance.now()
   let rapido = 0
