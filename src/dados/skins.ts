@@ -164,7 +164,7 @@ export const SKINS: Skin[] = [
   },
   // ------------------------------------------------ secretas
   {
-    id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Tem alguém dormindo por aqui', frase: 'Ela só queria dormir desde 2023.',
+    id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Alguém dorme toda vez que você joga', frase: 'Ela só queria dormir desde 2023.',
     fantasia: 'raposa', rosto: 'contente', particulas: ['p_folha_0', 'p_folha_1', 'p_z'], voo: 'flutua', som: 'ganido', reacao: 'pula',
     falas: ['zzz...', 'Cinco minutinhos.', 'Raposo Studios apresenta: uma soneca.', 'Quem me acordou?', 'Eu fiz o logo sozinha.'],
   },

@@ -24,6 +24,14 @@ export const DOURADA: Record<EfeitoDourado, [string, string]> = {
   chuva: ['Chuva', 'pegue antes que caia'],
 }
 
+/** O que ela fala pra quem mexe com a raposa, conforme a insistência. */
+const DEIXA_DORMIR: Record<number, string> = {
+  1: 'Shhh! Ela trabalha quando você sai.',
+  4: 'Turno da noite. Deixa ela dormir.',
+  7: 'Se ela acordar, a culpa é sua.',
+  10: 'Eu avisei.',
+}
+
 export class Palco {
   readonly fazenda = new Fazenda()
   readonly batalha = new Batalha()
@@ -49,6 +57,8 @@ export class Palco {
   private fundoDe = ''
   private iris = 9
   private proximaFala = 60
+  /** o bilhete de quem voltou está na tela, e a raposa ainda não foi deitar */
+  private rendendo = false
   private calmo = matchMedia('(prefers-reduced-motion: reduce)')
   private observador: ResizeObserver
 
@@ -161,7 +171,11 @@ export class Palco {
         break
       }
       case 'comprou':
-        if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
+        if (ev.oque === 'melhoria' && ev.id === 'raposa') {
+          part.soltar('p_poeira', v.hw * 0.3, 172, 6, 'sobe')
+          fazenda.acordarRaposa(2)
+          fazenda.dizer('Ela dorme enquanto você joga e vigia quando você sai.', 5)
+        } else if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
         else for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })
         break
       case 'skin': {
@@ -175,11 +189,17 @@ export class Palco {
       case 'missao':
         part.soltar('p_estrela', 0, 112, 6)
         break
-      case 'raposa':
-        if (ev.acordou) {
-          fazenda.acordarRaposa()
-          fazenda.dizer('Shhh! Deixa ela dormir.')
-        } else part.soltar('p_z', v.hw * 0.3 + 8, 158, 2, 'sobe')
+      case 'raposa': {
+        const fala = DEIXA_DORMIR[ev.vez] ?? (ev.acordou ? 'Shhh! Deixa ela dormir.' : null)
+        if (fala) fazenda.dizer(fala)
+        if (ev.acordou) fazenda.acordarRaposa(3)
+        else part.soltar('p_z', v.hw * 0.3 + 8, 158, 2, 'sobe')
+        break
+      }
+      case 'cena':
+        // quem chega antes de o turno acabar ainda pega ela de pé
+        if (this.rendendo && !jogo.cena) fazenda.acordarRaposa(4)
+        this.rendendo = jogo.cena?.tipo === 'ausencia' && !jogo.cena.dormiu
         break
       case 'lutaComecou':
         part.limpar()

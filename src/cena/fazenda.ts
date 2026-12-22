@@ -3,7 +3,7 @@ import { CONSTRUCOES } from '../dados/construcoes'
 import { versaoDaPlaca, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { atoDaRegiao, type Rosto } from '../dados/regioes'
-import { temBonus, temGene } from '../jogo/economia'
+import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
 import type { Dourada, Visita } from '../jogo/motor'
 import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
@@ -59,8 +59,8 @@ export class Fazenda {
     this.fala = s
     this.falaResta = segundos
   }
-  acordarRaposa(): void {
-    this.raposaAcordada = 3
+  acordarRaposa(segundos: number): void {
+    this.raposaAcordada = segundos
   }
   get falando(): boolean {
     return this.falaResta > 0
@@ -115,7 +115,7 @@ export class Fazenda {
       if (jogo.visita && jogo.visita.idade > CHEGOU && !martelando) return 'visita'
     }
     const [rx, ry] = this.lugar('raposa', hw)
-    if (Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
+    if (temRaposa(jogo.e) && Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
     const [cx, cy] = this.lugar('celeiro', hw)
     if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
     return 'heroi'
@@ -176,7 +176,7 @@ export class Fazenda {
       por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
     }
     const [rx, ry] = this.lugar('raposa', hw)
-    por(ry + 1, () => {
+    if (temRaposa(e)) por(ry + 1, () => {
       noChao(g, this.raposaAcordada > 0 ? 'raposa_acorda' : 'raposa_dorme', rx, ry)
       if (this.raposaAcordada <= 0 && !v.calmo) {
         const k = (t * 0.4) % 1

@@ -161,8 +161,12 @@ export function comprarMelhoria(e: Estado, id: string): boolean {
   return true
 }
 
+/** A raposa dorme com o jogo aberto e vigia com ele fechado. Sem ela, a fazenda para quando a pessoa sai. */
+export const temRaposa = (e: Estado): boolean => tem(e.melhorias, 'raposa')
+
 /** O que a fazenda rendeu com o jogo fechado: um agrado pra quem volta, e não um jeito de pular região. */
 export function ganhoAusente(e: Estado, segundos: number): { segundos: number; ganho: number } {
+  if (!temRaposa(e)) return { segundos: 0, ganho: 0 }
   const noturna = temGene(e, 'noturna')
   const s = Math.max(0, Math.min(segundos, (noturna ? 8 : 2) * 3600))
   const ganho = producaoBase(e) * s * (noturna ? 0.5 : 0.25)

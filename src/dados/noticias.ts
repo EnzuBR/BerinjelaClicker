@@ -157,6 +157,10 @@ export const NOTICIAS: Noticia[] = [
   { texto: 'Fisioterapeuta compra casa na praia e agradece ao seu dedo.', quando: (e) => e.contadores.cliques >= 10000 },
   { texto: 'Frigideira faz TÓIN pela décima vez. "Eu avisei", diz a frigideira.', quando: (e) => e.contadores.toins >= 10 },
   { texto: 'Alguém está deixando {as} {douradas} irem embora. Não vamos dizer quem.', quando: (e) => e.contadores.douradasPerdidas >= 5 },
+  ...lista((e) => e.melhorias.includes('raposa'), [
+    'Raposa contratada pra vigiar a horta dorme em serviço. O serviço ainda não começou.',
+    'Raposa bate ponto assim que você sai. Sindicato elogia a pontualidade.',
+  ]),
   { texto: 'Raposa dorme em reunião do conselho. Foi a única a votar certo.', quando: (e) => e.skins.includes('raposa') },
   { texto: 'Cliente devolve skin da Beringuela: "É igual". Loja aponta o dente.', quando: (e) => e.skins.includes('beringuela') },
   { texto: 'Fruta é aceita na revolução dos legumes. Tomate finge que não ouviu.', quando: (e) => e.skins.includes('zedamanga') },

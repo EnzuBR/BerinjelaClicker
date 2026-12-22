@@ -1,7 +1,7 @@
 // A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
 import { QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { SKIN_DA_REGIAO, SKINS_DO_CICLO } from '../dados/skins'
-import { producaoBase, temGene } from './economia'
+import { producaoBase, temGene, temRaposa } from './economia'
 import { novoEstado, type Estado } from './estado'
 import { bonito } from './numeros'
 
@@ -92,12 +92,15 @@ export function replantar(e: Estado): Estado {
   n.ritmo = e.ritmo
   n.opcoes = { ...e.opcoes }
   n.lembranca = e.melhorias.filter((id) => /^(click|super)_/.test(id))
+  if (temRaposa(e)) n.melhorias.push('raposa') // ela é da casa, não da safra
   aplicarGenesDeInicio(n)
   return n
 }
 
 /** Genes que mexem no começo do ciclo. Chamado de novo a cada gene comprado: não acumula. */
 export function aplicarGenesDeInicio(n: Estado): void {
+  // o gene é sobre o turno da raposa: quem nunca a contratou ganha ela junto
+  if (temGene(n, 'noturna') && !temRaposa(n)) n.melhorias.push('raposa')
   if (temGene(n, 'crioula')) {
     n.construcoes[0] = Math.max(n.construcoes[0], 10)
     n.construcoes[1] = Math.max(n.construcoes[1], 5)

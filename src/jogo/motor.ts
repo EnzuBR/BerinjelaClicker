@@ -2,6 +2,7 @@
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
 import { CONQUISTA, CONQUISTAS, PREMIO_CONQUISTA } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
+import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
 import { basePraMissao, guerraAberta, missaoAtual, MISSAO_GUERRA, PREMIO_MISSAO } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
@@ -42,8 +43,9 @@ export type Cena =
   | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number }
   | { tipo: 'jornal'; regiao: number }
   | { tipo: 'placa' }
-  /** `segundos`: quanto a fazenda trabalhou. `dormiu`: a pessoa demorou mais do que isso */
+  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso */
   | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number }
+  | { tipo: 'semVigia' }
   | { tipo: 'final'; paz: boolean }
   | { tipo: 'replantio' }
   | { tipo: 'banco'; comecando: boolean }
@@ -84,7 +86,8 @@ export type EventoJogo =
   | { tipo: 'regiaoCaiu'; regiao: number }
   | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
-  | { tipo: 'raposa'; acordou: boolean }
+  /** `vez`: quantas vezes já mexeram com ela */
+  | { tipo: 'raposa'; vez: number; acordou: boolean }
   | { tipo: 'cena' }
   | { tipo: 'replantou'; ciclo: number }
 
@@ -542,10 +545,11 @@ export class Jogo {
 
   cutucarRaposa(): void {
     const e = this.e
-    e.contadores.raposa++
-    const acordou = e.contadores.raposa >= 10
+    if (!eco.temRaposa(e)) return
+    const vez = ++e.contadores.raposa
+    const acordou = vez >= 10
     if (acordou && !e.skins.includes('raposa')) e.skins.push('raposa')
-    this.avisar({ tipo: 'raposa', acordou })
+    this.avisar({ tipo: 'raposa', vez, acordou })
   }
 
   compartilhou(): void {
@@ -558,11 +562,13 @@ export class Jogo {
     if (!e.salvoEm) return
     const fora = (this.agora() - e.salvoEm) / 1000
     if (fora < 60) return
-    const { segundos, ganho } = eco.ganhoAusente(e, fora)
     if (fora >= 8 * 3600) this.conceder('voltou')
-    if (ganho < 1) return
+    const { segundos, ganho } = eco.ganhoAusente(e, fora)
     eco.colher(e, ganho)
-    if (fora >= 300) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho })
+    if (fora < 300) return
+    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho })
+    // a fazenda ficou parada: uma vez só, conta quem resolve isso
+    else if (eco.melhoriaVisivel(e, MELHORIA.get('raposa')!) && marcarVisto(e, 'semVigia')) this.mostrar({ tipo: 'semVigia' })
   }
 
   // ---------------------------------------------------------------- replantio

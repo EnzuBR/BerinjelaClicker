@@ -248,9 +248,16 @@ describe('motor', () => {
     expect(j.e.conquistas).toContain('placa')
   })
 
-  it('dez cutucadas acordam a raposa', () => {
-    const { j } = novo()
-    for (let i = 0; i < 10; i++) j.cutucarRaposa()
+  it('dez cutucadas acordam a raposa, mas só depois de contratada', () => {
+    const { j, ev } = novo()
+    for (let i = 0; i < 12; i++) j.cutucarRaposa()
+    expect(ev).toHaveLength(0)
+    expect(j.e.skins).not.toContain('raposa')
+    j.e.melhorias.push('raposa')
+    for (let i = 0; i < 9; i++) j.cutucarRaposa()
+    expect(ev.at(-1)).toMatchObject({ tipo: 'raposa', vez: 9, acordou: false })
+    j.cutucarRaposa()
+    expect(ev.at(-1)).toMatchObject({ vez: 10, acordou: true })
     expect(j.e.skins).toContain('raposa')
   })
 
@@ -259,6 +266,7 @@ describe('motor', () => {
       const e = novoEstado()
       e.construcoes[0] = 100
       e.colhidas = 1e6
+      e.melhorias.push('raposa')
       e.salvoEm = MEIO_DIA - horas * 3600_000
       const { j } = novo(e)
       j.voltar()
@@ -268,6 +276,34 @@ describe('motor', () => {
     const j = voltarDepoisDe(9)
     expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 2 * 3600, dormiu: true })
     expect(j.e.conquistas).toContain('voltou')
+  })
+
+  it('sem a raposa a fazenda para quando a pessoa sai, e isso é explicado uma vez só', () => {
+    const e = novoEstado()
+    e.construcoes[1] = 10
+    e.colhidas = e.berinjelas = 5000
+    const voltar = (): Jogo => {
+      e.salvoEm = MEIO_DIA - 3600_000
+      const { j } = novo(e)
+      j.voltar()
+      return j
+    }
+    expect(voltar().cena).toMatchObject({ tipo: 'semVigia' })
+    expect(e.berinjelas).toBe(5000)
+    expect(voltar().cena).toBeUndefined()
+    // depois de contratada, a mesma saída rende
+    voltar().comprarMelhoria('raposa')
+    expect(voltar().cena).toMatchObject({ tipo: 'ausencia' })
+    expect(e.berinjelas).toBeGreaterThan(5000)
+  })
+
+  it('quem sai antes de conhecer a raposa não ouve falar dela', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 3
+    e.salvoEm = MEIO_DIA - 3600_000
+    const { j } = novo(e)
+    j.voltar()
+    expect(j.cena).toBeUndefined()
   })
 })
 
@@ -306,6 +342,21 @@ describe('campanha e replantio', () => {
     const vezes = (r: number): number => vidaInimigo(b, r, 3) / vidaInimigo(a, r, 3)
     expect(vezes(0)).toBeGreaterThan(1.5)
     expect(vezes(11)).toBeGreaterThan(vezes(0) * 2)
+  })
+
+  it('a raposa é da casa: fica no replantio, e vem junto com o gene do turno dela', () => {
+    const e = fimDeJogo()
+    e.melhorias.push('raposa', 'pesticida_1')
+    expect(replantar(e).melhorias).toEqual(['raposa'])
+    const { j } = novo(fimDeJogo())
+    j.replantar()
+    expect(j.e.melhorias).toEqual([])
+    j.e.sementes = 20
+    j.comprarGene('noturna')
+    j.comprarGene('crioula')
+    expect(j.e.melhorias).toEqual(['raposa'])
+    // quem já tinha o gene antes de ela virar funcionária não perde o que comprou
+    expect(higienizar({ ...novoEstado(), genes: ['noturna'] })?.melhorias).toEqual(['raposa'])
   })
 
   it('Memória de Planta e Semente Crioula valem na hora, sem acumular', () => {

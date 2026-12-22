@@ -26,7 +26,7 @@ export const MISSOES: Missao[] = [
   ter('mudinha', 5, 'Tenha 5 Mudinhas'),
   ter('fazendeiro', 1, 'Contrate um Fazendeiro'),
   { texto: 'Vença o Garfo', alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'batalha' },
-  { texto: 'Colha 1.000 {ls} no total', alvo: 1000, quanto: (e) => e.colhidasSempre },
+  comprar('raposa', 'Contrate a Raposa de guarda'),
   { texto: 'Gaste suas gemas numa skin nova', alvo: 1, quanto: (e) => e.skins.length - 1, aba: 'skins' },
   derrotar(0, 'Derrote a Dona Neide'),
   ter('barraca', 1, 'Monte uma Barraca de Feira'),

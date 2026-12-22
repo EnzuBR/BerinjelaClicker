@@ -33,6 +33,7 @@ export function higienizar(bruto: unknown): Estado | null {
   e.sementesTotais = inteiro(bruto.sementesTotais)
   e.sementes = Math.min(e.sementesTotais, inteiro(bruto.sementes))
   e.genes = textos(bruto.genes, (id) => GENES.some((g) => g.id === id))
+  if (e.genes.includes('noturna') && !e.melhorias.includes('raposa')) e.melhorias.push('raposa') // save de antes de ela ter emprego
   e.missao = inteiro(bruto.missao)
   e.missaoBase = numero(bruto.missaoBase)
   e.conquistas = textos(bruto.conquistas, (id) => CONQUISTA.has(id))

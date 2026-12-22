@@ -42,6 +42,7 @@ export function CenaAtual() {
     case 'jornal': return <Jornal key={k} regiao={c.regiao} />
     case 'placa': return <Placa key={k} />
     case 'ausencia': return <Ausencia key={k} cena={c} />
+    case 'semVigia': return <SemVigia key={k} />
     case 'final': return <Final key={k} paz={c.paz} />
     case 'replantio': return <Replantio key={k} />
     case 'banco': return <BancoCheio key={k} comecando={c.comecando} />
@@ -216,14 +217,29 @@ function Placa() {
 function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
   useAvancar(avancar)
   const tempo = duracao(cena.segundos)
-  const quanto = <strong>{curto(cena.ganho)}</strong>
+  const quanto = <strong>{curto(cena.ganho)} {fala('{ls}')}</strong>
+  return (
+    <Cortina rotulo="Enquanto você esteve fora" classe="ausencia" aoTocar={avancar}>
+      <div class="bilhete">
+        <Sprite nome={cena.dormiu ? 'raposa_dorme' : 'raposa_acorda'} escala={3} />
+        <h2>A raposa cuidou da horta</h2>
+        <p>{cena.dormiu ? <>Ela vigiou por {tempo}, colheu {quanto} e foi dormir.</> : <>Em {tempo} sem você, ela colheu {quanto}.</>}</p>
+        <Botao foco aoClicar={avancar}>Guardar tudo</Botao>
+      </div>
+    </Cortina>
+  )
+}
+
+/** Quem sai sem ter contratado a raposa volta de mãos vazias. Aparece uma vez, pra explicar. */
+function SemVigia() {
+  useAvancar(avancar)
   return (
     <Cortina rotulo="Enquanto você esteve fora" classe="ausencia" aoTocar={avancar}>
       <div class="bilhete">
         <Sprite nome="raposa_dorme" escala={3} />
-        <h2>A horta não te esperou</h2>
-        <p>{cena.dormiu ? <>A fazenda trabalhou {tempo} sem você, colheu {quanto} e foi dormir.</> : <>Em {tempo} sem você, a fazenda colheu {quanto}.</>} A raposa ficou de vigia.</p>
-        <Botao foco aoClicar={avancar}>Guardar tudo</Botao>
+        <h2>A horta parou sem você</h2>
+        <p>Ninguém ficou vigiando. Contrate a <strong>Raposa de guarda</strong> na banca, e ela colhe enquanto você estiver fora.</p>
+        <Botao foco aoClicar={avancar}>Entendi</Botao>
       </div>
     </Cortina>
   )
@@ -242,7 +258,7 @@ function Replantio() {
         <p>Na lasanha, {proximo.feminino ? 'uma' : 'um'} {proximo.um} aprendeu direitinho como se faz. Se você replantar, é {proximo.feminino ? 'ela' : 'ele'} quem começa a próxima revolução.</p>
         <dl class="troca">
           <div><dt>Você ganha</dt><dd><strong>{n} sementes</strong>. Cada uma aumenta a produção em 10% pra sempre e compra genes no Banco Genético.</dd></div>
-          <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões e genes.</dd></div>
+          <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões, genes e a raposa.</dd></div>
           <div><dt>Fica pra trás</dt><dd>{fala('{Ls}')}, construções, melhorias e as doze regiões.</dd></div>
         </dl>
         <div class="escolha">

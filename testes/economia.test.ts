@@ -86,10 +86,15 @@ describe('fazenda', () => {
     expect(eco.danoFazenda(e)).toBeCloseTo(d * eco.SAFRA_NA_LUTA)
   })
 
-  it('com o jogo fechado rende um quarto, por duas horas, e nunca mais do que já se colheu', () => {
+  it('com o jogo fechado só rende se a raposa estiver de guarda: um quarto, por duas horas, e nunca mais do que já se colheu', () => {
     const e = novoEstado()
     e.construcoes[0] = 10
-    e.colhidas = 1e6
+    e.construcoes[1] = 1
+    e.colhidas = e.berinjelas = 1e6
+    expect(eco.ganhoAusente(e, 3600)).toEqual({ segundos: 0, ganho: 0 })
+    const producao = eco.producaoBase(e)
+    expect(eco.comprarMelhoria(e, 'raposa')).toBe(true)
+    expect(eco.producaoBase(e)).toBe(producao)
     expect(eco.ganhoAusente(e, 100).ganho).toBeCloseTo(eco.producaoBase(e) * 25)
     expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 2 * 3600, ganho: eco.producaoBase(e) * 1800 })
     expect(eco.ganhoAusente(e, -50).ganho).toBe(0)

@@ -115,7 +115,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       e.melhorias.push(m.id)
       let ganho = rendaMedia(e, t, naHorta) - agora
       e.melhorias.pop()
-      if (ganho <= 0) ganho = agora * 0.04 // efeitos de luta e dourada: valem um pouco
+      if (ganho <= 0) ganho = agora * (m.id === 'raposa' ? 0.1 : 0.04) // efeitos de luta e dourada valem um pouco, e a raposa é missão
       // quem acabou de perder vai atrás de força
       if (apanhou && /^(clique|cliquePct|ataque|critico|tempoLuta|cascaGrossa)$/.test(m.efeito.tipo)) ganho += agora * 0.15
       avaliar(eco.custoMelhoria(e, m), ganho, { tipo: 'm', i })

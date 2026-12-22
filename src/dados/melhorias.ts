@@ -14,6 +14,8 @@ export type Efeito =
   | { tipo: 'cascaGrossa' }
   | { tipo: 'douradaFrequencia'; vezes: number }
   | { tipo: 'douradaDuracao'; vezes: number }
+  /** toma conta da horta com o jogo fechado (economia.ts, `ganhoAusente`) */
+  | { tipo: 'vigia' }
 
 export interface Melhoria {
   id: string
@@ -77,6 +79,8 @@ const pesticida = (n: number, piada: string, custo: number, regioes: number): Me
 })
 
 const gerais: Melhoria[] = [
+  { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, a horta rende por até 2h', piada: 'Agora ela dorme. O turno dela é quando você sai.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia' }, exige: { construcao: [1, 1] } },
+
   pesticida(1, 'Agora funciona de verdade.', 9700, 1),
   pesticida(2, 'Os bichos escreveram uma carta.', 1.4e7, 4),
   pesticida(3, 'A carta tinha pontos válidos.', 3e9, 6),

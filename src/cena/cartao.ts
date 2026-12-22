@@ -2,7 +2,7 @@
 import { falar } from '../dados/legumes'
 import { patente } from '../dados/nomes'
 import { atoDaRegiao, NOME_ATO, REGIOES } from '../dados/regioes'
-import { producaoBase } from '../jogo/economia'
+import { producaoBase, temRaposa } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
 import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
@@ -54,7 +54,7 @@ function cenaDoCartao(e: Estado, ato: number): Tela {
   noChao(g, `celeiro_${ato}`, 35, 122)
   for (const [i, px] of [[0, -46], [1, -32], [2, 26], [0, 45]]) noChao(g, `pe_${i}`, px, 138)
   const chao = TOPO + CARTAZ - 1
-  noChao(g, 'raposa_dorme', 38, chao)
+  if (temRaposa(e)) noChao(g, 'raposa_dorme', 38, chao)
   g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, comFiltro: true }), -MEIO, chao - PE)
   return t
 }
