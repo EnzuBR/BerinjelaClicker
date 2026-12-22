@@ -68,6 +68,7 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 ## O que aparece na tela, e quando
 
 - Aviso é um por vez, numa faixa embaixo da fazenda. Missão cumprida comemora no próprio cartão. No meio de briga ou de conversa ninguém interrompe.
+- Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga.
 - As abas abrem conforme a história chega nelas. Quem acabou de chegar só vê a horta e a gaveta.
 - A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma seta avisa quando tem mais embaixo.

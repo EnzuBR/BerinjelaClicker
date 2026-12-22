@@ -62,8 +62,9 @@ export class Fazenda {
   acordarRaposa(segundos: number): void {
     this.raposaAcordada = segundos
   }
-  get falando(): boolean {
-    return this.falaResta > 0
+  /** Uma voz por vez: a Beri não puxa assunto enquanto a visita diz a que veio. */
+  falando(visita: Visita | null): boolean {
+    return this.falaResta > 0 || (visita !== null && visita.idade < FALOU)
   }
   /** segundos desde o último clique */
   get parada(): number {
@@ -223,7 +224,11 @@ export class Fazenda {
     const e = jogo.e
     const [x, y] = this.lugar('visita', hw)
     const topo = y - PE_INIMIGO + QUADROS[this.quadroDaVisita(e, q)][5] - 3
-    if (q.idade < FALOU) return balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
+    if (q.idade < FALOU) {
+      // e se ela já estava falando, a visita espera a vez
+      if (this.falaResta <= 0) balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
+      return
+    }
     const texto = letreiro('LUTAR', { cor: '#ffffff', contorno: null })
     const w = texto.width + 9
     const h = 13

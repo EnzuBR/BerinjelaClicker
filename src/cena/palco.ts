@@ -152,7 +152,7 @@ export class Palco {
         for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
         if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
         if (ev.critico) this.tremer(0.5)
-        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando) {
+        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando(jogo.visita)) {
           this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
           fazenda.dizer(falarAqui(s.falas[Math.floor(Math.random() * s.falas.length)]))
         }
@@ -164,6 +164,9 @@ export class Palco {
         break
       case 'douradaPegou': {
         const [titulo, efeito] = DOURADA[ev.efeito]
+        // a manchete ocupa o lugar do balão da Beri: ela fica quieta uns segundos
+        fazenda.dizer('', 0)
+        this.proximaFala = Math.max(this.proximaFala, e.contadores.cliques + 40)
         part.soltar('p_estrela', 0, 110, 14)
         part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
         part.manchete(`${titulo}!`, Math.max(v.livre + 5, 78), { total: 1.9, sub: ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito })
