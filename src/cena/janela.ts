@@ -12,13 +12,13 @@ export interface Medida {
   mudou: boolean
 }
 
-/** Ajusta o canvas ao pai. `minW` e `minH` são o pedaço da cena que tem que caber sempre. */
-export function medirTela(tela: HTMLCanvasElement, minW: number, minH: number): Medida {
+/** Ajusta o canvas ao pai. `minW` e `minH` são o pedaço da cena que tem que caber na largura do pai e em `altura`. */
+export function medirTela(tela: HTMLCanvasElement, minW: number, minH: number, altura?: number): Medida {
   const pai = tela.parentElement!
   const dpr = window.devicePixelRatio || 1
   const W = Math.max(1, Math.round(pai.clientWidth * dpr))
   const H = Math.max(1, Math.round(pai.clientHeight * dpr))
-  const s = Math.max(1, Math.floor(Math.min(W / minW, H / minH)))
+  const s = Math.max(1, Math.floor(Math.min(W / minW, (altura ? altura * dpr : H) / minH)))
   const w = Math.ceil(W / s)
   const h = Math.ceil(H / s)
   const mudou = w !== tela.width || h !== tela.height

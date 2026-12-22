@@ -72,6 +72,12 @@ export class Batalha {
     this.falaResta = segundos
   }
 
+  /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. */
+  private gritar(v: Visao, s: string, x: number, y: number, cor: string, total = 1): void {
+    const sobe = 12
+    v.part.numero(s, x, Math.max(y, v.livre + 2 + sobe * total), cor, total, sobe)
+  }
+
   /** Reage a tudo que a luta conta. Devolve quanto a tela deve tremer. */
   ouvir(ev: EventoLuta, v: Visao): number {
     const { part } = v
@@ -130,10 +136,10 @@ export class Batalha {
         part.estilhaco(['#ffffff', '#dfe5ee', '#ffd4e6'], ev.x!, ev.y!, 5, 0.7)
         return 0.05
       case 'contaChegou':
-        part.numero('A CONTA!', 0, 90, '#ff7a8a', 1)
+        this.gritar(v, 'A CONTA!', 0, 90, '#ff7a8a')
         return 0.3
       case 'contaPaga':
-        part.numero('PAGO', ev.x!, ev.y! - 16, '#7dffb0', 0.9)
+        this.gritar(v, 'PAGO', ev.x!, ev.y! - 16, '#7dffb0')
         part.soltar('p_moeda', ev.x!, ev.y!, 6)
         return 0
       case 'aviaoVem':
@@ -153,10 +159,10 @@ export class Batalha {
         this.carimbos.push({ x: ev.x!, y: ev.y!, vida: 0.3 })
         return 0.3
       case 'filaErrada':
-        part.numero('VOLTE PRO FIM DA FILA', 0, 76, '#ff7a8a', 1.3)
+        this.gritar(v, 'VOLTE PRO FIM DA FILA', 0, 76, '#ff7a8a', 1.4)
         return 0.4
       case 'imunidadeCaiu':
-        part.numero('SEM IMUNIDADE!', LUGAR.chefe - 10, 84, '#7dffb0', 1.3)
+        this.gritar(v, 'SEM IMUNIDADE!', LUGAR.chefe - 10, 84, '#7dffb0', 1.4)
         part.estilhaco(['#ffe36b', '#ffffff'], LUGAR.chefe, 124, 18, 1.3)
         return 0.7
       case 'reprovado':
@@ -167,28 +173,28 @@ export class Batalha {
         part.estilhaco(['#dca772', '#7cc25a', '#ffe36b'], LUGAR.chefe, 126, 24, 1.5)
         return 0.9
       case 'refrescou':
-        part.numero('AHHH!', ev.x!, ev.y! - 18, '#8fd4ff', 1)
+        this.gritar(v, 'AHHH!', ev.x!, ev.y! - 18, '#8fd4ff')
         return 0
       case 'mangia':
         this.susto = 1
-        part.numero('MANGIA!', LUGAR.chefe - 10, 92, '#ffb84a', 1.2)
+        this.gritar(v, 'MANGIA!', LUGAR.chefe - 10, 92, '#ffb84a', 1.2)
         return 0.6
       case 'pratoLimpo':
-        part.numero('PRATO LIMPO', ev.x!, ev.y! - 18, '#7dffb0', 1)
+        this.gritar(v, 'PRATO LIMPO', ev.x!, ev.y! - 18, '#7dffb0')
         return 0
       case 'vetado':
-        part.numero('VETADO', ev.x!, ev.y! - 16, '#7dffb0', 1)
+        this.gritar(v, 'VETADO', ev.x!, ev.y! - 4, '#7dffb0')
         part.estilhaco(['#d8394a', '#ffffff'], ev.x!, ev.y!, 10)
         return 0.4
       case 'sancao':
         this.susto = 0.6
-        part.numero('-5s', 0, 88, '#ff7a8a', 1.3)
+        this.gritar(v, '-5s', -12, 106, '#ff7a8a', 1.4)
         return 0.6
       case 'aprovado':
-        part.numero('+4s', 0, 88, '#7dffb0', 1.3)
+        this.gritar(v, '+4s', -12, 106, '#7dffb0', 1.4)
         return 0
       case 'vetouBom':
-        part.numero('Essa era boa...', ev.x!, ev.y! - 16, '#dfe5ee', 1.2)
+        this.gritar(v, 'Essa era boa...', ev.x!, ev.y! - 4, '#dfe5ee', 1.4)
         return 0
       case 'frigideira':
         if (l?.chefe && l.truque !== 'ultima' && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
@@ -242,7 +248,7 @@ export class Batalha {
     }
     this.carimbos = this.carimbos.filter((c) => c.vida > 0)
     v.part.desenhar(g)
-    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.topo + 26)
+    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.livre)
   }
 
   /** Antes e depois da briga os dois conversam no mesmo lugar em que lutam. */

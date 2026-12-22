@@ -1,5 +1,5 @@
 // O palco e tudo que flutua por cima dele: placar, missão, bônus, letreiro, batalha e avisos.
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Palco } from '../cena/palco'
 import { nomeDoChefe } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
@@ -107,6 +107,12 @@ function LutaTopo() {
   useTique('rapido')
   const { jogo } = app
   const l = jogo.luta
+  const ref = useRef<HTMLDivElement>(null)
+  // o palco escreve por baixo daqui e precisa saber onde as barras acabam
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && app.palco) app.palco.barras = el.offsetTop + el.offsetHeight
+  }, [!l, innerWidth, innerHeight])
   if (!l || calou(l)) return null
   const g = REGIOES[l.regiao]
   const nome = l.chefe ? nomeDoChefe(l.regiao, jogo.e.ciclo) : fala(g.inimigos[l.etapa].nome)
@@ -114,7 +120,7 @@ function LutaTopo() {
   const aperto = l.correndo && l.tempo <= 8
   return (
     <>
-      <div class="luta-topo">
+      <div class="luta-topo" ref={ref}>
         <p class="luta-nome"><strong>{nome}</strong><span>{curto(l.hp)}</span></p>
         <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência de ${nome}`} />
         <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>

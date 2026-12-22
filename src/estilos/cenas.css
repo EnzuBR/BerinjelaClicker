@@ -111,8 +111,6 @@
   .legenda { min-height: 200px; font-size: 30px; line-height: 32px; }
   .ato h2 { font-size: 80px; line-height: 64px; }
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 208px; }
-  .conversa { grid-template-columns: 1fr; }
-  .conversa .pular { right: 12px; }
   .fala { height: 208px; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
   .fala-nome { left: 16px; }
   .conquista h2 { font-size: 50px; line-height: 44px; }
@@ -123,6 +121,11 @@
   .jornal-corpo canvas { width: 100%; height: auto; }
   .placa ol { font-size: 20px; line-height: 24px; }
   .placa { padding: 20px 16px 24px; }
+}
+/* a conversa toma a tela (palco.css) */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 640px) {
+  .conversa { grid-template-columns: minmax(0, 1fr); }
+  .conversa .pular { right: 12px; }
 }
 @media (max-width: 379px) {
   .jornal header h2 { font-size: 36px; line-height: 36px; }

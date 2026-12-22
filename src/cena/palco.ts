@@ -22,9 +22,13 @@ export class Palco {
   passoFala = 0
   /** altura, em pixels de CSS, que os botões do título ocupam embaixo */
   rodape = 0
+  /** até onde descem as barras da briga, em pixels de CSS */
+  barras = 0
   private g: Pincel
   private w = 200
   private h = 160
+  /** pixels de CSS em um pixel do jogo */
+  private px = 3
   /** altura do placar e da missão quando eles tomam a largura toda */
   private placar = 0
   /** chão a mais embaixo dela, pro botão do título não tapar ninguém */
@@ -52,14 +56,19 @@ export class Palco {
     this.medir()
   }
 
-  /** No celular aproxima; na tela grande mostra mais fazenda. */
+  /**
+   * No celular aproxima; na tela grande mostra mais fazenda. A escala sai da altura do palco com o rodapé junto:
+   * o rodapé muda entre a horta, a conversa e a briga, e ninguém pode mudar de tamanho por causa disso.
+   */
   medir(): boolean {
-    const largo = this.tela.parentElement!.clientWidth >= 640
-    const m = medirTela(this.tela, 124, largo ? 150 : 114)
+    const pai = this.tela.parentElement!
+    const largo = pai.clientWidth >= 640
+    const m = medirTela(this.tela, 124, largo ? 156 : 124, pai.parentElement!.clientHeight)
     const folga = this.jogo.noTitulo ? Math.max(0, Math.ceil((this.rodape + 8) / m.px) - 2) : 0
     const mudou = m.mudou || folga !== this.folga
     this.w = m.w
     this.h = m.h
+    this.px = m.px
     this.placar = largo ? 0 : Math.ceil(ALTURA_PLACAR / m.px)
     this.folga = folga
     if (mudou) this.fundo = null
@@ -73,7 +82,8 @@ export class Palco {
     this.part.reduzido = calmo
     this.part.hw = hw
     const topo = ALTURA_CENA - this.h + this.folga
-    return { g: this.g, hw, topo, livre: topo + this.placar, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
+    const livre = topo + (this.jogo.luta ? Math.ceil(this.barras / this.px) : this.placar)
+    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
   }
 
   // ---------------------------------------------------------------- toque

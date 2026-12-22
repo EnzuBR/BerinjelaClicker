@@ -10,7 +10,7 @@ export interface Visao {
   hw: number
   /** primeira linha visível (o palco é alinhado por baixo) */
   topo: number
-  /** numa tela estreita o placar e a missão tomam a largura toda: daqui pra baixo está livre */
+  /** daqui pra baixo não tem placar nem missão (na tela estreita eles tomam a largura toda) nem barra de briga */
   livre: number
   t: number
   dt: number
