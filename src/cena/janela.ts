@@ -65,14 +65,19 @@ export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela
   const [t, g] = novaTela(w, h)
   const x = Math.floor(w / 2) - c.width / 2
   const y = h - ALTURA_CENA - folga
-  if (x > 0) {
+  // uma cópia no meio e quantas couberem pros lados, uma sim, uma não, em espelho
+  const lados = Math.max(0, Math.ceil((x + 1) / c.width))
+  for (let i = -lados; i <= lados; i++) {
+    const esquerda = x + i * c.width
+    if (i % 2 === 0) {
+      g.drawImage(c, esquerda, y)
+      continue
+    }
     g.save()
     g.scale(-1, 1)
-    g.drawImage(c, -x, y)
-    g.drawImage(c, -(x + 2 * c.width), y)
+    g.drawImage(c, -esquerda - c.width, y)
     g.restore()
   }
-  g.drawImage(c, x, y)
   if (y > 0) {
     const cor = corDoTopo(c)
     if (cor) {

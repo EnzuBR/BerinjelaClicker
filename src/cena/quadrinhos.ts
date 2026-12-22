@@ -149,7 +149,8 @@ export const planeta: Ilustracao = (f) => {
   const k = f.calmo ? 0.6 : Math.max(0, Math.min(1, (t - 1) / 3.2))
   // aos poucos ela mancha tudo: aqui o mapa inteiro serve de uma região só
   const im = globo(f.calmo ? -50 : -60 + t * 26, 0, undefined, 0)
-  const cy = 122
+  // em tela baixa o globo desce um pouco, senão corta a cabeça de quem está em cima dele
+  const cy = Math.max(122, f.topo + 88)
   g.drawImage(im, -RAIO_GLOBO - 3, cy - RAIO_GLOBO - 3)
   if (k > 0) g.drawImage(manchado(f, k), -RAIO_GLOBO - 3, cy - RAIO_GLOBO - 3)
   const pulo = f.calmo ? 0 : Math.round(Math.abs(Math.sin(t * 5)) * 4)

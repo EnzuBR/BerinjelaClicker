@@ -158,6 +158,8 @@
   .titulo-clicker { font-size: 40px; }
   .titulo-acoes { gap: 8px; margin-bottom: 12px; }
   .titulo-acoes .botao { min-height: 56px; }
+  /* a altura fica pro desenho */
+  .legenda { gap: 4px; min-height: 104px; padding: 12px 24px calc(8px + env(safe-area-inset-bottom)); font-size: 30px; line-height: 30px; }
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 132px; }
   .fala { height: 132px; padding: 16px 24px 12px; font-size: 20px; line-height: 24px; }
   .fala-nome { left: 16px; }
