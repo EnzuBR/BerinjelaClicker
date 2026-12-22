@@ -27,6 +27,17 @@ function textos(v: unknown, saida: string[] = []): string[] {
   return saida
 }
 
+describe('missões', () => {
+  it('o que a missão pede existe na banca, com o mesmo nome', () => {
+    const banca = new Map([...CONSTRUCOES, ...MELHORIAS].map((x) => [x.id, x]))
+    const pedidos = MISSOES.filter((m) => m.item)
+    expect(pedidos.length).toBeGreaterThan(15)
+    for (const m of pedidos) expect(banca.has(m.item!), m.texto).toBe(true)
+    // quem manda comprar uma melhoria usa o nome que está no cartaz
+    for (const m of pedidos.filter((o) => MELHORIAS.some((x) => x.id === o.item))) expect(m.texto).toContain(banca.get(m.item!)!.nome)
+  })
+})
+
 describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,

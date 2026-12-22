@@ -10,7 +10,7 @@ import { producao } from '../jogo/economia'
 import { TEMPO_VOTO, type Luta } from '../jogo/luta'
 import type { ResultadoLuta } from '../jogo/motor'
 import { curto, longo } from '../jogo/numeros'
-import { Barra, Botao, calmo, soltar, Sprite } from './pecas'
+import { Barra, Botao, calmo, mostrarItem, soltar, Sprite } from './pecas'
 import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique, type Aba } from './vivo'
 
 export function AreaDoPalco() {
@@ -72,7 +72,7 @@ function Missao() {
       {fora && <span class="missao-ir">{fora}</span>}
     </>
   )
-  return ir ? <button type="button" class="missao" key={m.numero} onClick={(ev) => { soltar(ev); irPara(ir) }}>{miolo}</button> : <div class="missao" key={m.numero}>{miolo}</div>
+  return ir ? <button type="button" class="missao" key={m.numero} onClick={(ev) => { soltar(ev); irPara(ir); if (m.item) mostrarItem(m.item) }}>{miolo}</button> : <div class="missao" key={m.numero}>{miolo}</div>
 }
 
 function Bonus() {

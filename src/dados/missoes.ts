@@ -9,13 +9,15 @@ export interface Missao {
   quanto: (e: Estado) => number
   /** onde a pessoa resolve isso (a interface destaca a aba) */
   aba?: 'horta' | 'batalha' | 'skins'
+  /** a construção ou a melhoria que ela pede: a banca põe em destaque e o cartão leva até lá */
+  item?: string
 }
 
 export const PREMIO_MISSAO = 1000
 
 const indice = (id: string): number => CONSTRUCOES.findIndex((c) => c.id === id)
-const ter = (id: string, qtd: number, texto: string): Missao => ({ texto, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta' })
-const comprar = (id: string, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta' })
+const ter = (id: string, qtd: number, texto: string): Missao => ({ texto, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta', item: id })
+const comprar = (id: string, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
 const derrotar = (regiao: number, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
 const cliques = (n: number, texto: string): Missao => ({ texto, alvo: n, quanto: (e) => e.contadores.cliques })
 
@@ -85,13 +87,14 @@ export interface MissaoAtual {
   alvo: number
   feito: number
   aba?: Missao['aba']
+  item?: string
 }
 
 export function missaoAtual(e: Estado): MissaoAtual {
   const i = e.missao
   if (i < MISSOES.length) {
     const m = MISSOES[i]
-    return { numero: i + 1, texto: m.texto, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.quanto(e))), aba: m.aba }
+    return { numero: i + 1, texto: m.texto, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.quanto(e))), aba: m.aba, item: m.item }
   }
   const m = MISSOES_SEM_FIM[(i - MISSOES.length) % MISSOES_SEM_FIM.length]
   return { numero: i + 1, texto: m.texto, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.contador(e) - e.missaoBase)) }

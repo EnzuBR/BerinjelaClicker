@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
 import { nomeDoChefe } from '../dados/historia'
+import { missaoAtual } from '../dados/missoes'
 import * as eco from '../jogo/economia'
 import { curto, duracao } from '../jogo/numeros'
 import { soltar, Sprite } from './pecas'
@@ -32,7 +33,9 @@ export function Horta() {
   const e = jogo.e
   const f = eco.forca(e)
   const porSegundo = eco.producao(e, f)
-  const melhorias = eco.melhoriasVisiveis(e)
+  // o cartaz que a missão pede vem na frente: no celular a fila rola de lado, e ninguém procura o que não vê
+  const pedida = missaoAtual(e).item
+  const melhorias = eco.melhoriasVisiveis(e).sort((a, b) => Number(b.id === pedida) - Number(a.id === pedida))
   const partes = eco.producaoPorConstrucao(e, f)
   const soma = partes.reduce((a, b) => a + b, 0)
   const liberadas = CONSTRUCOES.filter((_, i) => eco.construcaoLiberada(e, i))
@@ -42,13 +45,13 @@ export function Horta() {
     <div class="horta">
       {melhorias.length > 0 && (
         <section aria-label="Melhorias">
-          <ul class={tudo ? 'cartazes' : 'cartazes cartazes-vitrine'}>
+          <ul key={melhorias[0].id === pedida ? pedida : ''} class={tudo ? 'cartazes' : 'cartazes cartazes-vitrine'}>
             {melhorias.map((m) => {
               const custo = eco.custoMelhoria(e, m)
               const pode = e.berinjelas >= custo
               return (
                 <li key={m.id}>
-                  <button type="button" class="cartaz" aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarMelhoria(m.id) }}>
+                  <button type="button" class={m.id === pedida ? 'cartaz cartaz-pedido' : 'cartaz'} data-item={m.id} aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarMelhoria(m.id) }}>
                     <span class="cartaz-topo"><Sprite nome={m.icone} escala={1} /><strong>{fala(m.nome)}</strong></span>
                     <span class="cartaz-faz">{fala(m.faz)}</span>
                     <span class="cartaz-piada">{fala(m.piada)}</span>
@@ -80,7 +83,7 @@ export function Horta() {
           const fatia = soma > 0 ? partes[i] / soma : 0
           return (
             <li key={c.id}>
-              <button type="button" class="item" aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
+              <button type="button" class="item" data-item={c.id} aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
                 <span class="item-arte"><Sprite nome={c.sprite} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>

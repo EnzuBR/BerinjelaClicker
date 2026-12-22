@@ -81,6 +81,16 @@ export function Barra({ k, rotulo, tom = '' }: { k: number; rotulo?: string; tom
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
 export const calmo = (): boolean => semMovimento.matches
 
+/** Rola a banca até uma construção ou melhoria e dá um pulinho nela. Espera um quadro: a aba pode ter acabado de trocar. */
+export function mostrarItem(id: string): void {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`[data-item="${id}"]`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: calmo() ? 'auto' : 'smooth' })
+    if (!calmo()) el.animate([{}, { transform: 'translateY(-8px)' }, {}], { duration: 240, iterations: 2, delay: 260, easing: 'steps(3)' })
+  })
+}
+
 /** Tela animada em pixel inteiro. `pintar` recebe o pincel já com a origem no meio da base. */
 export function Ilustra({ pintar, rotulo, minW = 124, minH = 130, class: c = '' }: { pintar: Ilustracao; rotulo: string; minW?: number; minH?: number; class?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
