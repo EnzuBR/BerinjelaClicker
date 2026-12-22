@@ -57,7 +57,7 @@ function corDoTopo(c: Tela): string | null {
 const SULCO = 15
 
 /**
- * O cenário repete a coluna da borda em telas largas e o céu em telas altas.
+ * O cenário continua em espelho nas telas largas e estica o céu nas telas altas.
  * `folga` sobe a cena e completa com chão embaixo.
  */
 export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela {
@@ -66,8 +66,11 @@ export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela
   const x = Math.floor(w / 2) - c.width / 2
   const y = h - ALTURA_CENA - folga
   if (x > 0) {
-    g.drawImage(c, 0, 0, 1, c.height, 0, y, x, c.height)
-    g.drawImage(c, c.width - 1, 0, 1, c.height, x + c.width, y, x + 2, c.height)
+    g.save()
+    g.scale(-1, 1)
+    g.drawImage(c, -x, y)
+    g.drawImage(c, -(x + 2 * c.width), y)
+    g.restore()
   }
   g.drawImage(c, x, y)
   if (y > 0) {
