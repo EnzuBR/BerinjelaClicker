@@ -96,6 +96,7 @@ async function iniciar(): Promise<void> {
   som.volumes(jogo.e.opcoes.musica, jogo.e.opcoes.efeitos)
   sonorizar(jogo, som)
   anunciar(jogo)
+  raiz.replaceChildren() // o Preact 11 monta ao lado do que já existe: sem isto o aviso de carregando fica escondido embaixo
   render(<App />, raiz)
   vigiarAbas()
 
