@@ -1,0 +1,142 @@
+/* Tudo anda de 4 em 4 pixels e toda letra é múltiplo de 10: é a grade da fonte e dos sprites. */
+:root {
+  --tinta: #231c35;
+  --papel: #fff6dc;
+  --branco: #ffffff;
+  --marca: #92278f;
+  --marca-escura: #632e62;
+  --marca-clara: #e3a6f2;
+  --amarelo: #ffe14d;
+  --vermelho: #c81e3a;
+  --verde: #2f8a4c;
+  --foco: #1467d8;
+  --painel-largura: clamp(440px, 34vw, 560px);
+  /* moldura de 4px com o canto comido, igual aos sprites */
+  --quadro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23231c35' d='M4 0h4v4H4zM0 4h4v4H0zM8 4h4v4H8zM4 8h4v4H4z'/%3E%3C/svg%3E");
+  --contorno: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 2px 2px var(--tinta), -2px 2px var(--tinta), 2px -2px var(--tinta), -2px -2px var(--tinta), 0 4px var(--tinta), 2px 4px var(--tinta), -2px 4px var(--tinta);
+
+  /* ato 1: feira de domingo */
+  --parede: #f7dfae;
+  --parede-viva: #ffedc6;
+  --tabua: #b0693a;
+  --tabua-luz: #d99a57;
+  --tabua-sombra: #7a4526;
+  --fundo: #8a5130;
+  --letra: #231c35;
+  --letra-fraca: #7b5638;
+  --cartaz: #ffe14d;
+  --cartaz-titulo: #b8152f;
+  --cartaz-letra: #231c35;
+  --selo: #b8152f;
+  --selo-letra: #ffe14d;
+  --preco-fundo: #ffe14d;
+  --preco-letra: #b8152f;
+  --preco-fora: #e4cc9c;
+  --preco-fora-letra: #7b5f42;
+  --toldo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48' viewBox='0 0 16 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23d8394a' d='M0 0h8v10H0zM1 10h6v1H1zM2 11h4v1H2z'/%3E%3Cpath fill='%23fff6dc' d='M8 0h8v10H8zM9 10h6v1H9zM10 11h4v1h-4z'/%3E%3Cpath fill='%23a92338' d='M0 0h8v1H0zM0 8h8v2H0zM1 10h6v1H1zM2 11h4v1H2z'/%3E%3Cpath fill='%23e2cfa4' d='M8 0h8v1H8zM8 8h8v2H8zM9 10h6v1H9zM10 11h4v1h-4z'/%3E%3C/svg%3E");
+}
+
+/* ato 2: a banca virou órgão oficial */
+[data-ato='2'] {
+  --parede: #e6c993;
+  --parede-viva: #f2d9a8;
+  --tabua: #8f1d2c;
+  --tabua-luz: #c93a44;
+  --tabua-sombra: #55101c;
+  --fundo: #3b1a3f;
+  --letra-fraca: #6d4527;
+  --cartaz: #f3dcae;
+  --cartaz-titulo: var(--marca);
+  --selo: #a8182b;
+  --selo-letra: #fff0c9;
+  --preco-fundo: #a8182b;
+  --preco-letra: #fff0c9;
+  --preco-fora: #cfb07a;
+  --preco-fora-letra: #674a2d;
+  --toldo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48' viewBox='0 0 16 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23231c35' d='M0 0h16v2H0z'/%3E%3Cpath fill='%23b8202f' d='M1 2h14v6H1zM2 8h12v1H2zM4 9h8v1H4zM6 10h4v1H6zM7 11h2v1H7z'/%3E%3Cpath fill='%23851324' d='M1 2h2v6H1zM2 8h2v1H2z'/%3E%3Cpath fill='%23f0b429' d='M0 1h16v1H0zM7 3h2v1H7zM6 4h4v2H6zM7 6h2v1H7zM5 4h1v1H5zM10 4h1v1h-1z'/%3E%3C/svg%3E");
+}
+
+/* ato 3: uma cor só */
+[data-ato='3'] {
+  --parede: color-mix(in srgb, var(--marca-escura) 46%, #150c26);
+  --parede-viva: color-mix(in srgb, var(--marca-escura) 72%, #150c26);
+  --tabua: #150c26;
+  --tabua-luz: var(--marca);
+  --tabua-sombra: #0b0616;
+  --fundo: #1d1033;
+  --letra: #f3e8ff;
+  --letra-fraca: #c9b2e6;
+  --cartaz: color-mix(in srgb, var(--marca-escura) 60%, #1d1033);
+  --cartaz-titulo: var(--marca-clara);
+  --cartaz-letra: #f3e8ff;
+  --selo: var(--marca-clara);
+  --selo-letra: #1d1033;
+  --preco-fundo: var(--marca-clara);
+  --preco-letra: #1d1033;
+  --preco-fora: #0f0820;
+  --preco-fora-letra: #a48fc4;
+  --papel: #ece2fb;
+  --foco: #ffe14d;
+  --toldo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48' viewBox='0 0 16 12' shape-rendering='crispEdges'%3E%3Cpath fill='%23150c26' d='M0 0h16v8H0zM1 8h6v2H1zM9 8h6v2H9zM3 10h2v2H3zM11 10h2v2h-2z'/%3E%3Cpath fill='%23372058' d='M3 0h2v8H3zM11 0h2v8h-2z'/%3E%3C/svg%3E");
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: var(--tinta);
+  color: var(--letra);
+  font: 20px/22px 'Jersey 10', 'Arial Narrow', sans-serif;
+  -webkit-font-smoothing: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+#app { height: 100dvh; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; font-size: inherit; font-weight: 400; }
+ul, ol { list-style: none; }
+strong, b { font-weight: 400; }
+i { font-style: normal; }
+small { font-size: inherit; }
+button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; touch-action: manipulation; user-select: none; }
+[aria-disabled='true'] { cursor: default; }
+canvas { image-rendering: pixelated; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+:focus { outline: none; }
+:focus-visible { outline: 4px solid var(--foco); outline-offset: 2px; }
+
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.invisivel { visibility: hidden; }
+.carregando, .falhou { display: grid; place-items: center; height: 100dvh; margin: 0; padding: 24px; text-align: center; color: #fff6dc; background: #632e62; font-size: 30px; line-height: 32px; }
+
+/* ------------------------------------------------ sprites do atlas dentro do HTML */
+.sprite { position: relative; display: inline-block; flex: none; vertical-align: middle; }
+.sprite > i { position: absolute; background-image: var(--atlas); background-repeat: no-repeat; image-rendering: pixelated; }
+.sprite-apagado > i { filter: brightness(0) opacity(0.62); }
+.retrato { display: block; flex: none; }
+
+/* ------------------------------------------------ peças */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 4px 20px 8px;
+  border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background-clip: padding-box;
+  text-align: center;
+}
+.botao-forte { background-color: var(--marca); color: #fff; box-shadow: inset 0 4px color-mix(in srgb, var(--marca) 60%, #fff), inset 0 -4px var(--marca-escura); }
+.botao-claro { background-color: var(--papel); color: #231c35; box-shadow: inset 0 -4px #d3bd92; }
+.botao-perigo { background-color: #c81e3a; color: #fff; box-shadow: inset 0 4px #f0697a, inset 0 -4px #86122a; }
+[data-ato='3'] .botao-claro { box-shadow: inset 0 -4px #b39fd3; }
+.botao[aria-disabled='true'] { background-color: #b9a98f; color: #574a3c; box-shadow: inset 0 -4px #93836a; }
+[data-ato='3'] .botao[aria-disabled='true'] { background-color: #4b3a68; color: #cdbbe6; box-shadow: inset 0 -4px #33254c; }
+.botao:not([aria-disabled='true']):active { box-shadow: inset 0 4px rgb(0 0 0 / 0.25); padding: 8px 20px 4px; }
+@media (hover: hover) { .botao:not([aria-disabled='true']):hover { filter: brightness(1.08); } }
+
+.barra { display: block; height: 12px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #6b5a78; background-clip: padding-box; height: 20px; }
+.barra > span { display: block; height: 100%; background: #4bc06a; box-shadow: inset 0 4px #a4eeb0; transform-origin: left; }
+
+.moldura { border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--tabua); background-clip: padding-box; padding: 8px; box-shadow: inset 0 4px var(--tabua-luz), inset 0 -4px var(--tabua-sombra); }
+.mapa { display: block; width: 100%; height: auto; }
+
+.ilustra { position: relative; overflow: hidden; min-height: 0; }
+.ilustra canvas { position: absolute; top: 0; left: 0; display: block; }

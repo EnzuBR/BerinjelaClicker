@@ -1,0 +1,140 @@
+/* ------------------------------------------------ esqueleto */
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template: 'palco toldo' auto 'palco abas' auto 'palco conteudo' minmax(0, 1fr) / minmax(0, 1fr) var(--painel-largura);
+}
+.palco { grid-area: palco; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--tinta); }
+.palco-tela { grid-area: 1 / 1; position: relative; overflow: hidden; touch-action: none; }
+.palco-tela canvas { position: absolute; top: 0; left: 0; display: block; cursor: pointer; touch-action: none; user-select: none; }
+
+/* ------------------------------------------------ placar, direto no céu */
+.placar { position: absolute; top: 16px; left: 20px; color: #fff; text-shadow: var(--contorno); pointer-events: none; }
+.placar p { display: flex; align-items: center; gap: 8px; }
+.placar-total { font-size: 40px; line-height: 40px; }
+.placar-taxa { margin-top: 4px; }
+.placar-gemas { margin-top: 8px; }
+.placar .estreito { display: none; }
+
+.missao {
+  position: absolute; top: 16px; right: 20px; width: 264px;
+  display: grid; gap: 4px; padding: 8px 12px 12px;
+  border: 4px solid transparent; border-image: var(--quadro) 4 stretch;
+  background: var(--papel); background-clip: padding-box; color: #231c35;
+}
+.missao-topo { display: flex; justify-content: space-between; color: var(--marca); }
+[data-ato='3'] .missao-topo { color: var(--marca-escura); }
+.missao-barra { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+@media (hover: hover) { button.missao:hover { background: #fff; background-clip: padding-box; } }
+
+.bonus { position: absolute; top: 140px; left: 20px; display: grid; gap: 8px; width: 208px; pointer-events: none; }
+.bonus li { display: grid; grid-template-columns: 1fr auto; padding: 4px 12px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #ffe14d; background-clip: padding-box; color: #231c35; }
+.bonus strong { color: #b8152f; }
+.bonus-faz, .bonus .barra { grid-column: 1 / -1; }
+.bonus .barra { height: 16px; margin-top: 4px; }
+.bonus .barra > span { background: #e8742c; box-shadow: none; }
+
+/* ------------------------------------------------ letreiro */
+.letreiro { grid-area: 2 / 1; position: relative; display: block; width: 100%; height: 36px; overflow: hidden; background: #231c35; border-top: 4px solid #3f3359; color: #ffe14d; container-type: inline-size; }
+.letreiro-texto { position: absolute; top: 4px; left: 0; white-space: nowrap; animation: correr linear both; }
+[data-ato='3'] .letreiro { color: var(--marca-clara); background: #0f0820; border-color: var(--marca-escura); }
+@keyframes correr { from { transform: translateX(100cqw); } to { transform: translateX(-100%); } }
+
+/* ------------------------------------------------ avisos */
+.avisos { position: absolute; left: 20px; bottom: 56px; display: grid; gap: 8px; width: min(360px, calc(100% - 40px)); pointer-events: none; }
+.aviso {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 12px 12px; pointer-events: auto;
+  border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--papel); background-clip: padding-box; color: #231c35;
+  animation: chegar 0.22s steps(4) both;
+}
+.aviso strong { display: block; color: var(--marca); }
+.aviso-conquista { background-color: #ffe14d; }
+.aviso-conquista strong { color: #b8152f; }
+.aviso-dourada { background-color: #ffcf33; }
+.aviso-dourada strong { color: #b8152f; font-size: 30px; line-height: 30px; }
+/* o narrador fala na legenda, como em documentário */
+.aviso-recado { grid-template-columns: 1fr; background-color: #231c35; color: #fff6dc; }
+.aviso-recado strong { color: #ffe14d; }
+.aviso-oficial strong { color: var(--marca-clara); }
+@keyframes chegar { from { transform: translateX(-24px); opacity: 0; } }
+
+/* ------------------------------------------------ batalha */
+.luta-topo { position: absolute; top: 16px; left: 50%; width: min(560px, calc(100% - 40px)); transform: translateX(-50%); color: #fff; text-shadow: var(--contorno); pointer-events: none; }
+.luta-nome { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 4px; }
+.luta-nome strong { font-size: 30px; line-height: 30px; }
+.barra-vida { height: 32px; background-color: #4c2338; }
+.barra-vida > span { background: #e23a4e; box-shadow: inset 0 8px #ff8d8f, inset 0 -4px #a01e38; transition: transform 0.12s linear; }
+.luta-tempo { display: grid; grid-template-columns: auto 44px 1fr; gap: 8px; align-items: center; margin-top: 8px; }
+.barra-tempo { height: 16px; }
+.barra-tempo > span { background: #ffe14d; box-shadow: none; }
+.luta-aperto { color: #ff8d8f; }
+.luta-aperto .barra-tempo > span { background: #ff5a6e; }
+
+.luta-base { grid-area: 2 / 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 8px 20px; background: #231c35; color: #fff6dc; }
+.luta-calada { visibility: hidden; }
+.proposta { position: absolute; top: 132px; left: 50%; width: min(400px, calc(100% - 40px)); transform: translateX(-50%); padding: 8px 16px 12px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; }
+.proposta strong { color: #1f6b52; }
+.proposta p { margin: 4px 0 8px; font-size: 30px; line-height: 30px; }
+.proposta .barra { height: 16px; }
+.proposta .barra > span { background: #e8742c; box-shadow: none; }
+
+.em-luta .placar, .em-luta .missao, .em-luta .letreiro, .em-luta .bonus,
+.em-conversa .placar, .em-conversa .missao, .em-conversa .letreiro, .em-conversa .bonus, .em-conversa .avisos { display: none; }
+
+.resultado {
+  position: absolute; left: 50%; top: 45%; width: min(400px, calc(100% - 32px)); transform: translate(-50%, -50%);
+  display: grid; gap: 12px; padding: 16px 20px 20px; text-align: center;
+  border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35;
+  animation: brotar 0.2s steps(4) both;
+}
+.resultado h2 { font-size: 40px; line-height: 40px; }
+.resultado-fala { color: #8a2333; }
+.com-resultado .avisos { display: none; }
+@keyframes brotar { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } }
+
+.ganhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
+.ganhos li { display: flex; align-items: center; gap: 8px; font-size: 30px; line-height: 32px; }
+
+/* ------------------------------------------------ celular em pé */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
+  .app { grid-template: 'palco' 42dvh 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
+  .placar { top: calc(8px + env(safe-area-inset-top)); left: 12px; }
+  .placar-total { font-size: 30px; line-height: 32px; gap: 4px; }
+  .placar .largo { display: none; }
+  .placar .estreito { display: inline; }
+  .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(46vw, 220px); padding: 4px 8px 8px; line-height: 20px; }
+  .bonus { top: calc(100px + env(safe-area-inset-top)); left: 4px; width: auto; gap: 0; }
+  .bonus li { gap: 0 8px; padding: 0 8px 4px; line-height: 20px; }
+  .bonus-faz, .bonus .barra { display: none; }
+  /* aviso não pode tapar a Beri nem roubar o toque de quem está clicando */
+  .avisos { bottom: 36px; left: 4px; gap: 0; width: calc(100% - 8px); pointer-events: none; }
+  .aviso { grid-template-columns: 1fr; padding: 0 8px 4px; line-height: 20px; pointer-events: none; }
+  .aviso .sprite { display: none; }
+  .aviso strong { display: inline; margin-right: 8px; font-size: 20px; line-height: 20px; }
+  .aviso:nth-last-child(n + 2) { display: none; }
+  .letreiro { height: 32px; }
+
+  /* briga e conversa tomam a tela */
+  .em-luta, .em-conversa { grid-template: 'palco' minmax(0, 1fr) / minmax(0, 1fr); }
+  .em-luta > :not(.palco), .em-conversa > :not(.palco) { display: none; }
+  .luta-topo { top: calc(12px + env(safe-area-inset-top)); width: calc(100% - 24px); }
+  .luta-base { min-height: 96px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
+  .em-luta .avisos { top: calc(120px + env(safe-area-inset-top)); bottom: auto; }
+}
+/* celular deitado: a banca fica do lado, mais magra */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --painel-largura: 380px; }
+  .placar { top: 8px; left: 12px; }
+  .placar-total { font-size: 30px; line-height: 32px; }
+  .missao { top: 8px; right: 8px; width: 200px; }
+  .bonus { top: auto; bottom: 44px; left: 12px; }
+  .avisos { bottom: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letreiro { height: auto; min-height: 36px; padding: 4px 12px; }
+  .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
+  .aviso, .resultado { animation: none; }
+  .barra-vida > span { transition: none; }
+}

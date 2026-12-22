@@ -1,0 +1,265 @@
+// Tudo que para o jogo pra contar história: abertura, conversas, conquista, jornal, placa, final e replantio.
+import type { ComponentChildren } from 'preact'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { ALTURA_FOTO, fotoDoJornal, LARGURA_FOTO } from '../cena/foto'
+import { digitoDaRegiao } from '../cena/mapa'
+import * as quadrinhos from '../cena/quadrinhos'
+import type { Ilustracao } from '../cena/quadrinhos'
+import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
+import { abertura, ATOS, CAPAS, FIM, FIM_EM_PAZ, JORNAL, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
+import { legumeDoCiclo } from '../dados/legumes'
+import { atoDaRegiao, REGIOES } from '../dados/regioes'
+import { SKIN } from '../dados/skins'
+import { sementesDoReplantio } from '../jogo/campanha'
+import type { Cena } from '../jogo/motor'
+import { curto, duracao } from '../jogo/numeros'
+import { Banco, Creditos, enviarCartao } from './Mais'
+import { Mapa } from './Mundo'
+import { Botao, calmo, Digitado, Ilustra, Retrato, Sprite, useAvancar, useDigitar } from './pecas'
+import { app, fala, useTique } from './vivo'
+
+const avancar = (): void => app.jogo.avancarCena()
+
+// cada cena nova é um componente novo, mesmo que venham duas do mesmo tipo seguidas
+const chaves = new WeakMap<Cena, number>()
+let ultimaChave = 0
+function chaveDe(c: Cena): number {
+  let k = chaves.get(c)
+  if (!k) chaves.set(c, (k = ++ultimaChave))
+  return k
+}
+
+export function CenaAtual() {
+  useTique('rapido')
+  const c = app.jogo.cena
+  if (!c || app.jogo.noTitulo) return null
+  const k = chaveDe(c)
+  switch (c.tipo) {
+    case 'abertura': return <Abertura key={k} />
+    case 'ato': return <Ato key={k} ato={c.ato} />
+    case 'dialogo': return <Dialogo key={k} cena={c} />
+    case 'conquista': return <Conquista key={k} cena={c} />
+    case 'jornal': return <Jornal key={k} regiao={c.regiao} />
+    case 'placa': return <Placa key={k} />
+    case 'ausencia': return <Ausencia key={k} segundos={c.segundos} ganho={c.ganho} />
+    case 'final': return <Final key={k} paz={c.paz} />
+    case 'replantio': return <Replantio key={k} />
+    case 'banco': return <BancoCheio key={k} comecando={c.comecando} />
+  }
+}
+
+/** Cobre a tela inteira. O resto do jogo fica inerte enquanto ela estiver aberta. */
+function Cortina({ rotulo, classe, aoTocar, children }: { rotulo: string; classe: string; aoTocar?: () => void; children: ComponentChildren }) {
+  return <div class={`cortina ${classe}`} role="dialog" aria-modal="true" aria-label={rotulo} onClick={aoTocar}>{children}</div>
+}
+
+// ------------------------------------------------------------------ quadrinhos com legenda
+function Quadrinho({ pintar, texto, rotulo, aoAvancar, aoPular }: { pintar: Ilustracao; texto: string; rotulo: string; aoAvancar: () => void; aoPular?: () => void }) {
+  const d = useDigitar(texto, 30, 220)
+  const ir = (): void => (d.pronto ? aoAvancar() : d.apressar())
+  useAvancar(ir)
+  return (
+    <Cortina rotulo={rotulo} classe="quadrinho" aoTocar={ir}>
+      <Ilustra pintar={pintar} rotulo={rotulo} />
+      <div class="legenda"><p><Digitado visto={d.visto} resto={d.resto} /></p><span class={d.pronto ? 'seguir seguir-pronto' : 'seguir'} aria-hidden="true" /></div>
+      {aoPular && <button type="button" class="pular" onClick={(ev) => { ev.stopPropagation(); aoPular() }}>Pular</button>}
+    </Cortina>
+  )
+}
+
+const DA_ABERTURA: Record<'pratos' | 'cansada' | 'globo', [Ilustracao, string]> = {
+  pratos: [quadrinhos.pratos, 'Quatro pratos feitos do mesmo legume, debaixo de holofotes'],
+  cansada: [quadrinhos.cansada, 'Na gaveta da geladeira, todos dormem menos um'],
+  globo: [quadrinhos.planeta, 'O planeta girando enquanto muda de cor'],
+}
+
+function Abertura() {
+  const quadros = useMemo(() => abertura(app.jogo.e.ciclo), [])
+  const [i, setI] = useState(0)
+  const [pintar, rotulo] = DA_ABERTURA[quadros[i].arte]
+  return <Quadrinho pintar={pintar} rotulo={rotulo} texto={quadros[i].texto} aoAvancar={() => (i < quadros.length - 1 ? setI(i + 1) : avancar())} aoPular={avancar} />
+}
+
+function Final({ paz }: { paz: boolean }) {
+  const telas = paz ? FIM_EM_PAZ : FIM
+  const pintores = paz ? [quadrinhos.mesaPosta, quadrinhos.mesaPosta, quadrinhos.mesaPosta, quadrinhos.jantarVazio] : [quadrinhos.mundoTomado, quadrinhos.jantarSentada, quadrinhos.jantarComendo, quadrinhos.jantarOlhada]
+  const [i, setI] = useState(0)
+  if (i < telas.length) return <Quadrinho pintar={pintores[i]} rotulo={telas[i].cena} texto={fala(telas[i].texto)} aoAvancar={() => setI(i + 1)} />
+  return (
+    <Cortina rotulo="Créditos" classe="fim">
+      <div class="fim-rolo">
+        <h2>Fim</h2>
+        <Creditos noFim />
+        <Botao foco aoClicar={avancar}>E agora?</Botao>
+      </div>
+    </Cortina>
+  )
+}
+
+function Ato({ ato }: { ato: 1 | 2 | 3 }) {
+  const a = ATOS[ato]
+  const d = useDigitar(fala(a.texto), 34, ato === 3 ? 120 : 180)
+  const ir = (): void => (d.pronto ? avancar() : d.apressar())
+  useAvancar(ir)
+  return (
+    <Cortina rotulo={`${a.titulo}: ${a.nome}`} classe={`ato ato-${ato}`} aoTocar={ir}>
+      <div class="ato-cartao">
+        <p class="ato-numero">{a.titulo}</p>
+        <h2>{a.nome}</h2>
+        <p><Digitado visto={d.visto} resto={d.resto} /></p>
+        <span class={d.pronto ? 'seguir seguir-pronto' : 'seguir'} aria-hidden="true" />
+      </div>
+    </Cortina>
+  )
+}
+
+// ------------------------------------------------------------------ conversa, por cima do palco
+const VOZ = { beri: 330, chefe: 170, narrador: 0, voz: 250 }
+
+function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
+  const [i, setI] = useState(0)
+  const f = cena.falas[i]
+  const e = app.jogo.e
+  const d = useDigitar(fala(f.texto), 44, VOZ[f.quem])
+  if (app.palco) app.palco.passoFala = i
+  const ir = (): void => {
+    if (!d.pronto) d.apressar()
+    else if (i < cena.falas.length - 1) setI(i + 1)
+    else avancar()
+  }
+  useAvancar(ir)
+  const nome = f.quem === 'beri' ? legumeDoCiclo(e.ciclo).nome : f.quem === 'chefe' ? f.nome ?? nomeDoChefe(cena.regiao, e.ciclo) : f.quem === 'voz' ? f.nome : ''
+  return (
+    <div class="conversa" role="dialog" aria-label="Conversa" onClick={ir}>
+      <div class={`fala fala-${f.quem}`}>
+        {nome && <strong class="fala-nome">{nome}</strong>}
+        <p aria-live="polite"><Digitado visto={d.visto} resto={d.resto} /></p>
+        <span class={d.pronto ? 'seguir seguir-pronto' : 'seguir'} aria-hidden="true" />
+      </div>
+      <button type="button" class="pular" onClick={(ev) => { ev.stopPropagation(); avancar() }}>Pular</button>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ região tomada
+const GRITO = ['A cozinha é nossa!', 'A feira é nossa!', 'O boteco é nosso!', 'O bairro inteiro é nosso!', 'A academia é nossa.', 'O sinal é nosso.', 'A terra é nossa.', 'O país é meu.', 'Mais um.', 'Mais um.', 'Tudo.']
+
+function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
+  const { regiao, skin, berinjelas, gemas } = cena
+  const ato = atoDaRegiao(regiao)
+  const nova = CONSTRUCOES.find((_, i) => regiaoPraLiberar(i) === regiao + 1 && i > 1)
+  const s = skin ? SKIN.get(skin) : null
+  useAvancar(avancar)
+  return (
+    <Cortina rotulo={GRITO[regiao] ?? 'Região tomada'} classe="conquista">
+      <div class="conquista-cartao">
+        <h2>{GRITO[regiao] ?? 'Mais um.'}</h2>
+        <div class="moldura"><Mapa rotulo={`${fala(REGIOES[regiao].nome)} muda de cor no mapa`} vista={(t) => ({ regioes: regiao, ato, t, mancha: { regiao: digitoDaRegiao(regiao), k: calmo() ? 1 : Math.max(0, Math.min(1, (t - 0.5) / 1.8)) } })} /></div>
+        <ul class="ganhos">
+          <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(berinjelas)}</span></li>
+          <li><Sprite nome="i_gema" escala={2} /><span>+{curto(gemas)} gemas</span></li>
+          {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
+          {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{s.nome}</strong></span></li>}
+        </ul>
+        <Botao foco aoClicar={avancar}>Ver o jornal</Botao>
+      </div>
+    </Cortina>
+  )
+}
+
+// ------------------------------------------------------------------ jornal
+function Jornal({ regiao }: { regiao: number }) {
+  const capa = CAPAS[regiao]
+  const ato = atoDaRegiao(regiao)
+  const j = JORNAL[ato]
+  const e = app.jogo.e
+  const foto = useRef<HTMLCanvasElement>(null)
+  useEffect(() => { foto.current!.getContext('2d')!.drawImage(fotoDoJornal(regiao, e), 0, 0) }, [regiao])
+  useAvancar(avancar)
+  return (
+    <Cortina rotulo="Jornal" classe="banca-de-jornal">
+      <article class={`jornal jornal-${ato}`}>
+        <header>
+          <h2>{fala(j.nome)}</h2>
+          <p><span>{j.lema}</span><span>Edição {regiao + 1}</span></p>
+        </header>
+        <h3>{fala(capa.manchete)}</h3>
+        <p class="jornal-linha">{fala(capa.linha)}</p>
+        <div class="jornal-corpo">
+          <canvas ref={foto} width={LARGURA_FOTO} height={ALTURA_FOTO} role="img" aria-label={`Foto: ${legumeDoCiclo(e.ciclo).nome} ao lado de ${nomeDoChefe(regiao, e.ciclo)}`} />
+          <p>{fala(capa.texto)}</p>
+          <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
+        </div>
+        <footer>
+          <Botao foco aoClicar={avancar}>Fechar o jornal</Botao>
+          <Botao tipo="claro" aoClicar={() => void enviarCartao()}>Mandar no grupo</Botao>
+        </footer>
+      </article>
+    </Cortina>
+  )
+}
+
+// ------------------------------------------------------------------ avisos grandes
+function Placa() {
+  useAvancar(avancar)
+  return (
+    <Cortina rotulo="Placa do celeiro" classe="placa-fundo" aoTocar={avancar}>
+      <div class="placa">
+        <h2>Mandamentos da horta</h2>
+        <ol>{placaDoCeleiro(app.jogo.e.regioes).map((m) => <li key={m}>{fala(m)}</li>)}</ol>
+        <Botao foco tipo="claro" aoClicar={avancar}>Voltar pra fazenda</Botao>
+      </div>
+    </Cortina>
+  )
+}
+
+function Ausencia({ segundos, ganho }: { segundos: number; ganho: number }) {
+  useAvancar(avancar)
+  return (
+    <Cortina rotulo="Enquanto você esteve fora" classe="ausencia" aoTocar={avancar}>
+      <div class="bilhete">
+        <Sprite nome="raposa_dorme" escala={3} />
+        <h2>A horta não te esperou</h2>
+        <p>Em {duracao(segundos)} sem você, a fazenda colheu <strong>{curto(ganho)}</strong>. A raposa ficou de vigia.</p>
+        <Botao foco aoClicar={avancar}>Guardar tudo</Botao>
+      </div>
+    </Cortina>
+  )
+}
+
+function Replantio() {
+  const { jogo } = app
+  const e = jogo.e
+  const proximo = legumeDoCiclo(e.ciclo + 1)
+  const n = sementesDoReplantio(e)
+  return (
+    <Cortina rotulo="Replantar" classe="replantio">
+      <div class="bilhete">
+        <Sprite nome="i_semente" escala={4} />
+        <h2>O mundo é {fala('{roxo}')}. E agora?</h2>
+        <p>Na lasanha, {proximo.feminino ? 'uma' : 'um'} {proximo.um} aprendeu direitinho como se faz. Se você replantar, é {proximo.feminino ? 'ela' : 'ele'} quem começa a próxima revolução.</p>
+        <dl class="troca">
+          <div><dt>Você ganha</dt><dd><strong>{n} sementes</strong>. Cada uma aumenta a produção em 10% pra sempre e compra genes no Banco Genético.</dd></div>
+          <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões e genes.</dd></div>
+          <div><dt>Fica pra trás</dt><dd>{fala('{Ls}')}, construções, melhorias e as doze regiões.</dd></div>
+        </dl>
+        <div class="escolha">
+          <Botao aoClicar={() => jogo.replantar()}>Replantar</Botao>
+          <Botao tipo="claro" foco aoClicar={avancar}>Ficar mais um pouco</Botao>
+        </div>
+      </div>
+    </Cortina>
+  )
+}
+
+function BancoCheio({ comecando }: { comecando: boolean }) {
+  return (
+    <Cortina rotulo="Banco Genético" classe="banco-fundo">
+      <div class="bilhete bilhete-largo">
+        <h2>Banco Genético</h2>
+        <Banco />
+        <Botao aoClicar={avancar}>{comecando ? `Começar o ciclo ${app.jogo.e.ciclo}` : 'Fechar'}</Botao>
+      </div>
+    </Cortina>
+  )
+}

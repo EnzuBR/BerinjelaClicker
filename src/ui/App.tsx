@@ -1,0 +1,121 @@
+// A moldura do jogo: palco de um lado, banca do outro, cenas por cima.
+import { useEffect } from 'preact/hooks'
+import { missaoAtual } from '../dados/missoes'
+import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
+import { SKINS } from '../dados/skins'
+import { AreaDoPalco } from './AreaDoPalco'
+import { CenaAtual } from './Cenas'
+import { Horta } from './Horta'
+import { alternarMudo, Mais } from './Mais'
+import { dificuldade, Mundo } from './Mundo'
+import { Botao, soltar, Sprite } from './pecas'
+import { Skins } from './Skins'
+import { Titulo } from './Titulo'
+import { Trofeus } from './Trofeus'
+import { app, irPara, mudar, ui, useTique, type Aba } from './vivo'
+
+const ABAS: [Aba, string, string][] = [
+  ['horta', 'Horta', 'i_cesta'], ['mundo', 'Mundo', 'i_globo'], ['skins', 'Skins', 'i_camiseta'], ['trofeus', 'Troféus', 'i_trofeu'], ['mais', 'Mais', 'i_mais'],
+]
+
+/** Onde vale a pena a pessoa olhar agora. */
+function chama(aba: Aba): boolean {
+  const e = app.jogo.e
+  if (ui.aba === aba) return false
+  if (missaoAtual(e).aba === aba && aba !== 'mundo') return true
+  if (aba === 'mundo') {
+    if (e.regioes >= QTD_REGIOES || app.jogo.luta || e.contadores.cliques < 20) return false
+    const d = dificuldade(e)
+    return d === 'moleza' || d === 'parelho'
+  }
+  // só cutuca pela loja de skins até a pessoa comprar a primeira
+  return aba === 'skins' && e.skins.length === 1 && SKINS.some((s) => s.preco && s.preco <= e.gemas)
+}
+
+function Abas() {
+  useTique('lento')
+  return (
+    <nav class="abas" aria-label="Seções">
+      {ABAS.map(([id, nome, icone]) => (
+        <button key={id} type="button" aria-current={ui.aba === id ? 'page' : undefined} class={chama(id) ? 'aba aba-chama' : 'aba'} onClick={(ev) => { soltar(ev); irPara(id) }}>
+          <Sprite nome={icone} escala={2} /><span>{nome}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function Conteudo() {
+  useTique('lento')
+  return (
+    <div class="conteudo" key={ui.aba + ui.pagina}>
+      {ui.aba === 'horta' ? <Horta /> : ui.aba === 'mundo' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
+    </div>
+  )
+}
+
+function BotaoDeSom() {
+  useTique('lento')
+  const o = app.jogo.e.opcoes
+  const mudo = o.musica === 0 && o.efeitos === 0
+  return <button type="button" class="som" aria-label={mudo ? 'Ligar o som' : 'Desligar o som'} onClick={(ev) => { soltar(ev); alternarMudo() }}><Sprite nome={mudo ? 'i_som_mudo' : 'i_som'} escala={2} /></button>
+}
+
+/** Atalhos que valem em qualquer lugar, menos dentro de campo de texto. */
+function useTeclado(): void {
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent): void => {
+      const { jogo } = app
+      const alvo = ev.target as HTMLElement
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || alvo.closest('input, textarea, select')) return
+      if (jogo.noTitulo || jogo.cena) return
+      if (ev.key === ' ') {
+        if (alvo.closest('button, a')) return
+        ev.preventDefault()
+        if (!ev.repeat) jogo.clicar()
+      } else if (ev.key === 'x' || ev.key === 'X') { if (!ev.repeat) jogo.clicarAlvo() } else if (ev.key === 'm' || ev.key === 'M') alternarMudo()
+      else if (ev.key >= '1' && ev.key <= '5') irPara(ABAS[Number(ev.key) - 1][0])
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
+}
+
+function OutraAba() {
+  return (
+    <div class="cortina ausencia" role="dialog" aria-modal="true" aria-label="Jogo aberto em outra aba">
+      <div class="bilhete">
+        <h2>A horta está em outra aba</h2>
+        <p>Pra não salvar uma partida por cima da outra, esta aqui parou.</p>
+        <Botao foco aoClicar={() => location.reload()}>Jogar nesta</Botao>
+      </div>
+    </div>
+  )
+}
+
+export function App() {
+  useTique('lento')
+  useTeclado()
+  const { jogo } = app
+  const e = jogo.e
+  const c = jogo.cena
+  const coberto = jogo.noTitulo || ui.outraAba || (c !== undefined && c.tipo !== 'dialogo')
+  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', !jogo.noTitulo && c?.tipo === 'dialogo' && 'em-conversa', jogo.resultado && !jogo.luta && 'com-resultado'].filter(Boolean).join(' ')
+  // o atributo muda as cores da banca: feira, propaganda e noite
+  const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
+  useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])
+  return (
+    <>
+      <div class={classes} inert={coberto && !jogo.noTitulo}>
+        <AreaDoPalco />
+        <div class="toldo"><p class="tabuleta">{ui.grafia} Clicker</p><BotaoDeSom /></div>
+        <Abas />
+        <Conteudo />
+        {ui.semSalvar && <p class="faixa-aviso" role="alert">Este navegador não deixou salvar. Copie o salvamento em Mais, Opções. <button type="button" onClick={() => mudar({ semSalvar: false })}>Entendi</button></p>}
+      </div>
+      {jogo.noTitulo && <Titulo />}
+      <CenaAtual />
+      {ui.outraAba && <OutraAba />}
+    </>
+  )
+}

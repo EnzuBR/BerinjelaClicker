@@ -1,0 +1,35 @@
+// A entrada. A fazenda já está atrás, funcionando.
+import { NOME_ATO, atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
+import { curto } from '../jogo/numeros'
+import { alternarMudo } from './Mais'
+import { Botao, soltar, Sprite } from './pecas'
+import { app, ui, useTique } from './vivo'
+
+export function Titulo() {
+  useTique('lento')
+  const { jogo, som } = app
+  const e = jogo.e
+  const nova = e.colhidasSempre === 0 && e.contadores.cliques === 0
+  const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
+  const entrar = (): void => {
+    som.ligar()
+    som.efeito('abrir')
+    jogo.noTitulo = false
+    if (nova) jogo.mostrar({ tipo: 'abertura' }, { tipo: 'ato', ato: 1 })
+    else jogo.voltar()
+    app.salvar()
+  }
+  return (
+    <div class="titulo">
+      <h1><span class="titulo-nome">{ui.grafia}</span><span class="titulo-clicker">Clicker</span></h1>
+      <div class="titulo-acoes">
+        <Botao foco aoClicar={entrar}>{nova ? 'Começar a revolução' : 'Continuar'}</Botao>
+        {!nova && <p>{e.ciclo > 1 && `Ciclo ${e.ciclo}. `}{e.regioes >= QTD_REGIOES ? 'O mundo é seu' : `${NOME_ATO[atoDaRegiao(e.regioes)]}, ${e.regioes} de ${QTD_REGIOES} regiões`}, {curto(e.berinjelas)} em caixa.</p>}
+      </div>
+      <footer>
+        <span class="estudio"><Sprite nome="raposa_dorme" escala={2} /><span>Raposo Studios<br />2023 a 2026</span></span>
+        <button type="button" class="som" aria-label={mudo ? 'Ligar o som' : 'Desligar o som'} onClick={(ev) => { soltar(ev); som.ligar(); alternarMudo() }}><Sprite nome={mudo ? 'i_som_mudo' : 'i_som'} escala={2} /></button>
+      </footer>
+    </div>
+  )
+}

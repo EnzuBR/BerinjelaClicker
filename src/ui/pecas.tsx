@@ -1,0 +1,147 @@
+// Peças pequenas usadas em toda a interface.
+import type { ButtonHTMLAttributes, ComponentChildren } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { alturaDoAtlas, larguraDoAtlas, QUADROS } from '../cena/atlas'
+import { heroi, LADO } from '../cena/heroi'
+import { ALTURA_CENA, medirTela, mirar } from '../cena/janela'
+import type { Folha, Ilustracao } from '../cena/quadrinhos'
+import type { Rosto } from '../dados/regioes'
+import { app } from './vivo'
+
+/** Um quadro do atlas dentro do HTML. */
+export function Sprite({ nome, escala = 2, apagado = false }: { nome: string; escala?: number; apagado?: boolean }) {
+  const q = QUADROS[nome]
+  if (!q) return null
+  const [x, y, w, h, ox, oy, fw, fh] = q
+  const px = (n: number): string => `${n * escala}px`
+  return (
+    <span class={apagado ? 'sprite sprite-apagado' : 'sprite'} style={{ width: px(fw), height: px(fh) }} aria-hidden="true">
+      <i style={{ left: px(ox), top: px(oy), width: px(w), height: px(h), backgroundSize: `${px(larguraDoAtlas())} ${px(alturaDoAtlas())}`, backgroundPosition: `${px(-x)} ${px(-y)}` }} />
+    </span>
+  )
+}
+
+/** A protagonista vestida, parada. */
+export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: string; escala?: number; rosto?: Rosto; apagado?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const ciclo = app.jogo.e.ciclo
+  useEffect(() => {
+    const g = ref.current!.getContext('2d')!
+    g.clearRect(0, 0, LADO, LADO)
+    g.drawImage(heroi({ skin, ciclo, rosto, comFiltro: true }), 0, 0)
+    if (!apagado) return
+    g.globalCompositeOperation = 'source-in'
+    g.fillStyle = '#231c35'
+    g.fillRect(0, 0, LADO, LADO)
+    g.globalCompositeOperation = 'source-over'
+  }, [skin, ciclo, rosto, apagado])
+  return <canvas ref={ref} class="retrato" width={LADO} height={LADO} style={{ width: `${LADO * escala}px`, height: `${LADO * escala}px` }} aria-hidden="true" />
+}
+
+type BotaoProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'class'> & {
+  class?: string
+  tipo?: 'forte' | 'claro' | 'perigo'
+  aoClicar: () => void
+  desligado?: boolean
+  foco?: boolean
+  children: ComponentChildren
+}
+
+/** Botão de verdade. Depois de um clique de mouse solta o foco, pra barra de espaço continuar sendo da horta. */
+export function Botao({ tipo = 'forte', aoClicar, desligado = false, foco = false, children, class: c = '', ...resto }: BotaoProps) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (foco) ref.current?.focus({ preventScroll: true }) }, [foco])
+  return (
+    <button {...resto} ref={ref} type="button" class={`botao botao-${tipo} ${c}`} aria-disabled={desligado} onClick={(ev) => { soltar(ev); if (!desligado) aoClicar(); else app.som.efeito('semSaldo') }}>
+      {children}
+    </button>
+  )
+}
+
+/** Tira o foco quando o clique foi de mouse ou dedo (detail > 0). No teclado o foco fica onde está. */
+export function soltar(ev: { detail: number; currentTarget: EventTarget | null }): void {
+  if (ev.detail > 0) (ev.currentTarget as HTMLElement | null)?.blur()
+}
+
+export function Barra({ k, rotulo, tom = '' }: { k: number; rotulo?: string; tom?: string }) {
+  const v = Math.max(0, Math.min(1, k))
+  return (
+    <span class={`barra ${tom}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(v * 100)} aria-label={rotulo}>
+      <span style={{ transform: `scaleX(${v})` }} />
+    </span>
+  )
+}
+
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
+export const calmo = (): boolean => semMovimento.matches
+
+/** Tela animada em pixel inteiro. `pintar` recebe o pincel já com a origem no meio da base. */
+export function Ilustra({ pintar, rotulo, minW = 124, minH = 130, class: c = '' }: { pintar: Ilustracao; rotulo: string; minW?: number; minH?: number; class?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const atual = useRef(pintar)
+  const inicio = useRef(0)
+  if (atual.current !== pintar) {
+    atual.current = pintar
+    inicio.current = 0
+  }
+  useEffect(() => {
+    const tela = ref.current!
+    const g = tela.getContext('2d')!
+    let id = 0
+    let antes = 0
+    const quadro = (agora: number): void => {
+      id = requestAnimationFrame(quadro)
+      if (antes) inicio.current += Math.min(0.1, (agora - antes) / 1000)
+      antes = agora
+      const { w, h } = medirTela(tela, minW, minH)
+      const e = app.jogo.e
+      const f: Folha = { g, w, h, hw: Math.floor(w / 2), topo: ALTURA_CENA - h, t: inicio.current, ciclo: e.ciclo, skin: e.skin, calmo: calmo() }
+      g.imageSmoothingEnabled = false
+      mirar(g, w, h)
+      atual.current(f)
+    }
+    id = requestAnimationFrame(quadro)
+    return () => cancelAnimationFrame(id)
+  }, [minW, minH])
+  return <div class={`ilustra ${c}`}><canvas ref={ref} role="img" aria-label={rotulo} /></div>
+}
+
+/** Texto que aparece letra por letra. Devolve o pedaço visível, se já acabou e um jeito de apressar. */
+export function useDigitar(texto: string, porSegundo = 38, altura = 0): { visto: string; resto: string; pronto: boolean; apressar: () => void } {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (calmo()) { setN(texto.length); return }
+    setN(0)
+    let i = 0
+    const id = window.setInterval(() => {
+      i++
+      setN(i)
+      const letra = texto[i - 1]
+      if (letra && letra !== ' ' && i % 2 && altura) app.som.voz(altura)
+      if (i >= texto.length) window.clearInterval(id)
+    }, 1000 / porSegundo)
+    return () => window.clearInterval(id)
+  }, [texto, porSegundo, altura])
+  return { visto: texto.slice(0, n), resto: texto.slice(n), pronto: n >= texto.length, apressar: () => setN(texto.length) }
+}
+
+/** O texto inteiro ocupa espaço desde o começo: a caixa não cresce enquanto digita. */
+export function Digitado({ visto, resto }: { visto: string; resto: string }) {
+  return <><span aria-hidden="true">{visto}<span class="invisivel">{resto}</span></span><span class="so-leitor">{visto + resto}</span></>
+}
+
+/** Avança cena com espaço, enter ou toque em qualquer lugar. */
+export function useAvancar(f: () => void): void {
+  const ref = useRef(f)
+  ref.current = f
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent): void => {
+      if (ev.repeat || (ev.key !== ' ' && ev.key !== 'Enter')) return
+      if ((ev.target as HTMLElement).closest('button, a, input, textarea, select')) return
+      ev.preventDefault()
+      ref.current()
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
+}

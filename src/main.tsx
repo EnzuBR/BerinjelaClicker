@@ -1,0 +1,151 @@
+import '@fontsource/jersey-10/latin-400.css'
+import '@fontsource/jersey-10/latin-ext-400.css'
+import '@fontsource/tiny5/latin-400.css'
+import '@fontsource/tiny5/latin-ext-400.css'
+import '@fontsource/jacquard-12/latin-400.css'
+import './estilos/base.css'
+import './estilos/palco.css'
+import './estilos/banca.css'
+import './estilos/cenas.css'
+import { render } from 'preact'
+import { carregarArte, pintarMundo } from './cena/atlas'
+import { CONQUISTA } from './dados/conquistas'
+import { legumeDoCiclo } from './dados/legumes'
+import { sortearGrafia } from './dados/nomes'
+import { novoEstado } from './jogo/estado'
+import { Jogo, type EfeitoDourado } from './jogo/motor'
+import { curto } from './jogo/numeros'
+import { carregar, CHAVE, salvar } from './jogo/salvar'
+import { Som } from './som/som'
+import { musicaDaVez, sonorizar } from './som/sonoplastia'
+import { App } from './ui/App'
+import { app, atualizar, avisar, bater, fala, mudar, ui } from './ui/vivo'
+
+const DOURADA: Record<EfeitoDourado, [string, string]> = {
+  safra: ['Safra Boa!', 'A fazenda produz 7x mais.'],
+  dedo: ['Dedo de Ouro!', 'Cada clique vale 20x mais. Corre.'],
+  xepa: ['Hora da Xepa!', 'Tudo na banca 25% mais barato.'],
+  achado: ['Achado!', 'Tinha um saco escondido atrás do celeiro.'],
+  chuva: ['Chuva de {ls}!', 'Pega no ar antes que caia.'],
+}
+
+/** Traduz o que o jogo anuncia em aviso na tela. */
+function anunciar(jogo: Jogo): void {
+  jogo.ouvir((ev) => {
+    switch (ev.tipo) {
+      case 'missao': avisar({ tipo: 'missao', titulo: 'Missão cumprida', texto: `${fala(ev.texto)}. +${curto(ev.premio)} gemas`, icone: 'i_certo' }); break
+      case 'conquista': {
+        const c = CONQUISTA.get(ev.id)
+        if (c) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
+        break
+      }
+      case 'recado': avisar({ tipo: 'recado', titulo: 'Narrador', texto: fala(ev.texto), oficial: ev.novoNarrador }); break
+      case 'douradaPegou': {
+        const [titulo, texto] = DOURADA[ev.efeito]
+        avisar({ tipo: 'dourada', titulo: fala(titulo), texto: ev.efeito === 'achado' ? `${texto} +${curto(ev.valor)}` : texto, icone: 'dourada' })
+        break
+      }
+      case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return
+      case 'replantou':
+        pintarMundo(ev.ciclo)
+        batizar(jogo)
+        mudar({ aba: 'horta', pagina: 'menu' })
+        break
+    }
+    atualizar()
+  })
+}
+
+/** Escolhe como o nome do jogo se escreve desta vez. */
+function batizar(jogo: Jogo): void {
+  const legume = legumeDoCiclo(jogo.e.ciclo)
+  ui.grafia = sortearGrafia(legume.id, ui.grafia, Math.random)
+  if (legume.id === 'berinjela' && !jogo.e.grafias.includes(ui.grafia)) jogo.e.grafias.push(ui.grafia)
+}
+
+/** Duas abas abertas salvariam uma por cima da outra: a mais nova fica, a antiga para. */
+function vigiarAbas(): void {
+  const eu = String(Math.random())
+  const chave = `${CHAVE}:aba`
+  try {
+    localStorage.setItem(chave, eu)
+  } catch {
+    return
+  }
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === chave && ev.newValue && ev.newValue !== eu) mudar({ outraAba: true })
+  })
+}
+
+async function iniciar(): Promise<void> {
+  const raiz = document.getElementById('app')!
+  await carregarArte()
+  const jogo = new Jogo(carregar() ?? novoEstado(Date.now()))
+  const som = new Som()
+  app.jogo = jogo
+  app.som = som
+  app.palco = null
+  app.salvar = () => {
+    if (ui.outraAba) return false
+    const ok = salvar(jogo.e, Date.now())
+    if (!ok && !ui.semSalvar) mudar({ semSalvar: true })
+    return ok
+  }
+  pintarMundo(jogo.e.ciclo)
+  batizar(jogo)
+  som.volumes(jogo.e.opcoes.musica, jogo.e.opcoes.efeitos)
+  sonorizar(jogo, som)
+  anunciar(jogo)
+  render(<App />, raiz)
+  vigiarAbas()
+
+  // o navegador só deixa tocar som depois do primeiro gesto
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => som.ligar(), { capture: true })
+
+  let antes = performance.now()
+  let rapido = 0
+  let lento = 0
+  let salvou = 0
+  const passar = (agora: number, visivel: boolean): void => {
+    const dt = (agora - antes) / 1000
+    antes = agora
+    if (ui.outraAba) return
+    if (dt > 90) {
+      // o aparelho dormiu com o jogo aberto: conta como ausência, não como jogo
+      jogo.e.salvoEm = Date.now() - dt * 1000
+      jogo.voltar()
+    } else jogo.tick(dt, visivel)
+    salvou += dt
+    if (salvou >= 10 && !jogo.noTitulo) {
+      salvou = 0
+      app.salvar()
+    }
+  }
+  const quadro = (agora: number): void => {
+    requestAnimationFrame(quadro)
+    const dt = Math.min(0.1, Math.max(0, (agora - antes) / 1000))
+    passar(agora, true)
+    app.palco?.quadro(dt)
+    rapido += dt
+    lento += dt
+    if (rapido >= 0.08) { rapido = 0; bater('rapido') }
+    if (lento >= 0.25) {
+      lento = 0
+      bater('lento')
+      som.musica(musicaDaVez(jogo))
+      document.title = jogo.noTitulo ? `${ui.grafia} Clicker` : `${curto(jogo.e.berinjelas)} | ${ui.grafia} Clicker`
+    }
+  }
+  requestAnimationFrame(quadro)
+  window.setInterval(() => { if (document.hidden) passar(performance.now(), false) }, 1000)
+  const guardar = (): void => { if (!jogo.noTitulo) app.salvar() }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar() })
+  window.addEventListener('pagehide', guardar)
+  jogo.ouvir((ev) => { if (ev.tipo === 'regiaoCaiu' || ev.tipo === 'replantou' || (ev.tipo === 'comprou' && ev.oque !== 'construcao')) guardar() })
+  if (import.meta.env.DEV) Object.assign(window, { jogo, app, ui })
+}
+
+iniciar().catch((erro: unknown) => {
+  console.error(erro)
+  document.getElementById('app')!.innerHTML = '<p class="falhou">A horta não carregou. Confira a internet e recarregue a página.</p>'
+})
