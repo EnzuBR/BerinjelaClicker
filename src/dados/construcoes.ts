@@ -44,7 +44,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'barraca', nome: 'Barraca de Feira', plural: 'Barracas de Feira', sprite: 'c_barraca',
     frase: 'Moça bonita não paga, mas também não leva.',
-    custo: 7100, producao: 24,
+    custo: 7300, producao: 24,
     niveis: [
       ['Grito de feirante', 'Ouvido em três bairros e um sonho.'],
       ['Prova aí, freguesa', 'Ninguém prova {l} sem tempero duas vezes.'],
@@ -56,7 +56,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'kombi', nome: 'Kombi da Colheita', plural: 'Kombis da Colheita', sprite: 'c_kombi',
     frase: 'Freio é opinião.',
-    custo: 1.2e5, producao: 260,
+    custo: 1.3e5, producao: 300,
     niveis: [
       ['Motor que pega', 'Na segunda tentativa. Na descida.'],
       ['Alto-falante no teto', 'Olha {a} {l}, dona Maria!'],
@@ -68,7 +68,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'boteco', nome: 'Boteco {Roxo}', plural: 'Botecos {Roxos}', sprite: 'c_boteco',
     frase: 'Fiado só amanhã.',
-    custo: 1.7e6, producao: 2800,
+    custo: 1.2e6, producao: 2000,
     niveis: [
       ['Torresmo vegano', 'É {l}. Tudo é {l}.'],
       ['Mesa amarela', 'Bamba de fábrica.'],
@@ -80,7 +80,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'estufa', nome: 'Estufa Gourmet', plural: 'Estufas Gourmet', sprite: 'c_estufa',
     frase: 'Aqui {a} {l} cresce ouvindo jazz.',
-    custo: 2e7, producao: 26000,
+    custo: 1.8e7, producao: 24000,
     niveis: [
       ['Adubo artesanal', 'É o mesmo. A embalagem é preta.'],
       ['Jazz ao vivo', 'O saxofonista recebe em {l}.'],
@@ -92,7 +92,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'robo', nome: 'Planta Robotizada', plural: 'Plantas Robotizadas', sprite: 'c_robo',
     frase: 'Metade planta, metade máquina, 100% sem férias.',
-    custo: 3.5e8, producao: 3.9e5,
+    custo: 1.9e8, producao: 2.1e5,
     niveis: [
       ['Óleo vegetal', 'Ela acha de mau gosto.'],
       ['Atualização de folha', 'Reinicie a planta para concluir.'],
@@ -104,7 +104,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'tv', nome: 'TV {L}', plural: 'TVs {L}', sprite: 'c_tv',
     frase: 'Passa {l} 24 horas. De madrugada, reprise.',
-    custo: 7e9, producao: 6.6e6,
+    custo: 3.5e9, producao: 3.3e6,
     niveis: [
       ['Novela das nove', 'A vilã é um garfo.'],
       ['Merchan discreto', 'Compre {l}. Compre {l}.'],
@@ -116,7 +116,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'predio', nome: 'Latifúndio Vertical', plural: 'Latifúndios Verticais', sprite: 'c_predio',
     frase: '80 andares de {l} e um porteiro, o Wanderley.',
-    custo: 2.6e11, producao: 2.1e8,
+    custo: 1.3e11, producao: 1e8,
     niveis: [
       ['Elevador de serviço', '{As} {ls} vão no social.'],
       ['Assembleia geral', 'Durou nove horas. A pauta era a garagem.'],
@@ -128,7 +128,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'ministerio', nome: 'Ministério {da} {L}', plural: 'Ministérios {da} {L}', sprite: 'c_ministerio',
     frase: 'Cuida de tudo que é {roxo}. E agora tudo é {roxo}.',
-    custo: 8.5e12, producao: 5.9e9,
+    custo: 3.8e12, producao: 2.6e9,
     niveis: [
       ['Carimbo duplo', 'Um pra aprovar, outro pra aprovar.'],
       ['Feriado da Colheita', 'Folga obrigatória. Trabalhando.'],
@@ -140,7 +140,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'satelite', nome: 'Satélite {Roxo}', plural: 'Satélites {Roxos}', sprite: 'c_satelite',
     frase: 'Fotossíntese em órbita. Também vê você.',
-    custo: 3.7e14, producao: 2.3e11,
+    custo: 1.4e14, producao: 8.8e10,
     niveis: [
       ['Antena de bombril', 'Pega até pensamento.'],
       ['Zoom de 400x', 'Dá pra ler o seu extrato.'],
@@ -152,7 +152,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'planeta', nome: 'Planeta {L}', plural: 'Planetas {L}', sprite: 'c_planeta',
     frase: 'E, por fim, se fez {a} {l}.',
-    custo: 1.5e16, producao: 9.2e12,
+    custo: 5.7e15, producao: 3.4e12,
     niveis: [
       ['Gravidade local', 'Só puxa pra baixo quem discorda.'],
       ['Anel de casca', 'Descascado à mão. Muitas mãos.'],

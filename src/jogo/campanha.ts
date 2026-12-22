@@ -61,7 +61,7 @@ export function vencerBatalha(e: Estado): Avanco {
 }
 
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
-export const COLHEITA_REFERENCIA = 3.8e19
+export const COLHEITA_REFERENCIA = 1e19
 
 export function sementesDoReplantio(e: Estado): number {
   if (e.regioes < QTD_REGIOES) return 0

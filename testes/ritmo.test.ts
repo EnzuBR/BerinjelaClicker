@@ -15,8 +15,20 @@ describe('ritmo da campanha', () => {
       expect(p.estado.tempoCiclo).toBeLessThan(8 * HORA)
     }
   })
-  it('o primeiro chefe cai antes de esfriar', () => {
-    for (const p of partidas) expect(p.regioes[0].tempo).toBeLessThan(10 * 60)
+  it('o primeiro chefe dá trabalho, mas cai antes de esfriar', () => {
+    for (const p of partidas) {
+      expect(p.regioes[0].tempo).toBeGreaterThan(7 * 60)
+      expect(p.regioes[0].tempo).toBeLessThan(14 * 60)
+    }
+  })
+  it('quem clica devagar e erra o alvo também chega ao fim, e quem é fera não passa voando', () => {
+    const lento = simularCampanha({ semente: 7, naHorta: 3, perfil: { cps: 4, reacao: 0.6, mira: 0.35, pontaria: 0.45 } })
+    expect(lento.regioes[0].tempo).toBeLessThan(18 * 60)
+    expect(lento.estado.regioes).toBe(12)
+    expect(lento.estado.tempoCiclo).toBeLessThan(11 * HORA)
+    const fera = simularCampanha({ semente: 7, naHorta: 7, perfil: { cps: 9, reacao: 0.28, mira: 0.15, pontaria: 0.95 } })
+    expect(fera.regioes[0].tempo).toBeGreaterThan(6 * 60)
+    expect(fera.estado.tempoCiclo).toBeGreaterThan(3.5 * HORA)
   })
   it('ninguém fica olhando pra tela sem ter o que comprar', () => {
     for (const p of partidas) {
@@ -28,7 +40,7 @@ describe('ritmo da campanha', () => {
     const [p] = partidas
     const n = sementesDoReplantio(p.estado)
     expect(n).toBeGreaterThanOrEqual(9)
-    expect(n).toBeLessThanOrEqual(20)
+    expect(n).toBeLessThanOrEqual(16)
     const segundo = simularCampanha({ semente: 8, estado: replantar(p.estado) })
     expect(segundo.estado.tempoCiclo).toBeLessThan(p.estado.tempoCiclo * 0.75)
   })

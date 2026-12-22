@@ -62,7 +62,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Chega de banho-maria!',
       recado: 'A Dona Neide mandou te buscar. Traga azeite.',
     },
-    tempo: 45, hp: [280, 590, 1100, 1600],
+    tempo: 45, hp: [280, 990, 1200, 2400],
   },
   {
     id: 'feira', nome: 'Feira de Domingo', lugar: 'Do outro lado da rua', ato: 1, cenario: 'feira',
@@ -80,7 +80,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Levou uma, leva duas!',
       recado: 'O Osvaldo quer te ver. Ele tá juntando fruta.',
     },
-    tempo: 45, hp: [3100, 4200, 5500, 10000],
+    tempo: 45, hp: [3800, 5500, 6700, 18000],
   },
   {
     id: 'boteco', nome: 'Boteco do Jair', lugar: 'Na esquina, desde sempre', ato: 1, cenario: 'boteco',
@@ -98,7 +98,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Faltou cobrar os 10%.',
       recado: 'O Jair vai te atender. É sério dessa vez.',
     },
-    tempo: 45, hp: [15000, 34000, 48000, 68000],
+    tempo: 45, hp: [34000, 58000, 76000, 1.3e5],
   },
   {
     id: 'restaurante', nome: 'Le Berinjéle', lugar: 'O último da rua, e o mais caro', ato: 1, cenario: 'restaurante',
@@ -116,7 +116,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mais espuma! É conceitual!',
       recado: 'O chef te espera. Com reserva, claro.',
     },
-    tempo: 50, hp: [1.5e5, 4.3e5, 1.1e6, 2e6],
+    tempo: 50, hp: [2.5e5, 6.5e5, 1.1e6, 1.6e6],
   },
   {
     id: 'academia', nome: 'Academia Corpo & Marmita', lugar: 'Sul e Sudeste', ato: 2, cenario: 'academia',
@@ -134,7 +134,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Só mais uma. Só mais uma. Só mais uma.',
       recado: 'O Kléber tá aquecendo. É o quarto aquecimento.',
     },
-    tempo: 50, hp: [3.8e6, 1e7, 1.6e7, 7e7],
+    tempo: 50, hp: [5.2e6, 1.3e7, 1.8e7, 5.6e7],
   },
   {
     id: 'estudio', nome: 'Reality Panela Quente', lugar: 'Nordeste, ao vivo', ato: 2, cenario: 'estudio',
@@ -152,7 +152,7 @@ export const REGIOES: Regiao[] = [
       furia: 'TROCA A LUZ! TROCA! TROCA!',
       recado: 'Os jurados te chamaram. Leva lenço.',
     },
-    tempo: 50, hp: [9.2e7, 1.8e8, 2.9e8, 7.1e8],
+    tempo: 50, hp: [9.3e7, 1.5e8, 2e8, 5.1e8],
   },
   {
     id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',
@@ -170,7 +170,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Eu tenho outro avião. Tenho doze.',
       recado: 'O patrão vem aí. De avião, que é mais perto.',
     },
-    tempo: 55, hp: [3.7e9, 1.1e10, 1.4e10, 5.7e10],
+    tempo: 55, hp: [2.7e9, 6e9, 9.4e9, 4.3e10],
   },
   {
     id: 'brasilia', nome: 'CPI {da} {L}', lugar: 'Brasília', ato: 2, cenario: 'brasilia',
@@ -188,7 +188,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mudou a norma. Agora são quatro vias.',
       recado: 'O deputado vai te receber. Traga três vias.',
     },
-    tempo: 60, hp: [1.3e11, 2.8e11, 8.4e11, 2e12],
+    tempo: 60, hp: [5.7e10, 2e11, 2.4e11, 1.1e12],
   },
   {
     id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
@@ -205,7 +205,7 @@ export const REGIOES: Regiao[] = [
       vence: 'Volte sempre! Sua senha é o número DOIS!',
       recado: 'O Tio Combo te chamou. Acho que é promoção.',
     },
-    tempo: 60, hp: [9.7e12, 2.9e13, 3.9e13, 6.9e13],
+    tempo: 60, hp: [2.7e12, 8.4e12, 1.7e13, 2.9e13],
   },
   {
     id: 'vilarejo', nome: 'Vilarejo da Nonna', lugar: 'Itália', ato: 3, cenario: 'vilarejo',
@@ -223,7 +223,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Já limpou? Então repete.',
       recado: 'A Nonna mandou entrar. E mandou comer.',
     },
-    tempo: 60, hp: [5.1e14, 1.4e15, 1.9e15, 3.9e15],
+    tempo: 60, hp: [2.9e14, 4e14, 8.6e14, 2e15],
   },
   {
     id: 'cupula', nome: 'Cúpula Mundial dos Chefs', lugar: 'O resto do mundo', ato: 3, cenario: 'cupula',
@@ -241,7 +241,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Votação em regime de urgência.',
       recado: 'A Madame abriu a sessão. A pauta é você.',
     },
-    tempo: 60, hp: [3.4e16, 7.5e16, 8.6e16, 2.4e17],
+    tempo: 60, hp: [1.4e16, 3.3e16, 4.1e16, 1.1e17],
   },
   {
     id: 'ultima', nome: 'A Última Cozinha', lugar: 'Rua das Abobrinhas, 24', ato: 3, cenario: 'ultima_cozinha',
@@ -257,7 +257,7 @@ export const REGIOES: Regiao[] = [
       depois: [n('E, por fim, se fez {a} {l}.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
-    tempo: 60, hp: [1.1e17, 1.2e17, 5.3e17, 1.5e18],
+    tempo: 60, hp: [5.4e16, 5.6e16, 5.8e16, 3.6e17],
   },
 ]
 
