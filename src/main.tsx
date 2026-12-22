@@ -1,7 +1,6 @@
+// um arquivo só por fonte: com o latin-ext junto, o Safari dá a fonte por carregada antes de baixar os números
 import '@fontsource/jersey-10/latin-400.css'
-import '@fontsource/jersey-10/latin-ext-400.css'
 import '@fontsource/tiny5/latin-400.css'
-import '@fontsource/tiny5/latin-ext-400.css'
 import '@fontsource/jacquard-12/latin-400.css'
 import './estilos/base.css'
 import './estilos/palco.css'
