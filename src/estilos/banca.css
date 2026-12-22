@@ -36,15 +36,15 @@
 .cartaz-topo { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; min-height: 32px; color: var(--cartaz-titulo); }
 .cartaz-faz { line-height: 20px; }
 .cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); line-height: 20px; }
-.cartaz .preco { justify-self: end; align-items: center; margin: 4px 0 0 -8px; min-height: 32px; font-size: 30px; line-height: 28px; }
-.cartaz .preco small { font-size: 20px; line-height: 22px; }
+.cartaz .preco { justify-self: end; align-items: center; min-width: 64px; margin: 4px 0 0; min-height: 32px; font-size: 30px; line-height: 28px; }
 .cartazes-vitrine li:nth-child(n + 5) { display: none; }
 .cartaz[aria-disabled='true'] { background-color: color-mix(in srgb, var(--cartaz) 45%, var(--parede)); }
 .cartaz:not([aria-disabled='true']):active, .item:not([aria-disabled='true']):active { transform: translateY(4px); }
 @media (hover: hover) { .cartaz:not([aria-disabled='true']):hover { background-color: color-mix(in srgb, var(--cartaz) 70%, #fff); } }
 
 .preco { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; padding: 0 8px 4px; background: var(--selo); color: var(--selo-letra); white-space: nowrap; }
-[aria-disabled='true'] .preco { background: var(--preco-fora); color: var(--preco-fora-letra); }
+/* a etiqueta mostra quanto a pessoa já juntou: vai enchendo da esquerda e troca de cor quando dá pra comprar */
+[aria-disabled='true'] .preco { background: linear-gradient(var(--preco-junta), var(--preco-junta)) 0 0 / calc(var(--k, 0) * 100%) 100% no-repeat var(--preco-fora); color: var(--preco-fora-letra); }
 
 .ver-mais { display: block; width: 100%; min-height: 40px; text-align: center; color: var(--letra-fraca); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 
@@ -220,12 +220,12 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
 
   /* com o dedo, cartaz desliza de lado */
   .cartazes { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
-  .cartazes li, .cartazes-vitrine li:nth-child(n + 5) { display: grid; flex: 0 0 248px; scroll-snap-align: start; }
+  .cartazes li, .cartazes-vitrine li:nth-child(n + 5) { display: grid; flex: 0 0 min(300px, 78vw); scroll-snap-align: start; }
   .ver-mais { display: none; }
   .cartaz { padding: 4px 8px 8px 12px; }
   .cartaz-topo { padding-right: 64px; }
   .cartaz .preco { position: absolute; top: 4px; right: 4px; margin: 0; min-height: 28px; font-size: 20px; line-height: 22px; }
-  .cartaz .preco small { display: none; }
+
   .lotes button { min-width: 56px; }
   .item { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 12px 24px 8px; }
   .item-de { display: none; }

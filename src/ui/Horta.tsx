@@ -13,15 +13,16 @@ const VITRINE = 4
 /** comprar de dez em dez só interessa a quem já tem uma horta */
 const HORTA_FEITA = 10
 
-/** "em 2min 10s", ou nada se já dá ou se vai demorar demais pra importar. */
-function espera(custo: number, tem: number, porSegundo: number): string {
-  if (tem >= custo || porSegundo <= 0) return ''
-  const s = (custo - tem) / porSegundo
-  return s < 1 ? 'já já' : s > 36000 ? '' : `em ${duracao(s)}`
+/** "Faltam 35 berinjelas (uns 12s no ritmo da horta)", pra quem para o mouse em cima. Nada se já dá. */
+function falta(custo: number, tem: number, porSegundo: number): string | undefined {
+  if (tem >= custo) return undefined
+  const s = porSegundo > 0 ? (custo - tem) / porSegundo : Infinity
+  return fala(`Faltam ${curto(Math.ceil(custo - tem))} {ls}${s < 36000 ? ` (uns ${duracao(Math.max(1, s))} no ritmo da horta)` : ''}`)
 }
 
-function Preco({ custo, falta, qtd = 1 }: { custo: number; falta: string; qtd?: number }) {
-  return <span class="preco">{qtd > 1 && <b>{qtd}x</b>}<span>{curto(custo)}</span>{falta && <small>{falta}</small>}</span>
+/** A etiqueta enche conforme a pessoa junta, em vinte degraus. */
+function Preco({ custo, tem, qtd = 1 }: { custo: number; tem: number; qtd?: number }) {
+  return <span class="preco" style={{ '--k': Math.floor(Math.min(1, tem / custo) * 20) / 20 }}>{qtd > 1 && <b>{qtd}x</b>}<span>{curto(custo)}</span></span>
 }
 
 export function Horta() {
@@ -47,11 +48,11 @@ export function Horta() {
               const pode = e.berinjelas >= custo
               return (
                 <li key={m.id}>
-                  <button type="button" class="cartaz" aria-disabled={!pode} onClick={(ev) => { soltar(ev); jogo.comprarMelhoria(m.id) }}>
+                  <button type="button" class="cartaz" aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarMelhoria(m.id) }}>
                     <span class="cartaz-topo"><Sprite nome={m.icone} escala={1} /><strong>{fala(m.nome)}</strong></span>
                     <span class="cartaz-faz">{fala(m.faz)}</span>
                     <span class="cartaz-piada">{fala(m.piada)}</span>
-                    <Preco custo={custo} falta={espera(custo, e.berinjelas, porSegundo)} />
+                    <Preco custo={custo} tem={e.berinjelas} />
                   </button>
                 </li>
               )
@@ -79,7 +80,7 @@ export function Horta() {
           const fatia = soma > 0 ? partes[i] / soma : 0
           return (
             <li key={c.id}>
-              <button type="button" class="item" aria-disabled={!pode} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
+              <button type="button" class="item" aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
                 <span class="item-arte"><Sprite nome={c.sprite} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
@@ -87,7 +88,7 @@ export function Horta() {
                   <span class="item-frase">{fala(c.frase)}</span>
                 </span>
                 <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
-                <Preco custo={custo} falta={espera(custo, e.berinjelas, porSegundo)} qtd={qtd} />
+                <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />
               </button>
             </li>
           )
