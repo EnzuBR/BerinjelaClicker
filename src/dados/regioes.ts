@@ -1,0 +1,256 @@
+// As doze regiões da conquista, com quem defende cada uma.
+// `hp` = três escaramuças + chefe, calibrado por `npm run simular`.
+
+export type TipoTruque =
+  | 'frigideira' | 'tomates' | 'conta' | 'espuma' | 'halter' | 'jurados' | 'aviao' | 'formularios' | 'camadas' | 'mangia' | 'votos' | 'ultima'
+
+export type Rosto = 'neutra' | 'feliz' | 'brava' | 'assustada' | 'malvada' | 'contente' | 'vazia' | 'dormindo' | 'ferida' | 'pisca'
+/** quem fala: a protagonista, o chefe (ou um jurado), ou o narrador */
+export type Fala = { quem: 'beri' | 'chefe' | 'narrador' | 'voz'; texto: string; rosto?: Rosto; sprite?: string; nome?: string }
+
+export interface Inimigo {
+  id: string
+  nome: string
+  fala: string
+}
+
+export interface Regiao {
+  id: string
+  nome: string
+  lugar: string
+  ato: 1 | 2 | 3
+  cenario: string
+  inimigos: [Inimigo, Inimigo, Inimigo]
+  chefe: {
+    nome: string
+    titulo: string
+    truque: TipoTruque
+    sprite: string
+    /** explica o truque antes da luta */
+    dica: string
+    antes: Fala[]
+    depois: Fala[]
+    /** o que diz quando ganha de você */
+    vence: string
+  }
+  tempo: number
+  hp: [number, number, number, number]
+}
+
+const b = (texto: string, rosto: Rosto = 'feliz'): Fala => ({ quem: 'beri', texto, rosto })
+const c = (texto: string, sprite?: string, nome?: string): Fala => ({ quem: 'chefe', texto, sprite, nome })
+const n = (texto: string): Fala => ({ quem: 'narrador', texto })
+
+export const REGIOES: Regiao[] = [
+  {
+    id: 'cozinha', nome: 'Cozinha da Dona Neide', lugar: 'Rua das Abobrinhas, 24', ato: 1, cenario: 'cozinha',
+    inimigos: [
+      { id: 'garfo', nome: 'Garfo', fala: 'Eu furo primeiro e pergunto depois.' },
+      { id: 'ralador', nome: 'Ralador', fala: 'Chega mais perto. Mais.' },
+      { id: 'panela', nome: 'Panela de Pressão', fala: 'TSSSSS! Isso foi uma ameaça.' },
+    ],
+    chefe: {
+      nome: 'Dona Neide', titulo: '43 anos de fogão', truque: 'frigideira', sprite: 'neide_normal',
+      dica: 'Quando a frigideira subir, pare de clicar. Quando descer, desconte.',
+      antes: [c('Uai. {A} {l} tá andando.'), b('Hoje não tem lasanha, Dona Neide.', 'brava'), c('Tem sim. Já até ralei o queijo.')],
+      depois: [c('Tá bom, tá bom. Fica com a cozinha. Mas lava a louça depois.', 'neide_ferida'), b('Gente! A gente tem uma cozinha!', 'contente'), n('Naquela noite, pela primeira vez, ninguém virou almoço.')],
+      vence: 'Volta quando aprender a desviar, minha filha.',
+    },
+    tempo: 45, hp: [280, 590, 1100, 1600],
+  },
+  {
+    id: 'feira', nome: 'Feira de Domingo', lugar: 'Do outro lado da rua', ato: 1, cenario: 'feira',
+    inimigos: [
+      { id: 'pombo', nome: 'Pombo', fala: 'Prru. (Ele trabalha pro Osvaldo.)' },
+      { id: 'caixote', nome: 'Caixote', fala: 'Aqui só entra. Não sai.' },
+      { id: 'carrinho', nome: 'Carrinho de Feira', fala: 'Minha roda trava. Meu ódio, não.' },
+    ],
+    chefe: {
+      nome: 'Seu Osvaldo', titulo: 'Feirante de terceira geração', truque: 'tomates', sprite: 'osvaldo_normal',
+      dica: 'Clique nas frutas no ar antes que acertem {a} {n}. Elas voltam pro dono.',
+      antes: [c('Olha {a} {l}! Olha {a} {l} fresquinha!'), b('Fresquinha é a sua barraca, seu Osvaldo.', 'brava'), c('Ela fala?! Então é dois por cinco!')],
+      depois: [c('Leva tudo. Já era hora da xepa mesmo.', 'osvaldo_ferida'), b('Quem tem caule é amigo! Soltem os tomates também!', 'contente'), n('Os tomates choraram. Era só molho, mas valeu a intenção.')],
+      vence: 'Freguesa brava é freguesa que volta!',
+    },
+    tempo: 45, hp: [3100, 4200, 5500, 10000],
+  },
+  {
+    id: 'boteco', nome: 'Boteco do Jair', lugar: 'Na esquina, desde sempre', ato: 1, cenario: 'boteco',
+    inimigos: [
+      { id: 'espetinho', nome: 'Espetinho', fala: 'Eu também já fui contra. Olha eu agora.' },
+      { id: 'copo', nome: 'Chope', fala: 'Enche que eu conto tudo.' },
+      { id: 'mesa', nome: 'Mesa Bamba', fala: 'Quem me calçou com guardanapo vai pagar.' },
+    ],
+    chefe: {
+      nome: 'Garçom Jair', titulo: '15 anos fingindo que não viu', truque: 'conta', sprite: 'jair_normal',
+      dica: 'Chegou a conta, o tempo voa. Clique 3 vezes nela pra pagar logo.',
+      antes: [b('Garçom! Ô, garçom! GARÇOM!', 'brava'), c('Já vou.'), n('Ele não foi.')],
+      depois: [c('Saindo a saideira.', 'jair_ferida'), b('Põe na conta.', 'contente'), c('Que conta? ...Ah, maldita.', 'jair_ferida'), n('O bar passou a servir só água. A revolução bebeu mesmo assim.')],
+      vence: 'Quer que embrulhe a derrota pra viagem?',
+    },
+    tempo: 45, hp: [15000, 34000, 48000, 68000],
+  },
+  {
+    id: 'restaurante', nome: 'Le Berinjéle', lugar: 'O último da rua, e o mais caro', ato: 1, cenario: 'restaurante',
+    inimigos: [
+      { id: 'taca', nome: 'Taça de Cristal', fala: 'Sinto notas de... petulância.' },
+      { id: 'souschef', nome: 'Sous-chef', fala: 'Oui, chef! Oui, chef! Socorro, chef!' },
+      { id: 'prato', nome: 'Prato Gigante', fala: 'A porção é pequena. Você é que não entendeu.' },
+    ],
+    chefe: {
+      nome: 'Chef Gaston', titulo: 'Francês de Osasco', truque: 'espuma', sprite: 'gaston_normal',
+      dica: 'A espuma amortece os golpes. Estoure as bolhas clicando nelas.',
+      antes: [c('Mon Dieu! {Uma} {l} na frente do salão!'), b('Quatrocentos reais num prato com três de nós.', 'brava'), c('E ainda cobro a rolha.')],
+      depois: [c('Eu... eu sou de Osasco.', 'gaston_ferida'), b('A gente sabe, Gastão.', 'feliz'), n('O bairro era {das} {ls}. E o bairro, como se sabe, é onde tudo começa a dar errado.')],
+      vence: 'Non, non. Volte para o acompanhamento.',
+    },
+    tempo: 50, hp: [1.5e5, 4.3e5, 1.1e6, 2e6],
+  },
+  {
+    id: 'academia', nome: 'Academia Corpo & Marmita', lugar: 'Sul e Sudeste', ato: 2, cenario: 'academia',
+    inimigos: [
+      { id: 'whey', nome: 'Pote de Whey', fala: 'Baunilha é fraqueza.' },
+      { id: 'halter', nome: 'Halter', fala: 'Quatro de doze. Comigo.' },
+      { id: 'coach', nome: 'Coach', fala: 'Você já tentou não ser derrotado?' },
+    ],
+    chefe: {
+      nome: 'Kléber Fit', titulo: '1,2 milhão de seguidores, zero carboidrato', truque: 'halter', sprite: 'kleber_alto',
+      dica: 'Barra no alto, guarda aberta: vale o triplo. Barra embaixo, vale metade.',
+      antes: [c('Bora, família! Hoje é dia de picar legume!'), b('Você come a gente com frango há nove anos, Kléber.', 'brava'), c('Proteína não tem sentimento, guerreira.', 'kleber_baixo')],
+      depois: [c('Falhou o braço. Falhou tudo.', 'kleber_ferida'), b('Quer um emprego?', 'feliz'), c('Com carteira assinada?', 'kleber_ferida'), b('Claro que não.', 'malvada'), n('A primeira contratação do novo regime. Kléber seguiu comendo de marmita. Ninguém perguntou o que tinha dentro.')],
+      vence: 'Descansa um minuto e volta. Eu conto.',
+    },
+    tempo: 50, hp: [3.8e6, 1e7, 1.6e7, 7e7],
+  },
+  {
+    id: 'estudio', nome: 'Reality Panela Quente', lugar: 'Nordeste, ao vivo', ato: 2, cenario: 'estudio',
+    inimigos: [
+      { id: 'camera', nome: 'Câmera 2', fala: 'Chora virada pra cá.' },
+      { id: 'cronometro', nome: 'Cronômetro', fala: 'Faltam dez segundos. Faltavam.' },
+      { id: 'eliminado', nome: 'Participante Eliminado', fala: 'Eu só queria mostrar a minha verdade.' },
+    ],
+    chefe: {
+      nome: 'Os Três Jurados', titulo: 'Lágrima, Berro e Jejum', truque: 'jurados', sprite: 'jurado_berro',
+      dica: 'Clique só no jurado com a luz acesa. No errado, você é REPROVADA.',
+      antes: [c('Esse prato me lembrou a minha avó.', 'jurado_lagrima', 'Lágrima'), c('TÁ CRU! TÁ VIVO! TÁ FALANDO!', 'jurado_berro', 'Berro'), c('Eu não como.', 'jurado_jejum', 'Jejum'), b('Meu prato de hoje são vocês.', 'malvada')],
+      depois: [c('VOCÊ... TEM... TÉCNICA!', 'jurado_berro', 'Berro'), b('Apaga a luz do palco. Agora só tem um canal.', 'malvada'), n('A audiência foi de 100%. As outras emissoras concordaram em fechar.')],
+      vence: 'VOCÊ ESTÁ ELIMINADA! Volta depois do comercial!',
+    },
+    tempo: 50, hp: [9.2e7, 1.8e8, 2.9e8, 7.1e8],
+  },
+  {
+    id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',
+    inimigos: [
+      { id: 'drone', nome: 'Drone', fala: 'Bzzz. Mão de obra localizada.' },
+      { id: 'colheitadeira', nome: 'Colheitadeira', fala: 'Eu colho vocês de mil em mil.' },
+      { id: 'dupla', nome: 'Dupla Sertaneja', fala: 'Essa é pra quem planta saudade.' },
+    ],
+    chefe: {
+      nome: 'Rei do Agro', titulo: 'Dono até onde a vista cansa', truque: 'aviao', sprite: 'agro_normal',
+      dica: 'Derrube o avião com 4 cliques. Se ele passar, sua fazenda para de atacar.',
+      antes: [c('Sabe quanto rende um hectare de {l}, moça?'), b('Sei. Eu nasci num.', 'neutra'), c('Então sabe que quem manda é quem tem a terra.'), b('Sei. Por isso eu vim.', 'brava')],
+      depois: [c('E o que você vai fazer com tudo isso?', 'agro_ferida'), b('A mesma coisa. Só que maior.', 'malvada'), n('As plantas comemoraram a noite toda. De manhã, a sirene tocou no horário de sempre.')],
+      vence: 'Aqui, legume só levanta pra ir pro caminhão.',
+    },
+    tempo: 55, hp: [3.7e9, 1.1e10, 1.4e10, 5.7e10],
+  },
+  {
+    id: 'brasilia', nome: 'CPI {da} {L}', lugar: 'Brasília', ato: 2, cenario: 'brasilia',
+    inimigos: [
+      { id: 'assessor', nome: 'Assessor do Assessor', fala: 'Vou estar verificando e retornando.' },
+      { id: 'carro_oficial', nome: 'Carro Oficial', fala: 'Nem o motorista sabe quem vai atrás.' },
+      { id: 'cafezinho', nome: 'Cafezinho', fala: 'Fraco e doce. É a base do governo.' },
+    ],
+    chefe: {
+      nome: 'Deputado Alcatra', titulo: 'Relator, suplente e churrasqueiro', truque: 'formularios', sprite: 'deputado_normal',
+      dica: 'Ele tem imunidade. Carimbe os formulários na ordem dos números pra derrubar.',
+      antes: [c('Vossa Excelência {a} {l} está convocada!'), b('Com que acusação?', 'neutra'), c('Formação de quadrilha. São hortaliças demais.')],
+      depois: [c('Podemos conversar. Eu tenho uma emenda...', 'deputado_ferida'), b('Agora só existe uma legenda, deputado. {A} {roxa}.', 'malvada'), n('Na posse choveu pétala, teve desfile e um decreto de quatro páginas que ninguém leu em voz alta.')],
+      vence: 'A sessão está encerrada. O almoço, servido.',
+    },
+    tempo: 60, hp: [1.3e11, 2.8e11, 8.4e11, 2e12],
+  },
+  {
+    id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
+    inimigos: [
+      { id: 'batata', nome: 'Batata Frita', fala: 'Acompanha tudo. Não sente nada.' },
+      { id: 'refri', nome: 'Refri de Dois Litros', fala: 'Refil infinito. Paciência, não.' },
+      { id: 'torcedor', nome: 'Torcedor', fala: 'Eu nem sei que esporte é esse.' },
+    ],
+    chefe: {
+      nome: 'Tio Combo', titulo: 'Número 1, sem picles', truque: 'camadas', sprite: 'combo_0',
+      dica: 'Pão: só clique resolve. Salada: só a fazenda (e derrube o refri dele). Carne: vale tudo.',
+      antes: [c('Welcome! Quer aumentar o combo por mais um país?'), b('Quero.', 'neutra'), c('...Ninguém nunca respondeu só isso.')],
+      depois: [c('Eu era... só... pão...', 'combo_ferida'), b('Liga a fritadeira.', 'vazia'), { quem: 'voz', nome: 'Voz do rádio', texto: 'Pra fritar o quê, chefe?' }, b('Tem {seguinte} sobrando.', 'vazia'), n('O primeiro mandamento diz: {nenhuma} {l} vai pra panela. Não falava nada das outras. Agora fala.')],
+      vence: 'Volte sempre! Sua senha é o número DOIS!',
+    },
+    tempo: 60, hp: [9.7e12, 2.9e13, 3.9e13, 6.9e13],
+  },
+  {
+    id: 'vilarejo', nome: 'Vilarejo da Nonna', lugar: 'Itália', ato: 3, cenario: 'vilarejo',
+    inimigos: [
+      { id: 'rolo', nome: 'Rolo de Macarrão', fala: 'Abro massa e abro caminho.' },
+      { id: 'gesto', nome: 'O Gesto', fala: 'Ma che vuoi?' },
+      { id: 'vespa', nome: 'Vespa de Entrega', fala: 'Trinta minutos ou nunca.' },
+    ],
+    chefe: {
+      nome: 'La Nonna', titulo: 'Inventou a parmigiana. É pessoal.', truque: 'mangia', sprite: 'nonna_normal',
+      dica: 'MANGIA! Limpe o prato (10 cliques) antes que ela fique orgulhosa e se cure.',
+      antes: [c('Você está magrinha.'), b('Eu vim tomar o seu país.', 'neutra'), c('Primeiro come.')],
+      depois: [c('Ninguém nunca recusou a terceira porção.', 'nonna_ferida'), b('Queimem a receita.', 'vazia'), c('Está na minha cabeça, figlia.', 'nonna_ferida'), n('Foi a primeira vez que {a} {n} não soube o que responder. O jornal não publicou.')],
+      vence: 'Viu? De barriga vazia não se faz guerra.',
+    },
+    tempo: 60, hp: [5.1e14, 1.4e15, 1.9e15, 3.9e15],
+  },
+  {
+    id: 'cupula', nome: 'Cúpula Mundial dos Chefs', lugar: 'O resto do mundo', ato: 3, cenario: 'cupula',
+    inimigos: [
+      { id: 'tradutor', nome: 'Tradutora Simultânea', fala: 'Ela disse que... nossa. Não vou traduzir isso.' },
+      { id: 'capacete', nome: 'Capacete Azul', fala: 'Viemos só observar.' },
+      { id: 'critico', nome: 'Crítico Gastronômico', fala: 'Duas estrelas. Pra guerra inteira.' },
+    ],
+    chefe: {
+      nome: 'Madame Fouet', titulo: 'Secretária-geral dos fogões', truque: 'votos', sprite: 'fouet_normal',
+      dica: 'Leia a proposta. Vete as ruins a tempo. As boas, deixe passar.',
+      antes: [c('Está aberta a mesa das Nações Famintas.'), b('Abre espaço. Eu sento na ponta.', 'malvada'), c('E o que você quer, afinal?'), b('No começo eu sabia.', 'vazia')],
+      depois: [c('Você venceu. Olhe em volta e me diga o que mudou.', 'fouet_ferida'), b('A cor.', 'vazia'), n('Restava um ponto aceso no mapa. Uma cozinha. O endereço parecia erro do sistema.')],
+      vence: 'Rejeitada por unanimidade. E uma abstenção, por educação.',
+    },
+    tempo: 60, hp: [3.4e16, 7.5e16, 8.6e16, 2.4e17],
+  },
+  {
+    id: 'ultima', nome: 'A Última Cozinha', lugar: 'Rua das Abobrinhas, 24', ato: 3, cenario: 'ultima_cozinha',
+    inimigos: [
+      { id: 'retrato', nome: 'Retrato de Família', fala: 'Faz tempo que ninguém olha pra cá.' },
+      { id: 'relogio', nome: 'Relógio de Parede', fala: 'Parei faz uns anos. Ela dá corda mesmo assim.' },
+      { id: 'croche', nome: 'Novelo', fala: 'Ela estava fazendo um cachecol. {Roxo}.' },
+    ],
+    chefe: {
+      nome: 'Dona Neide', titulo: '43 anos de fogão. E mais alguns.', truque: 'ultima', sprite: 'neide_velha',
+      dica: 'Você já conhece esse truque.',
+      antes: [c('Entra, minha filha. Tá aberta.'), b('...Dona Neide?', 'neutra'), c('Fiz lasanha. De {seguinte}. Achei que de {l} ia ser falta de educação.')],
+      depois: [n('E, por fim, se fez {a} {l}.')],
+      vence: 'Senta um pouco. Você tá cansada.',
+    },
+    tempo: 60, hp: [1.1e17, 1.2e17, 5.3e17, 1.5e18],
+  },
+]
+
+export const QTD_REGIOES = REGIOES.length
+export const TEMPO_ESCARAMUCA = 30
+
+export const NOME_ATO: Record<1 | 2 | 3, string> = { 1: 'O Bairro', 2: 'O Brasil', 3: 'O Mundo' }
+export const atoDaRegiao = (regioes: number): 1 | 2 | 3 => (regioes < 4 ? 1 : regioes < 8 ? 2 : 3)
+
+/** Propostas em votação na Cúpula. `boa` = deixe passar. */
+export const PROPOSTAS: { texto: string; boa: boolean }[] = [
+  { texto: 'Confiscar o relógio da ré', boa: false },
+  { texto: 'Cortar 5 segundos da defesa', boa: false },
+  { texto: 'Declarar jiló patrimônio e perder tempo com isso', boa: false },
+  { texto: 'Pausa de 5 segundos pro cafezinho (deles)', boa: false },
+  { texto: 'Ler a ata inteira em voz alta', boa: false },
+  { texto: 'Minuto de silêncio pelo último nhoque', boa: false },
+  { texto: 'Dar mais 4 segundos à ré', boa: true },
+  { texto: 'Aplaudir a ré de pé', boa: true },
+  { texto: 'Servir a sobremesa antes', boa: true },
+]

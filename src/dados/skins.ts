@@ -1,0 +1,178 @@
+// Skins: mudam a cara, as partículas, o som do clique, as falas e o jeito de reagir. Nunca os números.
+import type { Rosto } from './regioes'
+
+export type SomClique =
+  | 'pop' | 'dente' | 'manga' | 'zabumba' | 'sanfona' | 'apito' | 'corneta' | 'onda' | 'caixa' | 'clarim' | 'radio' | 'metal' | 'grave'
+  | 'vento' | 'sino' | 'tecla' | 'portatil' | 'piano' | 'ganido'
+/** como as partículas se mexem */
+export type Voo = 'salto' | 'queda' | 'sobe' | 'gira' | 'flutua'
+/** como o corpo reage ao clique */
+export type Reacao = 'amassa' | 'pula' | 'gira' | 'treme' | 'flutua' | 'danca'
+
+export type GrupoSkin = 'classicas' | 'brasil' | 'vila' | 'nerd' | 'legumes' | 'secretas'
+
+export interface Skin {
+  id: string
+  nome: string
+  grupo: GrupoSkin
+  /** em gemas; null = não se compra */
+  preco: number | null
+  /** como consegue, quando não se compra */
+  como?: string
+  frase: string
+  corpo?: string
+  fantasia?: string
+  banguela?: boolean
+  filtro?: 'portatil' | 'cinema'
+  rosto?: Rosto
+  particulas: string[]
+  voo: Voo
+  som: SomClique
+  reacao: Reacao
+  falas: string[]
+}
+
+export const GRUPOS: { id: GrupoSkin; nome: string }[] = [
+  { id: 'classicas', nome: 'As de 2023' },
+  { id: 'brasil', nome: 'Brasil' },
+  { id: 'vila', nome: 'Dominando o mundo' },
+  { id: 'nerd', nome: 'Nerd e retrô' },
+  { id: 'legumes', nome: 'Legumes do poder' },
+  { id: 'secretas', nome: 'Achados' },
+]
+
+export const SKINS: Skin[] = [
+  // ------------------------------------------------ as três da v1
+  {
+    id: 'beri', nome: 'Beri', grupo: 'classicas', preco: 0, frase: 'A original. Cansou de ser lasanha.',
+    particulas: ['projetil_0', 'projetil_1', 'projetil_3'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    falas: ['Mais uma!', 'Isso, continua.', 'Hoje não tem lasanha.', 'Cuidado com a unha.', 'A horta agradece.'],
+  },
+  {
+    id: 'beringuela', nome: 'Beringuela', grupo: 'classicas', preco: 5000, frase: '1 pixel de diferença. 5.000 gemas.',
+    banguela: true, particulas: ['projetil_0', 'p_dente'], voo: 'salto', som: 'dente', reacao: 'amassa',
+    falas: ['Fou eu mefmo.', 'Ninguém reparou no meu forrifo novo?', 'Valeu cada gema.', 'Achou o pixel?', 'Dentifta é caro.'],
+  },
+  {
+    id: 'zedamanga', nome: 'Zé da Manga', grupo: 'classicas', preco: 15000, frase: 'Fruta infiltrada na causa.',
+    corpo: 'zedamanga', particulas: ['p_manga', 'p_folha_0'], voo: 'salto', som: 'manga', reacao: 'pula',
+    falas: ['Eu sou fruta, mas apoio.', 'Com leite não, hein.', 'Fiapo no dente é carinho.', 'Meu primo é do Osvaldo. Não falo mais com ele.', 'Manga curta, visão longa.'],
+  },
+  // ------------------------------------------------ Brasil
+  {
+    id: 'praia', nome: 'Vendedora de Mate', grupo: 'brasil', preco: 2500, frase: 'Mate, limão e sublevação.',
+    fantasia: 'praia', particulas: ['p_gota', 'p_sol'], voo: 'queda', som: 'onda', reacao: 'danca',
+    falas: ['Olha o maaate!', 'Biscoito, só amanhã.', 'Tá quente ou é a revolução?', 'Passa protetor na casca.', 'Vai um gole?'],
+  },
+  {
+    id: 'junina', nome: 'Festa Junina', grupo: 'brasil', preco: 3000, frase: 'Anarriê. Alavantú. Às armas.',
+    fantasia: 'junina', particulas: ['p_bandeirinha_0', 'p_bandeirinha_1', 'p_bandeirinha_2', 'p_bandeirinha_3'], voo: 'flutua', som: 'sanfona', reacao: 'danca',
+    falas: ['Olha a cobra! É mentira!', 'Olha a chuva! É clique!', 'O noivo fugiu. Sorte a dele.', 'Tem quentão?', 'Pula a fogueira, não a missão.'],
+  },
+  {
+    id: 'torcedora', nome: 'Camisa 10', grupo: 'brasil', preco: 3500, frase: 'Foi pênalti. Foi sim.',
+    fantasia: 'torcedora', particulas: ['p_bola', 'p_confete_1', 'p_confete_3'], voo: 'salto', som: 'corneta', reacao: 'pula',
+    falas: ['É GOL DA HORTA!', 'Juiz ladrão!', 'Tá impedido? Tá nada!', 'Dessa vez vem.', 'Bola na área, clique na rede.'],
+  },
+  {
+    id: 'cangaceira', nome: 'Cangaceira', grupo: 'brasil', preco: 4000, frase: 'Couro, estrela e caule quente.',
+    fantasia: 'cangaceira', rosto: 'brava', particulas: ['p_sol', 'p_estrela'], voo: 'salto', som: 'zabumba', reacao: 'treme',
+    falas: ['Oxente!', 'Arreda que eu tô passando.', 'Sertão ensina, visse?', 'Quem tem medo de panela não sai do canteiro.', 'Eita, bixiga!'],
+  },
+  {
+    id: 'carnaval', nome: 'Rainha de Bateria', grupo: 'brasil', preco: 6000, frase: 'Harmonia: 10. Evolução: revolução.',
+    fantasia: 'carnaval', particulas: ['p_confete_0', 'p_confete_1', 'p_confete_2', 'p_serpentina'], voo: 'flutua', som: 'apito', reacao: 'danca',
+    falas: ['Nota... DEZ!', 'Quarta-feira não existe.', 'Segura a ala das hortaliças!', 'O enredo sou eu.', 'Tira o pé do chão!'],
+  },
+  // ------------------------------------------------ vilã
+  {
+    id: 'general', nome: 'General Caule', grupo: 'vila', preco: null, como: 'Derrote Kléber Fit', frase: 'As medalhas são de tampinha.',
+    fantasia: 'general', rosto: 'brava', particulas: ['p_medalha', 'p_estrela'], voo: 'salto', som: 'caixa', reacao: 'treme',
+    falas: ['Coluna por um!', 'Quem mandou parar de clicar?', 'Bater continência com o dedo.', 'Sentido!', 'Eu já fui salada, soldado.'],
+  },
+  {
+    id: 'mecha', nome: 'Mecha-Beri', grupo: 'vila', preco: null, como: 'Derrote o Rei do Agro', frase: 'Aço, fibra e antioxidantes.',
+    fantasia: 'mecha', particulas: ['p_parafuso', 'p_faisca'], voo: 'gira', som: 'metal', reacao: 'treme',
+    falas: ['Bip. Humanos: 0.', 'Lubrificar com azeite.', 'Alvo: almoço.', 'Bateria em 3%. Sempre em 3%.', 'Não sou um robô. Marquei a caixinha.'],
+  },
+  {
+    id: 'imperatriz', nome: 'Imperatriz Roxa', grupo: 'vila', preco: null, como: 'Derrote o Deputado Alcatra', frase: 'Humildemente, tudo.',
+    fantasia: 'imperatriz', particulas: ['p_moeda', 'p_petala'], voo: 'salto', som: 'clarim', reacao: 'amassa',
+    falas: ['Podem levantar. Mentira, não podem.', 'O povo sou eu.', 'Coroa pesada, consciência leve.', 'Quem é essa horta sem mim?', 'Tragam uvas. Sem ofensa às uvas.'],
+  },
+  {
+    id: 'astronauta', nome: 'Astronauta', grupo: 'vila', preco: null, como: 'Derrote o Tio Combo', frase: 'Um pequeno clique pra uma berinjela.',
+    fantasia: 'astronauta', particulas: ['p_estrela', 'p_brilho'], voo: 'sobe', som: 'radio', reacao: 'flutua',
+    falas: ['Daqui o Brasil é uma uva.', 'Houston, temos um legume.', 'No espaço ninguém ouve você refogar.', 'Cadê a gravidade desta firma?', 'Câmbio.'],
+  },
+  {
+    id: 'sombria', nome: 'Forma Final', grupo: 'vila', preco: null, como: 'Derrote Madame Fouet', frase: 'Ninguém mais ri do emoji.',
+    fantasia: 'sombria', rosto: 'malvada', particulas: ['p_chama'], voo: 'sobe', som: 'grave', reacao: 'flutua',
+    falas: ['Mais.', 'Ainda mais.', 'Eu era só um acompanhamento.', 'Você também me obedece. Olha o seu dedo.', 'Quem sobrou?'],
+  },
+  // ------------------------------------------------ nerd e retrô
+  {
+    id: 'ninja', nome: 'Ninja da Horta', grupo: 'nerd', preco: 6000, frase: 'Silenciosa como um legume.',
+    fantasia: 'ninja', rosto: 'brava', particulas: ['p_shuriken', 'p_fumaca'], voo: 'gira', som: 'vento', reacao: 'gira',
+    falas: ['...', 'Você não me viu.', 'Técnica do Corte Invisível!', 'O silêncio também refoga.', 'Atrás de você.'],
+  },
+  {
+    id: 'maga', nome: 'Maga Refogada', grupo: 'nerd', preco: 8000, frase: 'Você não vai pra panela.',
+    fantasia: 'maga', particulas: ['p_runa_0', 'p_runa_1', 'p_runa_2', 'p_brilho'], voo: 'sobe', som: 'sino', reacao: 'flutua',
+    falas: ['Você não vai jantar!', 'Rola um d20 aí.', 'Uma berinjela nunca se atrasa.', 'Conjuro: Azeite Extravirgem.', 'Tirei 1. De novo.'],
+  },
+  {
+    id: 'hacker', nome: 'Hacker', grupo: 'nerd', preco: 8000, frase: 'Entrou no sistema de irrigação.',
+    fantasia: 'hacker', particulas: ['p_zero', 'p_um'], voo: 'queda', som: 'tecla', reacao: 'treme',
+    falas: ['Entrei.', 'sudo colher --tudo', 'A senha era "berinjela123".', 'Compila que eu garanto.', 'Funciona na minha horta.'],
+  },
+  {
+    id: 'portatil', nome: 'Beri de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas.',
+    filtro: 'portatil', particulas: ['p_mais'], voo: 'salto', som: 'portatil', reacao: 'pula',
+    falas: ['Assopra o cartucho.', 'Cadê a luz de leitura?', 'Uma BERI selvagem apareceu!', 'Não desligue enquanto salva.', 'Tá sem pilha. Tira do controle.'],
+  },
+  {
+    id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. A berinjela ainda não falava.',
+    filtro: 'cinema', particulas: ['p_nota', 'p_brilho'], voo: 'sobe', som: 'piano', reacao: 'danca',
+    falas: ['(gesticula)', '(aponta pra panela, horrorizada)', '(cai de propósito)', '(o pianista erra uma nota)', '(FIM? Não.)'],
+  },
+  // ------------------------------------------------ corpos de cada ciclo
+  {
+    id: 'berinjela', nome: 'Berinjela Deposta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Já mandou em tudo. Hoje vende curso.',
+    corpo: 'berinjela', particulas: ['projetil_0', 'projetil_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    falas: ['No meu tempo era roxo.', 'Eu avisei. Mentira, não avisei.', 'Saudade do desfile.', 'Me chamaram de volta?'],
+  },
+  {
+    id: 'abobrinha', nome: 'Brinha', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Foi recheada uma vez. Uma.',
+    corpo: 'abobrinha', particulas: ['p_rodela_0'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    falas: ['Agora é a minha vez.', 'Eu li a placa. Eu li tudo.', 'Falar abobrinha é cultura.', 'Comigo vai ser diferente.'],
+  },
+  {
+    id: 'beterraba', nome: 'Beta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 3', frase: 'Mancha tudo que toca.',
+    corpo: 'beterraba', particulas: ['p_rodela_1'], voo: 'salto', som: 'pop', reacao: 'pula',
+    falas: ['Não é sangue. Desta vez.', 'Eu mancho a história.', 'Ninguém me pede no rodízio.', 'Comigo vai ser diferente.'],
+  },
+  {
+    id: 'chuchu', nome: 'Chu', grupo: 'legumes', preco: null, como: 'Comece o ciclo 4', frase: 'Ninguém viu ele chegando. Nem sentiu o gosto.',
+    corpo: 'chuchu', particulas: ['p_rodela_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    falas: ['Oi. Eu existo.', 'Dei na cerca e tomei o poder.', 'Pra chuchu!', 'Comigo vai ser diferente.'],
+  },
+  {
+    id: 'jilo', nome: 'Ló', grupo: 'legumes', preco: null, como: 'Comece o ciclo 5', frase: 'Amargurado com razão.',
+    corpo: 'jilo', particulas: ['p_rodela_3'], voo: 'salto', som: 'grave', reacao: 'treme',
+    falas: ['Provaram uma vez e já opinaram.', 'O amargor é da vida.', 'Agora vocês vão me engolir.', 'Comigo vai ser diferente.'],
+  },
+  // ------------------------------------------------ secretas
+  {
+    id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Tem alguém dormindo por aqui', frase: 'Ela só queria dormir desde 2023.',
+    fantasia: 'raposa', rosto: 'contente', particulas: ['p_folha_0', 'p_folha_1', 'p_z'], voo: 'flutua', som: 'ganido', reacao: 'pula',
+    falas: ['zzz...', 'Cinco minutinhos.', 'Raposo Studios apresenta: uma soneca.', 'Quem me acordou?', 'Eu fiz o logo sozinha.'],
+  },
+]
+
+export const SKIN: ReadonlyMap<string, Skin> = new Map(SKINS.map((s) => [s.id, s]))
+
+/** Skins que a história dá de presente quando a região cai. */
+export const SKIN_DA_REGIAO: Record<number, string> = { 4: 'general', 6: 'mecha', 7: 'imperatriz', 8: 'astronauta', 10: 'sombria' }
+/** Skins que cada ciclo libera ao começar. */
+export const SKINS_DO_CICLO: Record<number, string[]> = { 2: ['berinjela', 'abobrinha'], 3: ['beterraba'], 4: ['chuchu'], 5: ['jilo'] }

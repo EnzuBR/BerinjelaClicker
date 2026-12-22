@@ -1,0 +1,113 @@
+// Conquistas. Cada uma rende +1% de produção pra sempre, e algumas gemas.
+import { producaoBase } from '../jogo/economia'
+import type { Estado } from '../jogo/estado'
+import { CONSTRUCOES } from './construcoes'
+import { SKINS } from './skins'
+
+export interface Conquista {
+  id: string
+  nome: string
+  descricao: string
+  icone: string
+  /** escondida: só mostra "???" até conseguir */
+  secreta?: boolean
+  /** condição verificada sozinha; sem ela, o jogo entrega na hora certa */
+  quando?: (e: Estado) => boolean
+}
+
+export const PREMIO_CONQUISTA = 200
+
+const unidades = (id: string, n: number) => {
+  const i = CONSTRUCOES.findIndex((c) => c.id === id)
+  return (e: Estado): boolean => e.construcoes[i] >= n
+}
+const chefe = (r: number) => (e: Estado): boolean => e.regioes > r || e.recordes[r] !== null
+const total = (e: Estado): number => e.construcoes.reduce((a, b) => a + b, 0)
+
+/** Grafias que contam pra conquista de todas. Mantém o mesmo número de `GRAFIAS` em nomes.ts. */
+export const TOTAL_GRAFIAS = 12
+const COMPRAVEIS = SKINS.filter((s) => s.preco).length
+
+export const CONQUISTAS: Conquista[] = [
+  // cliques
+  { id: 'c1', nome: 'Encostou, levou', descricao: 'Dê o primeiro clique', icone: 'i_clique', quando: (e) => e.contadores.cliques >= 1 },
+  { id: 'c100', nome: 'Dedo quente', descricao: 'Dê 100 cliques', icone: 'i_clique', quando: (e) => e.contadores.cliques >= 100 },
+  { id: 'c1000', nome: 'Dedo mole, pedra dura', descricao: 'Dê 1.000 cliques', icone: 'i_clique', quando: (e) => e.contadores.cliques >= 1000 },
+  { id: 'c10000', nome: 'Tendinite', descricao: 'Dê 10.000 cliques', icone: 'i_superclique', quando: (e) => e.contadores.cliques >= 10000 },
+  { id: 'c30000', nome: 'Fisioterapia', descricao: 'Dê 30.000 cliques', icone: 'i_superclique', quando: (e) => e.contadores.cliques >= 30000 },
+  { id: 'c100000', nome: 'Atestado médico', descricao: 'Dê 100.000 cliques', icone: 'i_superclique', quando: (e) => e.contadores.cliques >= 100000 },
+  { id: 'criticos', nome: 'Crítica construtiva', descricao: 'Acerte 100 cliques críticos', icone: 'i_espada', quando: (e) => e.contadores.criticos >= 100 },
+  // produção
+  { id: 'p10', nome: 'Horta de varanda', descricao: 'Produza 10 por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 10 },
+  { id: 'p1k', nome: 'Feirinha', descricao: 'Produza 1.000 por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 1e3 },
+  { id: 'p1m', nome: 'Safra recorde', descricao: 'Produza 1 milhão por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 1e6 },
+  { id: 'p1b', nome: 'Commodity', descricao: 'Produza 1 bilhão por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 1e9 },
+  { id: 'p1t', nome: 'Monocultura', descricao: 'Produza 1 trilhão por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 1e12 },
+  { id: 'p1q', nome: 'Solo esgotado', descricao: 'Produza 1 quatrilhão por segundo', icone: 'i_berinjela', quando: (e) => producaoBase(e) >= 1e15 },
+  { id: 't1m', nome: 'Um milhão de amigas', descricao: 'Colha 1 milhão no total', icone: 'i_berinjela', quando: (e) => e.colhidasSempre >= 1e6 },
+  { id: 't1b', nome: 'Bilionária do campo', descricao: 'Colha 1 bilhão no total', icone: 'i_berinjela', quando: (e) => e.colhidasSempre >= 1e9 },
+  { id: 't1t', nome: 'PIB', descricao: 'Colha 1 trilhão no total', icone: 'i_berinjela', quando: (e) => e.colhidasSempre >= 1e12 },
+  { id: 't1q', nome: 'Cabe mais uma', descricao: 'Colha 1 quintilhão no total', icone: 'i_berinjela', quando: (e) => e.colhidasSempre >= 1e18 },
+  // construções
+  { id: 'b_mudinha', nome: 'Selva de apartamento', descricao: 'Tenha 100 Mudinhas', icone: 'c_mudinha', quando: unidades('mudinha', 100) },
+  { id: 'b_fazendeiro', nome: 'Êxodo urbano', descricao: 'Tenha 100 Fazendeiros', icone: 'c_fazendeiro', quando: unidades('fazendeiro', 100) },
+  { id: 'b_barraca', nome: 'Todo dia é domingo', descricao: 'Tenha 100 Barracas de Feira', icone: 'c_barraca', quando: unidades('barraca', 100) },
+  { id: 'b_kombi', nome: 'Trânsito na horta', descricao: 'Tenha 60 Kombis da Colheita', icone: 'c_kombi', quando: unidades('kombi', 60) },
+  { id: 'b_boteco', nome: 'Saideira infinita', descricao: 'Tenha 60 Botecos {Roxos}', icone: 'c_boteco', quando: unidades('boteco', 60) },
+  { id: 'b_estufa', nome: 'Efeito estufa', descricao: 'Tenha 60 Estufas Gourmet', icone: 'c_estufa', quando: unidades('estufa', 60) },
+  { id: 'b_robo', nome: 'Revolta das máquinas (adiada)', descricao: 'Tenha 50 Plantas Robotizadas', icone: 'c_robo', quando: unidades('robo', 50) },
+  { id: 'b_tv', nome: 'Horário nobre', descricao: 'Tenha 50 TVs {L}', icone: 'c_tv', quando: unidades('tv', 50) },
+  { id: 'b_predio', nome: 'Bom dia, Cláudio', descricao: 'Tenha 40 Latifúndios Verticais', icone: 'c_predio', quando: unidades('predio', 40) },
+  { id: 'b_ministerio', nome: 'Volte com duas vias', descricao: 'Tenha 40 Ministérios', icone: 'c_ministerio', quando: unidades('ministerio', 40) },
+  { id: 'b_satelite', nome: 'Oi, estamos te vendo', descricao: 'Tenha 30 Satélites', icone: 'c_satelite', quando: unidades('satelite', 30) },
+  { id: 'b_planeta', nome: 'Sistema solar próprio', descricao: 'Tenha 20 Planetas {L}', icone: 'c_planeta', quando: unidades('planeta', 20) },
+  { id: 'um_de_cada', nome: 'Coleção completa', descricao: 'Tenha pelo menos uma de cada construção', icone: 'c_planeta', quando: (e) => e.construcoes.every((n) => n > 0) },
+  { id: 'imperio', nome: 'Império', descricao: 'Tenha 500 construções', icone: 'c_predio', quando: (e) => total(e) >= 500 },
+  // chefes
+  { id: 'r0', nome: 'Fora da lasanha', descricao: 'Derrote a Dona Neide', icone: 'neide_ferida', quando: chefe(0) },
+  { id: 'r1', nome: 'Hora da xepa', descricao: 'Derrote o Seu Osvaldo', icone: 'osvaldo_ferida', quando: chefe(1) },
+  { id: 'r2', nome: 'Sem gorjeta', descricao: 'Derrote o Garçom Jair', icone: 'jair_ferida', quando: chefe(2) },
+  { id: 'r3', nome: 'Au revoir, Gastão', descricao: 'Derrote o Chef Gaston', icone: 'gaston_ferida', quando: chefe(3) },
+  { id: 'r4', nome: 'Dia de perna', descricao: 'Derrote Kléber Fit', icone: 'kleber_ferida', quando: chefe(4) },
+  { id: 'r5', nome: 'Aprovada', descricao: 'Derrote os Três Jurados', icone: 'jurado_berro', quando: chefe(5) },
+  { id: 'r6', nome: 'Reforma agrária', descricao: 'Derrote o Rei do Agro', icone: 'agro_ferida', quando: chefe(6) },
+  { id: 'r7', nome: 'Quebra de decoro', descricao: 'Derrote o Deputado Alcatra', icone: 'deputado_ferida', quando: chefe(7) },
+  { id: 'r8', nome: 'Sem refil', descricao: 'Derrote o Tio Combo', icone: 'combo_ferida', quando: chefe(8) },
+  { id: 'r9', nome: 'Terceira porção', descricao: 'Derrote La Nonna', icone: 'nonna_ferida', quando: chefe(9) },
+  { id: 'r10', nome: 'Veto ao veto', descricao: 'Derrote Madame Fouet', icone: 'fouet_ferida', quando: chefe(10) },
+  { id: 'r11', nome: 'E, por fim', descricao: 'Termine a revolução', icone: 'neide_velha', secreta: true, quando: chefe(11) },
+  // jeitos de lutar
+  { id: 'toin', nome: 'TÓIN!', descricao: 'Clique 30 vezes na frigideira levantada', icone: 'neide_defesa', quando: (e) => e.contadores.toins >= 30 },
+  { id: 'salada_frutas', nome: 'Salada de frutas', descricao: 'Estoure 30 frutas no ar', icone: 'tomate', quando: (e) => e.contadores.tomates >= 30 },
+  { id: 'antiaerea', nome: 'Artilharia antiaérea', descricao: 'Derrube 10 aviões', icone: 'aviao', quando: (e) => e.contadores.avioes >= 10 },
+  { id: 'fiado', nome: 'Fiado', descricao: 'Deixe a conta na mesa por 10 segundos seguidos', icone: 'conta', secreta: true, quando: (e) => e.contadores.contaPendurada >= 10 },
+  { id: 'persistente', nome: 'Brasileira não desiste nunca', descricao: 'Perca 10 batalhas', icone: 'i_coracao', quando: (e) => e.contadores.derrotas >= 10 },
+  { id: 'sem_suar', nome: 'Sem suar a casca', descricao: 'Derrote um chefe em menos da metade do tempo', icone: 'i_ampulheta' },
+  // dourada
+  { id: 'd1', nome: 'Amarelou', descricao: 'Pegue {uma} {l} {dourada}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 1 },
+  { id: 'd30', nome: 'Olho de feirante', descricao: 'Pegue 30 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 30 },
+  { id: 'd100', nome: 'Febre do ouro', descricao: 'Pegue 100 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 100 },
+  { id: 'distraida', nome: 'Nem reparei', descricao: 'Deixe 15 {ls} {douradas} irem embora', icone: 'nuvem_1', secreta: true, quando: (e) => e.contadores.douradasPerdidas >= 15 },
+  // skins e missões
+  { id: 'pixel', nome: 'Um pixel de diferença', descricao: 'Compre a Beringuela', icone: 'p_dente', quando: (e) => e.skins.includes('beringuela') },
+  { id: 's5', nome: 'Guarda-roupa', descricao: 'Tenha 5 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 5 },
+  { id: 's12', nome: 'Closet', descricao: 'Tenha 12 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 12 },
+  { id: 'todas_skins', nome: 'Semana de moda', descricao: 'Compre todas as skins da loja', icone: 'i_camiseta', quando: (e) => SKINS.filter((s) => s.preco && e.skins.includes(s.id)).length >= COMPRAVEIS },
+  { id: 'm10', nome: 'Estagiária', descricao: 'Complete 10 missões', icone: 'i_certo', quando: (e) => e.missao >= 10 },
+  { id: 'm25', nome: 'Efetivada', descricao: 'Complete 25 missões', icone: 'i_certo', quando: (e) => e.missao >= 25 },
+  { id: 'm40', nome: 'Funcionária do século', descricao: 'Complete as 40 missões da fila', icone: 'i_trofeu', quando: (e) => e.missao >= 40 },
+  // tempo, ciclos e achados
+  { id: 'tempo', nome: 'Só mais cinco minutos', descricao: 'Jogue por 3 horas no total', icone: 'i_ampulheta', quando: (e) => e.contadores.tempo >= 3 * 3600 },
+  { id: 'madrugada', nome: 'Vai dormir', descricao: 'Jogue entre 3h e 5h da manhã', icone: 'raposa_dorme', secreta: true },
+  { id: 'voltou', nome: 'Cresceu enquanto você dormia', descricao: 'Volte depois de 8 horas fora', icone: 'nuvem_0' },
+  { id: 'soletrando', nome: 'Soletrando', descricao: 'Veja o nome do jogo escrito de 4 jeitos', icone: 'i_jornal', quando: (e) => e.grafias.length >= 4 },
+  { id: 'ortografia', nome: 'Reforma ortográfica', descricao: 'Veja todas as grafias do nome do jogo', icone: 'i_jornal', secreta: true, quando: (e) => e.grafias.length >= TOTAL_GRAFIAS },
+  { id: 'placa', nome: 'Eu juro que não era assim', descricao: 'Releia a placa do celeiro depois que ela mudar', icone: 'celeiro_1', secreta: true },
+  { id: 'raposa', nome: 'Quem me acordou?', descricao: 'Acorde quem está dormindo', icone: 'raposa_acorda', secreta: true, quando: (e) => e.skins.includes('raposa') },
+  { id: 'grupo', nome: 'Mandou no grupo', descricao: 'Compartilhe o cartão da revolução', icone: 'i_jornal', quando: (e) => e.contadores.compartilhou >= 1 },
+  { id: 'paz', nome: 'Senta, esfria', descricao: 'Pare de clicar', icone: 'prato_lasanha_abobrinha', secreta: true, quando: (e) => e.contadores.pazes >= 1 },
+  { id: 'ciclo2', nome: 'Agora vai ser diferente', descricao: 'Comece o ciclo 2', icone: 'i_semente', secreta: true, quando: (e) => e.ciclo >= 2 },
+  { id: 'ciclo5', nome: 'Não foi diferente', descricao: 'Chegue ao ciclo 5', icone: 'i_semente', secreta: true, quando: (e) => e.ciclo >= 5 },
+]
+
+export const CONQUISTA: ReadonlyMap<string, Conquista> = new Map(CONQUISTAS.map((c) => [c.id, c]))
