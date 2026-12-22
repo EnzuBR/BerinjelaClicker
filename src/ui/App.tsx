@@ -8,7 +8,7 @@ import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
 import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
-import { dificuldade, Mundo } from './Mundo'
+import { Mundo } from './Mundo'
 import { Botao, soltar, Sprite } from './pecas'
 import { Skins } from './Skins'
 import { Titulo } from './Titulo'
@@ -26,7 +26,7 @@ function chama(aba: Aba): boolean {
   if (missaoAtual(e).aba === aba && aba !== 'mundo') return true
   if (aba === 'mundo') {
     if (e.regioes >= QTD_REGIOES || app.jogo.luta || e.contadores.cliques < 20) return false
-    const d = dificuldade(e)
+    const d = app.jogo.veredito()
     return d === 'moleza' || d === 'parelho'
   }
   // só cutuca pela loja de skins até a pessoa comprar a primeira
@@ -70,7 +70,8 @@ function useTeclado(): void {
       const alvo = ev.target as HTMLElement
       if (ev.ctrlKey || ev.metaKey || ev.altKey || alvo.closest('input, textarea, select')) return
       if (jogo.noTitulo || jogo.cena) return
-      if (ev.key === ' ') {
+      if (ev.key === 'Escape') jogo.fecharResultado()
+      else if (ev.key === ' ') {
         if (alvo.closest('button, a')) return
         ev.preventDefault()
         if (!ev.repeat) jogo.clicar()
@@ -86,24 +87,31 @@ function useTeclado(): void {
 function useEmbalo(): void {
   useEffect(() => {
     const embalo = new Embalo()
+    /** quando a cena da briga saiu da tela: o que estava embaixo dela não pode levar o toque que era pra ela */
+    let saiu = -Infinity
+    const largar = app.jogo.ouvir((ev) => { if (ev.tipo === 'lutaFechou') saiu = performance.now() })
     const segurar = (ev: Event): void => { ev.preventDefault(); ev.stopPropagation() }
     const bateu = (ev: PointerEvent | KeyboardEvent): void => {
       const tecla = 'key' in ev
       if (tecla && ![' ', 'Enter', 'x', 'X'].includes(ev.key)) return
-      const naBriga = app.jogo.luta !== null
+      const { luta } = app.jogo
+      const naBriga = luta !== null && !luta.fim
       const preso = embalo.bater(performance.now(), naBriga, naBriga && !(ev.target as Element).closest('button, a'))
       // fora da briga a tecla passaria a fala ou apertaria o botão em foco
       if (preso && tecla && !naBriga) segurar(ev)
     }
     const clicou = (ev: MouseEvent): void => {
-      // no meio dela só o "Fugir" espera: comprar correndo faz parte
-      if (app.jogo.luta && !(ev.target as Element).closest('.luta-base')) return
-      if (!embalo.vale(performance.now())) segurar(ev)
+      const { luta } = app.jogo
+      const agora = performance.now()
+      // no meio dela só o "Fugir" espera: comprar correndo faz parte. No primeiro instante a banca também, que ela acabou de virar horta
+      if (luta && !luta.fim && luta.decorrido > 0.6 && !(ev.target as Element).closest('.luta-base')) return
+      if (!embalo.vale(agora) || agora - saiu < 300) segurar(ev)
     }
     window.addEventListener('pointerdown', bateu, true)
     window.addEventListener('keydown', bateu, true)
     window.addEventListener('click', clicou, true)
     return () => {
+      largar()
       window.removeEventListener('pointerdown', bateu, true)
       window.removeEventListener('keydown', bateu, true)
       window.removeEventListener('click', clicou, true)
@@ -131,7 +139,7 @@ export function App() {
   const e = jogo.e
   const c = jogo.cena
   const coberto = jogo.noTitulo || ui.outraAba || (c !== undefined && c.tipo !== 'dialogo')
-  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', !jogo.noTitulo && c?.tipo === 'dialogo' && 'em-conversa', jogo.resultado && !jogo.luta && 'com-resultado'].filter(Boolean).join(' ')
+  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', !jogo.noTitulo && c?.tipo === 'dialogo' && 'em-conversa'].filter(Boolean).join(' ')
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])

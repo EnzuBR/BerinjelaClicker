@@ -16,6 +16,11 @@ function novo(e = novoEstado(), agora = () => MEIO_DIA): { j: Jogo; ev: EventoJo
   return { j, ev }
 }
 const passar = (j: Jogo, s: number): void => { for (let t = 0; t < s; t += 0.05) j.tick(0.05) }
+/** Deixa a briga correr até ela ter um resultado. */
+function brigar(j: Jogo): void {
+  for (let t = 0; t < 60 && !j.resultado; t += 0.05) j.tick(0.05)
+  expect(j.resultado).not.toBeNull()
+}
 function pularCenas(j: Jogo): string[] {
   const vistas: string[] = []
   while (j.cena && vistas.length < 20) {
@@ -75,12 +80,13 @@ describe('motor', () => {
     j.e.construcoes[0] = 2000
     for (let i = 0; i < 3; i++) {
       j.lutar()
-      expect(j.luta).not.toBeNull()
-      passar(j, 32)
+      expect(j.luta?.etapa).toBe(i)
+      brigar(j)
       expect(j.resultado?.venceu).toBe(true)
     }
     j.e.construcoes[0] = 5000
     j.lutar()
+    expect(j.luta).toBeNull()
     expect(j.cena?.tipo).toBe('dialogo')
     pularCenas(j)
     expect(j.luta?.chefe).toBe(true)
@@ -89,11 +95,46 @@ describe('motor', () => {
     expect(pularCenas(j)).toEqual(['dialogo', 'conquista', 'jornal'])
   })
 
+  it('o prêmio cai na hora, o resultado fica na cena da briga e vai embora sozinho', () => {
+    const { j, ev } = novo()
+    j.e.construcoes[0] = 2000
+    j.lutar()
+    brigar(j)
+    expect(j.luta?.fim).toBe('vitoria')
+    expect(j.e.gemas).toBeGreaterThanOrEqual(j.resultado!.gemas)
+    const cliques = j.e.contadores.cliques
+    j.clicar(24, 130)
+    expect(j.e.contadores.cliques).toBe(cliques)
+    // com o mouse em cima ele espera
+    j.resultado!.parado = true
+    passar(j, 20)
+    expect(j.resultado).not.toBeNull()
+    j.resultado!.parado = false
+    passar(j, 7)
+    expect(j.resultado).toBeNull()
+    expect(j.luta).toBeNull()
+    expect(ev.filter((x) => x.tipo === 'lutaFechou')).toHaveLength(1)
+  })
+
+  it('a missão que a vitória cumpriu só aparece quando a fazenda volta', () => {
+    const { j, ev } = novo()
+    j.e.missao = 5 // Vença o Garfo
+    j.e.construcoes[0] = 2000
+    j.lutar()
+    brigar(j)
+    passar(j, 2)
+    expect(j.e.missao).toBe(5)
+    j.fecharResultado()
+    passar(j, 1)
+    expect(j.e.missao).toBe(6)
+    expect(ev.findIndex((x) => x.tipo === 'missao')).toBeGreaterThan(ev.findIndex((x) => x.tipo === 'lutaFechou'))
+  })
+
   it('perder não custa nada além do orgulho', () => {
     const { j } = novo()
     j.e.berinjelas = 50
     j.lutar()
-    passar(j, 33)
+    brigar(j)
     expect(j.resultado).toMatchObject({ venceu: false })
     expect(j.e.contadores.derrotas).toBe(1)
     expect(j.e.berinjelas).toBeGreaterThanOrEqual(50)

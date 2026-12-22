@@ -44,6 +44,8 @@ function anunciar(jogo: Jogo): void {
         avisar({ tipo: 'dourada', titulo: fala(titulo), texto: ev.efeito === 'achado' ? `${texto} +${curto(ev.valor)}` : texto, icone: 'dourada' })
         break
       }
+      // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
+      case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
       case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return
       case 'replantou':
         pintarMundo(ev.ciclo)
@@ -100,7 +102,12 @@ async function iniciar(): Promise<void> {
   vigiarAbas()
 
   // o navegador só deixa tocar som depois do primeiro gesto, e com o dedo o gesto é soltar
-  for (const ev of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(ev, () => som.ligar(), { capture: true })
+  for (const ev of ['pointerdown', 'pointerup', 'keydown']) {
+    window.addEventListener(ev, () => {
+      som.ligar()
+      document.documentElement.dataset.entrada = ev === 'keydown' ? 'tecla' : 'ponteiro'
+    }, { capture: true })
+  }
 
   let antes = performance.now()
   let rapido = 0

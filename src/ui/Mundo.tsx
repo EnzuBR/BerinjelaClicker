@@ -7,7 +7,7 @@ import { recompensaBatalha, sementesDoReplantio, vidaInimigo } from '../jogo/cam
 import { temGene } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
-import { armas, palpite, type Dificuldade } from '../jogo/palpite'
+import type { Dificuldade } from '../jogo/palpite'
 import { Botao, calmo, Sprite } from './pecas'
 import { app, fala, irPara, useTique } from './vivo'
 
@@ -44,25 +44,15 @@ const VEREDITO: Record<Dificuldade, [string, string]> = {
   suicidio: ['Nem tenta', 'Volte pra horta e cresça.'],
 }
 
-// o palpite joga a batalha seis vezes: refaz no máximo uma vez por segundo
-let guardado: { quando: number; chave: string; d: Dificuldade } | null = null
-export function dificuldade(e: Estado): Dificuldade {
-  const chave = `${e.ciclo}|${e.regioes}|${e.etapa}`
-  const agora = performance.now()
-  if (guardado && guardado.chave === chave && agora - guardado.quando < 1500) return guardado.d
-  const d = palpite(e.regioes, e.etapa, vidaInimigo(e, e.regioes, e.etapa), armas(e))
-  guardado = { quando: agora, chave, d }
-  return d
-}
 
 function Proxima({ e }: { e: Estado }) {
   const g = REGIOES[e.regioes]
   const chefe = e.etapa >= 3
   const inimigo = chefe ? null : g.inimigos[e.etapa]
-  const d = dificuldade(e)
+  const d = app.jogo.veredito()
   const premio = recompensaBatalha(e, e.regioes, e.etapa)
   const curta = temGene(e, 'pular_novela')
-  const emLuta = app.jogo.luta !== null
+  const emLuta = app.jogo.luta !== null && !app.jogo.resultado
   return (
     <section class="proxima" aria-label="Próxima batalha">
       <div class="proxima-arte"><Sprite nome={inimigo ? `inimigo_${inimigo.id}` : g.chefe.sprite} escala={2} /></div>

@@ -109,6 +109,8 @@ canvas { image-rendering: pixelated; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 :focus { outline: none; }
 :focus-visible { outline: 4px solid var(--foco); outline-offset: 2px; }
+/* foco dado pelo jogo acende o anel até pra quem está no mouse ou no dedo (main.tsx diz qual é) */
+[data-entrada='ponteiro'] :is(button, a):focus-visible { outline-color: transparent; }
 /* o que encosta na borda da caixa mostra o foco por dentro */
 :is(.item, .gaveta, .aba, .letreiro, .gene, .cabide):focus-visible { outline-offset: -4px; }
 

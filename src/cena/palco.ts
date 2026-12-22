@@ -170,13 +170,14 @@ export class Palco {
         break
       case 'lutaComecou':
         part.limpar()
-        this.batalha.comecar(jogo.luta!, e.ciclo)
+        // quem já estava na cena (veio da conversa ou da briga anterior) não entra de novo
+        this.batalha.comecar(jogo.luta!, e.ciclo, this.fundoDe === this.lugar())
         break
       case 'luta':
         this.tremer(this.batalha.ouvir(ev.ev, v))
         break
       case 'lutaDecidida':
-        this.batalha.decidir(ev.resultado === 'vitoria', v)
+        this.batalha.decidir(ev.resultado, v)
         this.tremer(ev.resultado === 'vitoria' ? 1 : 0.4)
         break
       case 'lutaFechou':

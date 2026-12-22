@@ -521,6 +521,7 @@ ICONES = {
     "ampulheta": (["GGGGGGG", ".WWWWW.", "..YYY..", "...Y...", "..W.W..", ".WYYYW.", "GGGGGGG"], {"G": "#8a5742", "W": "#dff4ff", "Y": "#f0b429"}),
     "espada": ([".......WW", "......WWG", ".....WWG.", "K...WWG..", ".K.WWG...", "..KKG....", "..BKK....", ".B...K...", "B........"], {"W": "#ffffff", "G": "#a9b0c2", "K": "#f0b429", "B": "#8a5742"}),
     "voltar": (["...G...", "..GG...", ".GGGGGG", "GGGGGGG", ".GGGGGG", "..GG...", "...G..."], {"G": "#ffffff"}),
+    "xis": (["GG...GG", "GGG.GGG", ".GGGGG.", "..GGG..", ".GGGGG.", "GGG.GGG", "GG...GG"], {"G": "#ffffff"}),
     "estrela": (["....Y....", "....Y....", "...YYY...", "YYYYYYYYY", ".YYYYYYY.", "..YYYYY..", "..YY.YY..", ".YY...YY."], {"Y": "#ffe066"}),
     "coracao": ([".RR.RR.", "RWRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."], {"R": "#ff2f57", "W": "#ffd4e6"}),
     "folha": (["....VVVV", "..VVVVVC", ".VVVVVCV", ".VVVVCVV", "VVVVCVV.", "VVVCVVV.", ".VCVVV..", ".C......", "C......."], {"V": "#7cc25a", "C": "#2f7a5c"}),

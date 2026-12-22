@@ -11,6 +11,7 @@ import * as eco from './economia'
 import { marcarVisto, viu, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, type Sorteio } from './numeros'
+import { armas, palpite, type Dificuldade } from './palpite'
 
 export type EfeitoDourado = TipoBonus | 'achado' | 'chuva'
 
@@ -40,7 +41,7 @@ export type Cena =
   | { tipo: 'replantio' }
   | { tipo: 'banco'; comecando: boolean }
 
-/** Cartão que aparece em cima do palco depois de uma escaramuça ou de uma derrota. */
+/** Como acabou uma escaramuça, ou uma derrota. Fica na própria cena da briga por uns segundos e a fazenda volta sozinha. */
 export interface ResultadoLuta {
   venceu: boolean
   regiao: number
@@ -49,6 +50,11 @@ export interface ResultadoLuta {
   gemas: number
   /** quanto da vida ainda faltava, de 0 a 1 */
   faltou: number
+  /** segundos até voltar sozinho pra fazenda */
+  resta: number
+  total: number
+  /** tem um mouse em cima: espera a pessoa ler */
+  parado: boolean
 }
 
 export type EventoJogo =
@@ -75,6 +81,9 @@ export type EventoJogo =
 
 const VIDA_DOURADA = 12
 const FECHAMENTO = 1.5
+/** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
+const ESPERA_VITORIA = 6
+const ESPERA_DERROTA = 9
 
 export class Jogo {
   e: Estado
@@ -92,6 +101,7 @@ export class Jogo {
   private contaAgora = 0
   private galho = 0
   private proximoPingo = 1
+  private feito: { chave: string; ate: number; d: Dificuldade } | null = null
   readonly r: Sorteio
   readonly agora: () => number
 
@@ -142,7 +152,7 @@ export class Jogo {
 
     if (this.noTitulo) return
     if (this.luta) {
-      if (visivel) this.passarLuta(Math.min(dt, 0.1), f)
+      if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
       if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
       if (visivel) this.passarDourada(Math.min(dt, 1), f)
@@ -161,8 +171,9 @@ export class Jogo {
   /** Missões, conquistas e recados do narrador. */
   private conferir(dt: number): void {
     const e = this.e
+    // na briga e na conversa o cartão da missão está escondido: ela espera a pessoa voltar pra ver
     this.esperaMissao -= dt
-    if (this.esperaMissao <= 0 && !this.cena) {
+    if (this.esperaMissao <= 0 && !this.cena && !this.luta) {
       this.esperaMissao = 0.2
       const m = missaoAtual(e)
       if (m.feito >= m.alvo) {
@@ -201,6 +212,7 @@ export class Jogo {
     if (this.cena || this.noTitulo) return
     const e = this.e
     if (this.luta) {
+      if (this.luta.fim) return
       e.contadores.cliques++
       e.cliquesCiclo++
       if (x === undefined || y === undefined) cliqueLuta(this.luta, LUGAR.chefe, 130, this.ajuda(eco.forca(e)), null)
@@ -219,7 +231,7 @@ export class Jogo {
 
   /** Acerta o alvo mais urgente da batalha (atalho de teclado). */
   clicarAlvo(): void {
-    if (!this.luta || this.cena) return
+    if (!this.luta || this.luta.fim || this.cena) return
     const alvo = alvoUrgente(this.luta)
     if (!alvo) return
     this.e.contadores.cliques++
@@ -284,11 +296,22 @@ export class Jogo {
   }
 
   // ---------------------------------------------------------------- batalha
-  /** Vai pra próxima batalha da campanha, passando pelo diálogo se for a primeira vez com o chefe. */
+  /** Quanto a próxima briga está ao alcance. A conta joga a batalha seis vezes, então só é refeita a cada segundo e meio. */
+  veredito(): Dificuldade {
+    const e = this.e
+    const chave = `${e.ciclo}|${e.regioes}|${e.etapa}`
+    const agora = e.contadores.tempo
+    if (this.feito?.chave === chave && agora < this.feito.ate) return this.feito.d
+    const d = palpite(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), armas(e))
+    this.feito = { chave, ate: agora + 1.5, d }
+    return d
+  }
+
+  /** Vai pra próxima batalha da campanha, passando pelo diálogo se for a primeira vez com o chefe. Emenda numa que já acabou. */
   lutar(): void {
     const e = this.e
-    if (this.luta || this.cena || e.regioes >= QTD_REGIOES) return
-    this.resultado = null
+    if ((this.luta && !this.resultado) || this.cena || e.regioes >= QTD_REGIOES) return
+    this.fecharResultado()
     const chave = `ciclo:antes:${e.regioes}`
     if (e.etapa >= 3 && marcarVisto(e, chave)) {
       this.mostrar({ tipo: 'dialogo', falas: dialogo(e.regioes, 'antes', e.ciclo), regiao: e.regioes, depois: () => this.comecarLuta() })
@@ -312,8 +335,14 @@ export class Jogo {
     this.avisar({ tipo: 'lutaFechou' })
   }
 
+  /** Sai da cena da briga e volta pra fazenda. */
   fecharResultado(): void {
+    if (!this.resultado) return
     this.resultado = null
+    this.luta = null
+    // a missão que a vitória cumpriu espera a fazenda aparecer
+    this.esperaMissao = Math.max(this.esperaMissao, 0.7)
+    this.avisar({ tipo: 'lutaFechou' })
   }
 
   private ajuda(f: eco.Forca): Ajuda {
@@ -341,31 +370,40 @@ export class Jogo {
       } else this.contaAgora = 0
     }
     if (!l.fim) return
+    const r = this.resultado
+    if (r) {
+      if (!r.parado) r.resta -= dt
+      if (r.resta <= 0) this.fecharResultado()
+      return
+    }
+    if (l.fim === 'derrota' || !l.chefe) return this.apurar(l)
     if (this.fechando === 0) {
       this.fechando = l.truque === 'ultima' ? 2.4 : FECHAMENTO
-      this.avisar({ tipo: 'lutaDecidida', resultado: l.fim, chefe: l.chefe })
+      this.avisar({ tipo: 'lutaDecidida', resultado: l.fim, chefe: true })
     }
     this.fechando -= dt
-    if (this.fechando <= 0) this.fecharLuta(l)
+    if (this.fechando <= 0) this.tomarRegiao(l)
   }
 
-  private fecharLuta(l: Luta): void {
+  /** Escaramuça vencida, ou qualquer derrota: o prêmio cai na hora e a cena da briga conta como foi. */
+  private apurar(l: Luta): void {
+    const venceu = l.fim === 'vitoria'
+    const premio = venceu ? campanha.vencerBatalha(this.e).premio : { berinjelas: 0, gemas: 0 }
+    if (!venceu) this.e.contadores.derrotas++
+    const total = venceu ? ESPERA_VITORIA : ESPERA_DERROTA
+    this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, resta: total, total, parado: false }
+    this.avisar({ tipo: 'lutaDecidida', resultado: l.fim!, chefe: l.chefe })
+  }
+
+  /** O chefe caiu, ou a pessoa parou de clicar no último: daqui em diante é história. */
+  private tomarRegiao(l: Luta): void {
     const e = this.e
     this.luta = null
     this.fechando = 0
-    if (l.fim === 'derrota') {
-      e.contadores.derrotas++
-      this.resultado = { venceu: false, regiao: l.regiao, etapa: l.etapa, berinjelas: 0, gemas: 0, faltou: l.hp / l.hpMax }
-      this.avisar({ tipo: 'lutaFechou' })
-      return
-    }
     const paz = l.fim === 'paz'
     const a = campanha.vencerBatalha(e)
     this.avisar({ tipo: 'lutaFechou' })
-    if (a.regiao === null) {
-      this.resultado = { venceu: true, regiao: l.regiao, etapa: l.etapa, berinjelas: a.premio.berinjelas, gemas: a.premio.gemas, faltou: 0 }
-      return
-    }
+    if (a.regiao === null) return
     if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
     this.avisar({ tipo: 'regiaoCaiu', regiao: a.regiao })
     if (a.fim) {

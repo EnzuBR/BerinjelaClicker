@@ -92,7 +92,7 @@ const leitura = (a: Recado): number => 1400 + 40 * (a.titulo.length + (a.texto?.
 const espera: Recado[] = []
 /** quando o próximo da fila pode aparecer */
 let vaga = 0
-const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.resultado || app.jogo.cena)
+const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.cena)
 
 /** Limpa a tela. O que não deu tempo de ler volta pro começo da fila. */
 function recolher(agora: number): void {

@@ -27,11 +27,14 @@ interface Numero {
   cor: string
   /** pixels por segundo */
   sobe: number
+  /** palavra que vale a tela inteira, na letra do título */
+  grande: boolean
 }
 
 const LIMITE = 180
 /** altura de um número com o contorno */
 const LINHA = 9
+const GRANDE = { familia: 'Jersey 10', corpo: 20, altura: 15 } as const
 /** sobe sem frear: freando, a fila de um clique rápido se amontoa lá em cima */
 const alturaDe = (n: Numero): number => n.y - n.sobe * n.vida
 const ac = (a: number, b: number): number => a + Math.random() * (b - a)
@@ -70,6 +73,12 @@ export class Particulas {
     }
   }
 
+  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. */
+  manchete(s: string, y: number, cor = '#ffe36b', total = 1.5): void {
+    this.numeros = this.numeros.filter((n) => !n.grande)
+    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: 6, grande: true })
+  }
+
   numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = 36): void {
     if (this.numeros.length > 14) this.numeros.shift()
     // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e em cima
@@ -79,7 +88,7 @@ export class Particulas {
     const vagas = [0, -LINHA].flatMap((dy) => [0, w, -w].map((dx) => [cabe(x + dx), y + dy]))
     const livre = vagas.find(([a, b]) => !this.numeros.some((n) => Math.abs(n.x - a) < w && Math.abs(alturaDe(n) - b) < LINHA))
     const [vx, vy] = livre ?? [cabe(x + ac(-w, w)), y - LINHA]
-    this.numeros.push({ s, x: vx, y: vy, vida: 0, total, cor, sobe })
+    this.numeros.push({ s, x: vx, y: vy, vida: 0, total, cor, sobe, grande: false })
     this.numeros.sort((a, b) => b.sobe - a.sobe) // o que sobe devagar é palavra, e palavra fica por cima dos números
   }
 
@@ -109,7 +118,7 @@ export class Particulas {
     }
     for (const n of this.numeros) {
       if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
-      escrever(g, n.s, n.x, alturaDe(n), { cor: n.cor })
+      escrever(g, n.s, n.x, alturaDe(n), n.grande ? { cor: n.cor, ...GRANDE } : { cor: n.cor })
     }
   }
 

@@ -1,6 +1,6 @@
 // "A Revolução das Berinjelas", em três atos. Tudo passa por `falar()` antes de aparecer.
 import type { Estado } from '../jogo/estado'
-import { corNoPlural, legumeAnterior, legumeDoCiclo } from './legumes'
+import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
 import { REGIOES, type Fala } from './regioes'
 
 // ------------------------------------------------------------------ abertura (as três frases são da v1)
@@ -180,6 +180,9 @@ export function nomeDoChefe(regiao: number, ciclo: number): string {
   const fim = truque === 'jurados' ? corNoPlural(cor) : cor
   return `${nome} ${fim.charAt(0).toUpperCase()}${fim.slice(1)}`
 }
+
+export const nomeDoInimigo = (regiao: number, etapa: number, ciclo: number): string =>
+  etapa >= 3 ? nomeDoChefe(regiao, ciclo) : falar(REGIOES[regiao].inimigos[etapa].nome, ciclo)
 
 // ------------------------------------------------------------------ o narrador se mete na fazenda, uma vez por assunto
 export const RECADOS: { id: string; texto: string; quando: (e: Estado) => boolean }[] = [

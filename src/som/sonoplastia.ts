@@ -15,8 +15,11 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
   const l = jogo.luta
   if (l) {
     // na última cozinha a música para quando ela baixa a panela, e volta como caixinha
-    if (l.truque === 'ultima') return l.fase >= 3 ? 'ultima' : l.fase === 2 ? null : 'batalha'
-    return l.chefe ? 'chefe' : 'batalha'
+    if (l.truque === 'ultima' && l.fase >= 2) return l.fase === 2 ? null : 'ultima'
+    // acabou: a vinheta toca sozinha, e a música da fazenda volta um pouco antes da pessoa
+    const r = jogo.resultado
+    if (l.fim) return r && r.total - r.resta > 3 ? DO_ATO[atoDaRegiao(e.regioes)] : null
+    return l.chefe && l.truque !== 'ultima' ? 'chefe' : 'batalha'
   }
   switch (c?.tipo) {
     case 'abertura': return 'ultima'

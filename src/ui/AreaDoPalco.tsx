@@ -1,7 +1,7 @@
 // O palco e tudo que flutua por cima dele: placar, missão, bônus, letreiro, batalha e avisos.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Palco } from '../cena/palco'
-import { nomeDoChefe } from '../dados/historia'
+import { nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { missaoAtual, PREMIO_MISSAO } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
@@ -9,6 +9,7 @@ import { PROPOSTAS, REGIOES } from '../dados/regioes'
 import { DEDO_VEZES, producao, SAFRA_VEZES } from '../jogo/economia'
 import type { TipoBonus } from '../jogo/estado'
 import { TEMPO_VOTO, type Luta } from '../jogo/luta'
+import type { ResultadoLuta } from '../jogo/motor'
 import { curto, longo } from '../jogo/numeros'
 import { Barra, Botao, calmo, soltar, Sprite } from './pecas'
 import { app, fala, irPara, tirarAviso, ui, useTique } from './vivo'
@@ -24,7 +25,7 @@ export function AreaDoPalco() {
       <Bonus />
       <LutaTopo />
       <LutaBase />
-      <Resultado />
+      <Desfecho />
       <Avisos />
       <Letreiro />
     </main>
@@ -113,9 +114,9 @@ function LutaTopo() {
     const el = ref.current
     if (el && app.palco) app.palco.barras = el.offsetTop + el.offsetHeight
   }, [!l, innerWidth, innerHeight])
-  if (!l || calou(l)) return null
-  const g = REGIOES[l.regiao]
-  const nome = l.chefe ? nomeDoChefe(l.regiao, jogo.e.ciclo) : fala(g.inimigos[l.etapa].nome)
+  // venceu: não sobrou ninguém pra ter barra. Perdeu: a barra parada mostra quanto faltava
+  if (!l || calou(l) || jogo.resultado?.venceu) return null
+  const nome = nomeDoInimigo(l.regiao, l.etapa, jogo.e.ciclo)
   const veto = l.alvos.find((a) => a.tipo === 'veto')
   const aperto = l.correndo && l.tempo <= 8
   return (
@@ -123,7 +124,7 @@ function LutaTopo() {
       <div class="luta-topo" ref={ref}>
         <p class="luta-nome"><strong>{nome}</strong><span>{curto(l.hp)}</span></p>
         <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência de ${nome}`} />
-        <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>
+        {!l.fim && <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>}
       </div>
       {veto && <div class="proposta" role="status"><strong>Em votação</strong><p>{fala(PROPOSTAS[l.proposta].texto)}</p><Barra k={1 - veto.idade / TEMPO_VOTO} /></div>}
     </>
@@ -136,41 +137,50 @@ function LutaBase() {
   const l = jogo.luta
   if (!l) return null
   return (
-    <div class={calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
+    <div class={l.fim || calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
       <p class="luta-dica">{l.chefe ? fala(REGIOES[l.regiao].chefe.dica) : 'Clique sem dó. A fazenda bate junto.'}</p>
       <Botao tipo="claro" aoClicar={() => jogo.fugir()}>Fugir</Botao>
     </div>
   )
 }
 
-function Resultado() {
-  useTique('lento')
+const ATE_O_CHEFE = ['', 'Faltam dois antes do chefe.', 'Falta um antes do chefe.', 'Agora só falta o chefe.']
+
+/** O que dizer depois de uma briga: o que vem agora, ou o que faltou. `da`: o próximo está ao alcance. */
+function recado(r: ResultadoLuta, etapa: number, da: boolean): string {
+  if (r.venceu) return da ? ATE_O_CHEFE[etapa] : 'O próximo é osso. Cresça a horta antes.'
+  const pct = Math.max(1, Math.round(r.faltou * 100))
+  if (pct < 15) return `Faltou só ${pct}% da resistência. Quase.`
+  return `Faltaram ${pct}% da resistência. ${!da ? 'Cresça a horta e volte.' : r.etapa >= 3 ? 'Força você tem, falta jeito.' : 'Dá pra ir de novo.'}`
+}
+
+/** O fim de uma escaramuça, ou de qualquer derrota: a faixa toma o lugar da dica, conta como foi, espera uns segundos e sai sozinha. */
+function Desfecho() {
+  useTique('rapido')
   const { jogo } = app
   const r = jogo.resultado
-  if (!r || jogo.luta || jogo.cena) return null
+  if (!r) return null
   const e = jogo.e
-  const g = REGIOES[r.regiao]
-  const nome = r.etapa >= 3 ? nomeDoChefe(r.regiao, e.ciclo) : fala(g.inimigos[r.etapa].nome)
-  const proximo = e.etapa >= 3 ? nomeDoChefe(e.regioes, e.ciclo) : fala(REGIOES[Math.min(e.regioes, 11)].inimigos[e.etapa].nome)
-  const fechar = (): void => { jogo.fecharResultado(); irPara('horta') }
+  const d = jogo.veredito()
+  const da = d === 'moleza' || d === 'parelho'
+  const proximo = nomeDoInimigo(e.regioes, e.etapa, e.ciclo)
+  const ler = (parado: boolean) => (ev: PointerEvent): void => { if (ev.pointerType === 'mouse') r.parado = parado }
   return (
-    <div class="resultado" role="dialog" aria-label={r.venceu ? 'Vitória' : 'Derrota'}>
-      {r.venceu ? (
-        <>
-          <h2>{nome} já era</h2>
-          <ul class="ganhos"><li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(r.berinjelas)}</span></li><li><Sprite nome="i_gema" escala={2} /><span>+{curto(r.gemas)}</span></li></ul>
-          <Botao foco aoClicar={() => jogo.lutar()}>{e.etapa >= 3 ? `Encarar ${proximo}` : `Próximo: ${proximo}`}</Botao>
-        </>
-      ) : (
-        <>
-          <h2>Não foi dessa vez</h2>
-          {r.etapa >= 3 && <p class="resultado-fala">“{fala(g.chefe.vence)}”</p>}
-          <p>{r.faltou < 0.15 ? `Faltou só ${Math.max(1, Math.round(r.faltou * 100))}% da resistência. Quase.` : `${nome} ficou com ${Math.round(r.faltou * 100)}% da resistência. Cresça a horta e volte.`}</p>
-          <Botao aoClicar={() => jogo.lutar()}>Tentar de novo</Botao>
-        </>
+    <section class="desfecho" aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={ler(true)} onPointerLeave={ler(false)}>
+      <span class="desfecho-tempo" style={{ transform: `scaleX(${Math.max(0, r.resta / r.total)})` }} />
+      <div class="desfecho-texto">
+        <h2>{r.venceu ? `${nomeDoInimigo(r.regiao, r.etapa, e.ciclo)} já era` : 'Não foi dessa vez'}</h2>
+        <p>{recado(r, e.etapa, da)}</p>
+      </div>
+      {r.venceu && (
+        <ul class="ganhos">
+          <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(r.berinjelas)}</span></li>
+          <li><Sprite nome="i_gema" escala={2} /><span>+{curto(r.gemas)}</span></li>
+        </ul>
       )}
-      <Botao tipo="claro" aoClicar={fechar}>Voltar pra horta</Botao>
-    </div>
+      <Botao foco tipo={da ? 'forte' : 'claro'} aoClicar={() => jogo.lutar()}>{!r.venceu ? 'Tentar de novo' : e.etapa >= 3 ? `Encarar ${proximo}` : `Próximo: ${proximo}`}</Botao>
+      <button type="button" class="fechar" aria-label="Voltar pra horta" title="Voltar pra horta" onClick={() => jogo.fecharResultado()}><Sprite nome="i_xis" escala={2} /></button>
+    </section>
   )
 }
 

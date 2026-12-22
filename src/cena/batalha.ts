@@ -31,6 +31,10 @@ interface Tiro {
 }
 
 export class Batalha {
+  /** região e etapa de quem está na cena */
+  private quem = ''
+  private heroiEntra = true
+  private inimigoEntra = true
   private entrou = 0
   private clarao = 0
   /** o clarão nunca passa de três por segundo, por mais rápido que a pessoa clique */
@@ -46,7 +50,12 @@ export class Batalha {
   private queda = 0
   private carimbos: { x: number; y: number; vida: number }[] = []
 
-  comecar(l: Luta, ciclo: number): void {
+  /** `naCena`: a tela já mostrava este lugar, então só entra andando quem ainda não estava nele. */
+  comecar(l: Luta, ciclo: number, naCena: boolean): void {
+    const quem = `${l.regiao}|${l.etapa}`
+    this.heroiEntra = !naCena
+    this.inimigoEntra = !naCena || quem !== this.quem
+    this.quem = quem
     this.entrou = 0
     this.clarao = 0
     this.tranco = 0
@@ -210,12 +219,25 @@ export class Batalha {
     }
   }
 
-  decidir(venceu: boolean, v: Visao): void {
+  decidir(fim: NonNullable<Luta['fim']>, v: Visao): void {
+    const { jogo, part } = v
+    const l = jogo.luta!
+    const r = jogo.resultado
     this.queda = 0.001
-    if (venceu) {
-      v.part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
-      v.part.soltar('p_estrela', LUGAR.chefe, 116, 8)
+    if (fim === 'derrota' && l.chefe) this.dizer(falar(REGIOES[l.regiao].chefe.vence, jogo.e.ciclo), 12)
+    if (fim !== 'vitoria') return
+    if (l.truque !== 'ultima') {
+      this.dizer('', 0)
+      part.manchete('Nocaute!', Math.max(v.livre + 14, 84))
     }
+    part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
+    part.soltar('p_estrela', LUGAR.chefe, 116, 8)
+    if (!r) return
+    // o que ele guardava cai no chão da cozinha
+    for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
+    part.soltar('i_gema', LUGAR.chefe, 118, 4, 'salto')
+    part.numero(`+${curto(r.berinjelas)}`, LUGAR.chefe, 116, '#e3c8ff', 2, 14)
+    part.numero(`+${curto(r.gemas)}`, LUGAR.chefe, 128, '#ff9cf0', 2, 14)
   }
 
   // ---------------------------------------------------------------- desenho
@@ -234,10 +256,11 @@ export class Batalha {
     if (this.queda > 0) this.queda += dt
 
     const entra = v.calmo ? 1 : Math.min(1, this.entrou / 0.45)
-    const vindo = Math.round((1 - (1 - (1 - entra) ** 3)) * 80)
+    const longe = Math.round((1 - entra) ** 3 * (v.hw + 8))
+    const vindo = this.inimigoEntra ? longe : 0
     if (l.truque === 'jurados') this.jurados(v, l, vindo)
     else this.inimigo(v, l, vindo)
-    this.protagonista(v, l, -vindo)
+    this.protagonista(v, l, this.heroiEntra ? -longe : 0)
     this.fazendaAtaca(v, l)
     for (const a of l.alvos) if (a.idade >= 0) this.alvo(v, l, a)
     for (const c of this.carimbos) {
@@ -253,6 +276,7 @@ export class Batalha {
 
   /** Antes e depois da briga os dois conversam no mesmo lugar em que lutam. */
   conversar(v: Visao, regiao: number, falas: Fala[], passo: number, depois: boolean): void {
+    this.quem = `${regiao}|3`
     const { g, t } = v
     const chefe = REGIOES[regiao].chefe
     const atual = falas[Math.min(passo, falas.length - 1)]
@@ -390,7 +414,7 @@ export class Batalha {
     let x = LUGAR.heroi + vindo + avanco - MEIO
     let y = LUGAR.chao - PE
     if (l.atordoado > 0) x += Math.floor(t * 20) % 2 ? 1 : -1
-    if (l.fim === 'vitoria' && !v.calmo && l.truque !== 'ultima') y -= Math.round(Math.abs(Math.sin(t * 7)) * 8)
+    if (l.fim === 'vitoria' && !v.calmo && l.truque !== 'ultima') y -= Math.round(Math.abs(Math.sin(t * 7)) * 8 * Math.max(0, 1 - this.queda / 2.4))
     sombra(g, LUGAR.heroi + vindo, LUGAR.chao + 1, 24)
     const baixo = !v.calmo && !l.fim && Math.sin(t * 3 + 1) > 0 ? 1 : 0
     g.drawImage(im, x, y + baixo, LADO, LADO - baixo)

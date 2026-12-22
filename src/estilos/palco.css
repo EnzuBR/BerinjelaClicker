@@ -4,7 +4,7 @@
   display: grid;
   grid-template: 'palco toldo' auto 'palco abas' auto 'palco conteudo' minmax(0, 1fr) / minmax(0, 1fr) var(--painel-largura);
 }
-.palco { grid-area: palco; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--tinta); }
+.palco { grid-area: palco; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--tinta); container: palco / inline-size; }
 .palco-tela { grid-area: 1 / 1; position: relative; overflow: hidden; touch-action: none; }
 .palco-tela canvas { position: absolute; top: 0; left: 0; display: block; cursor: pointer; touch-action: none; }
 
@@ -82,20 +82,27 @@
 .em-luta .placar, .em-luta .missao, .em-luta .letreiro, .em-luta .bonus,
 .em-conversa .placar, .em-conversa .missao, .em-conversa .letreiro, .em-conversa .bonus { display: none; }
 /* aviso espera a vez (vivo.ts) */
-.em-luta .avisos, .em-conversa .avisos, .com-resultado .avisos { display: none; }
-
-.resultado {
-  position: absolute; left: 50%; top: 45%; width: min(400px, calc(100% - 32px)); transform: translate(-50%, -50%);
-  display: grid; gap: 12px; padding: 16px 20px 20px; text-align: center;
-  border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35;
-  animation: brotar 0.2s steps(4) both;
-}
-.resultado h2 { font-size: 40px; line-height: 40px; }
-.resultado-fala { color: #8a2333; }
-@keyframes brotar { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } }
+.em-luta .avisos, .em-conversa .avisos { display: none; }
 
 .ganhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
 .ganhos li { display: flex; align-items: center; gap: 8px; font-size: 30px; line-height: 32px; }
+
+/* fim da briga: sobe por cima do chão, que é o que sobra embaixo dos pés, pra cena não mudar de altura */
+.desfecho {
+  position: absolute; inset: auto 0 0; z-index: 1; display: grid; gap: 4px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  background: #231c35; color: #fff6dc; animation: subir 0.2s steps(4) 0.4s both;
+}
+.desfecho-tempo { position: absolute; inset: 0 0 auto; height: 4px; background: #ffe14d; transform-origin: left; transition: transform 0.1s linear; }
+.desfecho h2 { padding-right: 48px; font-size: 30px; line-height: 30px; }
+.desfecho .ganhos { justify-content: start; gap: 4px 20px; }
+.fechar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; }
+@media (hover: hover) { .fechar:hover { background: #3f3359; } }
+@keyframes subir { from { transform: translateY(100%); } }
+@container palco (min-width: 700px) {
+  .desfecho { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 20px; align-items: center; min-height: 72px; padding: 8px 64px 8px 20px; }
+  .desfecho h2 { padding: 0; }
+  .fechar { top: calc(50% - 22px); right: 8px; }
+}
 
 /* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px) {
@@ -160,6 +167,6 @@
   /* o letreiro parado pode ter duas linhas */
   .avisos { bottom: 72px; }
   .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
-  .aviso, .resultado { animation: none; }
+  .aviso, .desfecho { animation: none; }
   .barra-vida > span { transition: none; }
 }
