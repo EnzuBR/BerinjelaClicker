@@ -5,80 +5,92 @@ import { atoDaRegiao, NOME_ATO, REGIOES } from '../dados/regioes'
 import { producaoBase } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
-import { cenario, desenhar, noChao, novaTela, type Pincel, type Tela } from './atlas'
+import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
 import { heroi, MEIO, PE } from './heroi'
-import { letreiro } from './texto'
 
 export const ENDERECO = 'https://enzubr.github.io/BeringelaClicker/'
-const W = 216
-const H = 270
-const ESCALA = 5
+/** tamanho em pixels do jogo, e quanto cada um mede na imagem */
+const W = 108
+const H = 135
+const P = 10
+/** linha da cena que vai no topo do cartão */
+const TOPO = 76
+/** onde começa o cartaz com os números */
+const CARTAZ = 84
 const TINTA = '#231c35'
+const VERMELHO = '#c81e3a'
 
-function escrever(g: Pincel, s: string, x: number, y: number, tamanho: number, cor: string, contorno: string | null, alinha: 'meio' | 'esquerda' | 'direita' = 'meio'): number {
-  const t = tamanho < 20 ? letreiro(s, { cor, contorno }) : letreiro(s, { cor, contorno, familia: 'Jersey 10', corpo: tamanho, altura: Math.round(tamanho * 0.86) })
-  const px = alinha === 'meio' ? x - t.width / 2 : alinha === 'esquerda' ? x - 1 : x - t.width + 2
-  g.drawImage(t, Math.round(px), Math.round(y))
-  return t.width
+const letra = (tamanho: number): string => `${tamanho}px "Jersey 10"`
+
+/** Escreve direto na imagem grande: a letra já é feita de quadradinhos e não perde nenhum. O y é o pé da letra. */
+function escrever(g: Pincel, s: string, x: number, y: number, tamanho: number, cor: string, alinha: CanvasTextAlign = 'center', contorno = 0): void {
+  g.font = letra(tamanho)
+  g.textAlign = alinha
+  if (contorno) {
+    g.fillStyle = TINTA
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 2], [0, 2], [1, 2]]) g.fillText(s, x + dx * contorno, y + dy * contorno)
+  }
+  g.fillStyle = cor
+  g.fillText(s, x, y)
 }
-/** O maior tamanho (múltiplo de 10) que cabe na largura. */
-function caber(s: string, largura: number, tamanhos: number[]): number {
-  for (const t of tamanhos) if (letreiro(s, { contorno: null, familia: 'Jersey 10', corpo: t, altura: t }).width <= largura) return t
-  return tamanhos[tamanhos.length - 1]
+
+/** O maior tamanho que cabe na largura. */
+function caber(g: Pincel, s: string, largura: number, tamanhos: number[]): number {
+  return tamanhos.find((t) => { g.font = letra(t); return g.measureText(s).width <= largura }) ?? tamanhos[tamanhos.length - 1]
+}
+
+/** A fazenda do ato, com a protagonista do jeito que ela está vestida. */
+function cenaDoCartao(e: Estado, ato: number): Tela {
+  const [t, g] = novaTela(W, H)
+  const fundo = cenario(`fazenda_${ato}`)
+  const x = 160 - W / 2
+  g.drawImage(fundo, x, TOPO, W, 180 - TOPO, 0, 0, W, 180 - TOPO)
+  for (let y = 180 - TOPO; y < H; y += 15) g.drawImage(fundo, x, 165, W, 15, 0, y, W, 15)
+  g.translate(W / 2, -TOPO)
+  noChao(g, `celeiro_${ato}`, 35, 122)
+  for (const [i, px] of [[0, -46], [1, -32], [2, 26], [0, 45]]) noChao(g, `pe_${i}`, px, 138)
+  const chao = TOPO + CARTAZ - 1
+  noChao(g, 'raposa_dorme', 38, chao)
+  g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, comFiltro: true }), -MEIO, chao - PE)
+  return t
 }
 
 export function montarCartao(e: Estado, grafia: string): Tela {
   const ato = atoDaRegiao(e.regioes)
-  const [t, g] = novaTela(W, H)
-  // cena de fundo em pixel dobrado: metade do tamanho, depois ampliada
-  const [m, gm] = novaTela(W / 2, 92)
-  const fundo = cenario(`fazenda_${ato}`)
-  gm.drawImage(fundo, 160 - W / 4, 76, W / 2, 92, 0, 0, W / 2, 92)
-  gm.translate(W / 4, -76)
-  noChao(gm, `celeiro_${ato}`, 38, 122)
-  for (const [i, x] of [[0, -46], [1, -32], [2, 26], [0, 45]]) noChao(gm, `pe_${i}`, x, 138)
-  gm.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, comFiltro: true }), -MEIO, 160 - PE)
-  desenhar(gm, 'raposa_dorme', 22, 146)
-  g.fillStyle = ato === 1 ? '#5db4f2' : ato === 2 ? '#4a5fb8' : '#1a1238'
-  g.fillRect(0, 0, W, H)
-  g.drawImage(m, 0, 0, W / 2, 92, 0, 0, W, 184)
+  const [t, g] = novaTela(W * P, H * P)
+  g.drawImage(cenaDoCartao(e, ato), 0, 0, W * P, H * P)
+  const caixa = (cor: string, x: number, y: number, w: number, h: number): void => {
+    g.fillStyle = cor
+    g.fillRect(x * P, y * P, w * P, h * P)
+  }
 
-  // nome do jogo
   const nome = `${grafia} Clicker`
-  const tam = caber(nome, W - 12, [40, 30, 20])
-  escrever(g, nome, W / 2, tam === 40 ? 6 : 10, tam, '#ffffff', TINTA)
+  escrever(g, nome, (W * P) / 2, 170, caber(g, nome, 960, [200, 150, 100]), '#ffffff', 'center', P)
 
   // cartaz de promoção, com os números de quem joga
-  const y = 168
-  g.fillStyle = TINTA
-  g.fillRect(6, y - 2, W - 12, H - y - 14)
-  g.fillRect(4, y, W - 8, H - y - 18)
-  g.fillStyle = '#ffe14d'
-  g.fillRect(6, y, W - 12, H - y - 18)
-  g.fillStyle = '#c81e3a'
-  g.fillRect(6, y, W - 12, 21)
+  const alto = H - 9 - CARTAZ
+  caixa(TINTA, 3, CARTAZ - 1, W - 6, alto + 2)
+  caixa(TINTA, 2, CARTAZ, W - 4, alto)
+  caixa('#ffe14d', 3, CARTAZ, W - 6, alto)
+  caixa(VERMELHO, 3, CARTAZ, W - 6, 10)
   const titulo = falar(patente(e.regioes), e.ciclo)
-  escrever(g, titulo, W / 2, y + 1, caber(titulo, W - 24, [20, 10]), '#ffffff', null)
-  const linhas: [string, string][] = [
-    [NOME_ATO[ato], e.regioes >= REGIOES.length ? 'tudo tomado' : `${e.regioes} de ${REGIOES.length} regiões`],
-    ['Produção', `${curto(producaoBase(e))}/s`],
-    ['Cliques', curto(e.contadores.cliques)],
-  ]
-  if (e.ciclo > 1) linhas[2] = [`Ciclo ${e.ciclo}`, `${curto(e.contadores.cliques)} cliques`]
-  linhas.forEach(([a, b], i) => {
-    const ly = y + 22 + i * 16
-    escrever(g, a, 12, ly, 20, TINTA, null, 'esquerda')
-    escrever(g, b, W - 12, ly, 20, '#c81e3a', null, 'direita')
-  })
-  const tempo = `${duracao(e.contadores.tempo)} de revolução`
-  escrever(g, tempo, W / 2, H - 28, 10, '#6b4a1e', null)
-  g.fillStyle = TINTA
-  g.fillRect(0, H - 14, W, 14)
-  escrever(g, 'enzubr.github.io/BeringelaClicker', W / 2, H - 12, 10, '#ffe14d', null)
+  escrever(g, titulo, (W * P) / 2, (CARTAZ + 8) * P, caber(g, titulo, 960, [100, 80, 60]), '#ffffff')
 
-  const [grande, gg] = novaTela(W * ESCALA, H * ESCALA)
-  gg.drawImage(t, 0, 0, W * ESCALA, H * ESCALA)
-  return grande
+  const tomou = e.regioes >= REGIOES.length ? 'tudo tomado' : `${e.regioes} de ${REGIOES.length} regiões`
+  const linhas: [string, string][] = [
+    [NOME_ATO[ato], tomou],
+    ['Produção', `${curto(producaoBase(e))}/s`],
+    e.ciclo > 1 ? [`Ciclo ${e.ciclo}`, `${curto(e.contadores.cliques)} cliques`] : ['Cliques', curto(e.contadores.cliques)],
+  ]
+  linhas.forEach(([a, b], i) => {
+    const y = (CARTAZ + 19 + i * 8) * P
+    escrever(g, a, 6 * P, y, 80, TINTA, 'left')
+    escrever(g, b, (W - 6) * P, y, 80, VERMELHO, 'right')
+  })
+  escrever(g, `${duracao(e.contadores.tempo)} de revolução`, (W * P) / 2, (CARTAZ + 40.5) * P, 40, '#6b4a1e')
+  caixa(TINTA, 0, H - 7, W, 7)
+  escrever(g, 'enzubr.github.io/BeringelaClicker', (W * P) / 2, (H - 2) * P, 50, '#ffe14d')
+  return t
 }
 
 export function textoDoCartao(e: Estado, grafia: string): string {
