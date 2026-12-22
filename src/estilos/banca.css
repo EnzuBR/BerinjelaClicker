@@ -220,7 +220,9 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .abas { gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--tabua); box-shadow: 0 -4px #231c35; }
   .aba { min-height: 60px; background: none; box-shadow: none; }
   .aba[aria-current] { box-shadow: inset 0 4px var(--marca); }
-  .aba-chama::after { top: 0; right: 4px; }
+  /* no tablet a aba é larga: o "!" e a conta dos troféus ficam perto do ícone, e não na beirada */
+  .aba-chama::after, .aba-conta { right: max(4px, 50% - 36px); }
+  .aba-chama::after { top: 0; }
 
   /* com o dedo, cartaz desliza de lado */
   .cartazes { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
@@ -229,7 +231,6 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .cartaz { padding: 4px 8px 8px 12px; }
   .cartaz-topo { padding-right: 64px; }
   .cartaz .preco { position: absolute; top: 4px; right: 4px; margin: 0; min-height: 28px; font-size: 20px; line-height: 22px; }
-
   .lotes button { min-width: 56px; }
   .item { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 12px 24px 8px; }
   .item-de { display: none; }
