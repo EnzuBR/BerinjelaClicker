@@ -80,7 +80,9 @@
 .proposta .barra > span { background: #e8742c; box-shadow: none; }
 
 .em-luta .placar, .em-luta .missao, .em-luta .letreiro, .em-luta .bonus,
-.em-conversa .placar, .em-conversa .missao, .em-conversa .letreiro, .em-conversa .bonus, .em-conversa .avisos { display: none; }
+.em-conversa .placar, .em-conversa .missao, .em-conversa .letreiro, .em-conversa .bonus { display: none; }
+/* aviso espera a vez (vivo.ts) */
+.em-luta .avisos, .em-conversa .avisos, .com-resultado .avisos { display: none; }
 
 .resultado {
   position: absolute; left: 50%; top: 45%; width: min(400px, calc(100% - 32px)); transform: translate(-50%, -50%);
@@ -90,7 +92,6 @@
 }
 .resultado h2 { font-size: 40px; line-height: 40px; }
 .resultado-fala { color: #8a2333; }
-.com-resultado .avisos { display: none; }
 @keyframes brotar { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } }
 
 .ganhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
@@ -123,7 +124,6 @@
   .luta-topo { top: calc(12px + env(safe-area-inset-top)); width: calc(100% - 24px); }
   .luta-base { min-height: 96px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
   .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
-  .em-luta .avisos { top: calc(120px + env(safe-area-inset-top)); bottom: auto; }
 }
 
 /* ------------------------------------------------ onde falta espaço, briga e conversa tomam a tela (cenas.css repete a condição) */

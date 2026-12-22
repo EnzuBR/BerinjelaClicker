@@ -16,7 +16,10 @@ export interface Aviso {
   icone?: string
   /** recado do narrador que entrou no lugar do antigo */
   oficial?: boolean
+  /** quando apareceu, no relógio do navegador */
+  nasceu: number
 }
+type Recado = Omit<Aviso, 'id' | 'nasceu'>
 
 interface Interface {
   aba: Aba
@@ -83,25 +86,41 @@ export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
 let proximo = 1
 const DURA: Record<Aviso['tipo'], number> = { missao: 4200, conquista: 5200, recado: 7500, dourada: 3600, sistema: 5000 }
 
-/** o que aconteceu no meio de uma briga ou de uma cena espera a tela ficar livre */
-const espera: Omit<Aviso, 'id'>[] = []
-let ultimoSolto = 0
+/** na tela pequena só cabe um por vez (palco.css); na grande eles se empilham */
+const pequena = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px)')
+const leitura = (a: Recado): number => 1400 + 40 * (a.titulo.length + (a.texto?.length ?? 0))
+const espera: Recado[] = []
+/** quando o próximo da fila pode aparecer */
+let vaga = 0
 const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.resultado || app.jogo.cena)
-export function soltarAvisos(agora: number): void {
-  if (!espera.length || ocupado() || agora - ultimoSolto < 1100) return
-  ultimoSolto = agora
-  avisar(espera.shift()!)
+
+/** Limpa a tela. O que não deu tempo de ler volta pro começo da fila. */
+function recolher(agora: number): void {
+  if (!ui.avisos.length) return
+  espera.unshift(...ui.avisos.filter((a) => agora - a.nasceu < leitura(a)))
+  mudar({ avisos: [] })
 }
 
-export function avisar(a: Omit<Aviso, 'id'>): void {
-  if (ocupado()) {
-    espera.push(a)
-    return
-  }
+function mostrar(a: Recado, agora: number): void {
+  if (pequena.matches) recolher(agora)
   const id = proximo++
   const fila = ui.avisos.filter((x) => x.tipo !== 'dourada' || a.tipo !== 'dourada')
-  mudar({ avisos: [...fila.slice(-2), { ...a, id }] })
+  vaga = agora + (pequena.matches ? leitura(a) : 1100)
+  mudar({ avisos: [...fila.slice(-2), { ...a, id, nasceu: agora }] })
   window.setTimeout(() => tirarAviso(id), DURA[a.tipo])
+}
+
+/** Solta o próximo da fila, se a tela estiver livre: briga e cena vêm primeiro. */
+export function soltarAvisos(agora = performance.now()): void {
+  if (ocupado()) recolher(agora)
+  else if (espera.length && agora >= vaga) mostrar(espera.shift()!, agora)
+}
+
+export function avisar(a: Recado): void {
+  // o bônus dourado já está correndo e resposta de botão não espera: os dois furam a fila
+  if (!ocupado() && (a.tipo === 'dourada' || a.tipo === 'sistema')) mostrar(a, performance.now())
+  else espera.push(a)
+  soltarAvisos()
 }
 export function tirarAviso(id: number): void {
   if (ui.avisos.some((a) => a.id === id)) mudar({ avisos: ui.avisos.filter((a) => a.id !== id) })
