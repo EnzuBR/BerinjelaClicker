@@ -29,7 +29,7 @@
 .cartaz-topo { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; min-height: 32px; color: var(--cartaz-titulo); }
 .cartaz-faz { line-height: 20px; }
 .cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); line-height: 20px; }
-.cartaz .preco { justify-self: end; align-items: center; margin-top: 4px; min-height: 32px; font-size: 30px; line-height: 28px; }
+.cartaz .preco { justify-self: end; align-items: center; margin: 4px 0 0 -8px; min-height: 32px; font-size: 30px; line-height: 28px; }
 .cartaz .preco small { font-size: 20px; line-height: 22px; }
 .cartazes-vitrine li:nth-child(n + 5) { display: none; }
 .cartaz[aria-disabled='true'] { background-color: color-mix(in srgb, var(--cartaz) 45%, var(--parede)); }
