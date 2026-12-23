@@ -257,7 +257,7 @@ export const REGIOES: Regiao[] = [
       depois: [n('E, por fim, se fez {a} {l}.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
-    tempo: 60, hp: [5.3e16, 6.4e16, 7.7e16, 5.8e17],
+    tempo: 60, hp: [6.1e16, 7.3e16, 8.8e16, 4e17],
   },
 ]
 

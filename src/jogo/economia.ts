@@ -131,8 +131,8 @@ export function melhoriaVisivel(e: Estado, m: Melhoria): boolean {
   if (x.melhoria && !tem(e.melhorias, x.melhoria)) return false
   // com o gene ela já faz o turno inteiro: não tem lanche que melhore
   if (m.efeito.tipo === 'vigia' && m.id !== 'raposa' && temGene(e, 'noturna')) return false
-  // a primeira só aparece quando a pessoa já entendeu que clicar rende
-  return m.id !== 'click_1' || e.colhidas >= 25
+  // a primeira só aparece quando a pessoa já entendeu que clicar rende, e nunca depois de a missão pedir
+  return m.id !== 'click_1' || e.colhidas >= 25 || e.construcoes[0] > 0
 }
 
 export const melhoriasVisiveis = (e: Estado): Melhoria[] => MELHORIAS.filter((m) => melhoriaVisivel(e, m)).sort((a, b) => a.custo - b.custo)

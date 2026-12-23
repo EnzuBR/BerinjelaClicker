@@ -313,9 +313,9 @@ export class Fazenda {
       const x = Math.round(meio + Math.sin(f) * vai)
       const y = 138 + (i % 3) * 5
       const passo = !v.calmo && Math.abs(Math.cos(f)) > 0.25 && Math.floor(t * 5 + i) % 2 ? 1 : 0
-      // de vez em quando um dos três amigos aparece no meio da turma
+      // de vez em quando um dos três amigos aparece no meio da turma. O primeiro contratado é sempre o de chapéu
       const visita = Math.floor(t / 47 + i * 13) % 11
-      const sprite = i === quantos - 1 && visita < 3 ? ['fazendeiro_zeba', 'fazendeiro_kike', 'fazendeiro_sid'][visita] : 'c_fazendeiro'
+      const sprite = i > 0 && i === quantos - 1 && visita < 3 ? ['fazendeiro_zeba', 'fazendeiro_kike', 'fazendeiro_sid'][visita] : 'c_fazendeiro'
       por(y, () => {
         sombra(g, x, y, 14)
         noChao(g, sprite, x, y - passo, Math.cos(f) < 0)

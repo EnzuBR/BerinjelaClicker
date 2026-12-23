@@ -419,7 +419,7 @@ export class Jogo {
     this.resultado = null
     this.luta = null
     // a missão que a vitória cumpriu espera a fazenda aparecer
-    this.esperaMissao = Math.max(this.esperaMissao, 0.7)
+    this.esperaMissao = Math.max(this.esperaMissao, 0.4)
     this.avisar({ tipo: 'lutaFechou' })
   }
 

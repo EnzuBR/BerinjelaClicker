@@ -53,6 +53,15 @@ describe('fazenda', () => {
     }
   })
 
+  it('a melhoria Click já está à venda quando a missão pede, mesmo pra quem comprou a Mudinha com a conta certa', () => {
+    const e = novoEstado()
+    const temClick = (): boolean => eco.melhoriasVisiveis(e).some((m) => m.id === 'click_1')
+    e.berinjelas = e.colhidas = CONSTRUCOES[0].custo
+    expect(temClick()).toBe(false)
+    expect(eco.comprarConstrucao(e, 0)).toBe(true)
+    expect(temClick()).toBe(true)
+  })
+
   it('não vende construção trancada nem fiado', () => {
     const e = novoEstado()
     e.berinjelas = 1e12

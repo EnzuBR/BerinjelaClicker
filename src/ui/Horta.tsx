@@ -1,5 +1,5 @@
 // A banca: melhorias em cartaz de oferta e construções na prateleira.
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
 import { nomeDoChefe } from '../dados/historia'
 import { missaoAtual } from '../dados/missoes'
@@ -13,6 +13,8 @@ const LOTES: [number, string][] = [[1, '1x'], [10, '10x'], [100, '100x'], [Infin
 const VITRINE = 4
 /** comprar de dez em dez só interessa a quem já tem uma horta */
 const HORTA_FEITA = 10
+/** quando um cartaz entra ou sai a banca anda, e o dedo que já vinha descendo acertaria outra coisa */
+const PASSOU_O_SUSTO = 350
 
 /** "Faltam 35 berinjelas (uns 12s no ritmo da horta)", pra quem para o mouse em cima. Nada se já dá. */
 function falta(custo: number, tem: number, porSegundo: number): string | undefined {
@@ -40,9 +42,13 @@ export function Horta() {
   const soma = partes.reduce((a, b) => a + b, 0)
   const liberadas = CONSTRUCOES.filter((_, i) => eco.construcaoLiberada(e, i))
   const trancada = CONSTRUCOES[liberadas.length]
+  // abrir a aba não conta como mudança: ali ninguém tinha mirado em nada ainda
+  const andou = useRef<{ lista: string | null; em: number }>({ lista: null, em: -Infinity })
+  const lista = melhorias.map((m) => m.id).join()
+  if (andou.current.lista !== lista) andou.current = { lista, em: andou.current.lista === null ? -Infinity : performance.now() }
 
   return (
-    <div class="horta">
+    <div class="horta" onClickCapture={(ev) => { if (performance.now() - andou.current.em < PASSOU_O_SUSTO) { ev.stopPropagation(); ev.preventDefault() } }}>
       {melhorias.length > 0 && (
         <section aria-label="Melhorias">
           <ul key={melhorias[0].id === pedida ? pedida : ''} class={tudo ? 'cartazes' : 'cartazes cartazes-vitrine'}>
