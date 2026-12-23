@@ -30,6 +30,18 @@ export interface Contadores {
   tempo: number
 }
 
+/** O que contar da última região tomada. Fica salvo até a pessoa ver tudo: quem fecha no meio continua de onde parou. */
+export interface Historia {
+  regiao: number
+  skin: string | null
+  berinjelas: number
+  gemas: number
+  /** a última briga acabou sem golpe final */
+  paz: boolean
+  /** quantas cenas dela já passaram */
+  vistas: number
+}
+
 export interface Opcoes {
   musica: number
   efeitos: number
@@ -52,6 +64,9 @@ export interface Estado {
   regioes: number
   /** próxima etapa dentro da região: 0..2 escaramuça, 3 chefe */
   etapa: number
+  /** a briga na tela: valendo, ou já decidida e contando como foi */
+  briga: 'valendo' | 'decidida' | null
+  historia: Historia | null
   ciclo: number
   sementes: number
   sementesTotais: number
@@ -104,7 +119,7 @@ export function novoEstado(agora = 0): Estado {
     berinjelas: 0, colhidas: 0, colhidasSempre: 0, cliquesCiclo: 0, gemas: 0,
     construcoes: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     melhorias: [],
-    regioes: 0, etapa: 0, ciclo: 1,
+    regioes: 0, etapa: 0, briga: null, historia: null, ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
     missao: 0, missaoBase: 0,
     conquistas: [], trofeusVistos: 0,

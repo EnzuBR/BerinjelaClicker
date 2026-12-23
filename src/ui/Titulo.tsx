@@ -26,7 +26,7 @@ export function Titulo() {
     som.efeito('abrir')
     jogo.noTitulo = false
     if (nova) jogo.mostrar({ tipo: 'abertura' }, { tipo: 'ato', ato: 1 })
-    else jogo.voltar()
+    else jogo.retomar()
     app.salvar()
   }
   return (

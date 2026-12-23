@@ -135,7 +135,7 @@ function useTeclado(): void {
   }, [])
 }
 
-/** Segura o clique de quem ainda está martelando por causa da briga (embalo.ts). */
+/** Segura o clique de quem ainda está martelando por causa da tela de antes (embalo.ts). */
 function useEmbalo(): void {
   useEffect(() => {
     const embalo = new Embalo()
@@ -146,9 +146,13 @@ function useEmbalo(): void {
     const bateu = (ev: PointerEvent | KeyboardEvent): void => {
       const tecla = 'key' in ev
       if (tecla && ![' ', 'Enter', 'x', 'X'].includes(ev.key)) return
-      const { luta } = app.jogo
+      const agora = performance.now()
+      const { luta, cena, noTitulo } = app.jogo
       const naBriga = luta !== null && !luta.fim
-      const preso = embalo.bater(performance.now(), naBriga, naBriga && !(ev.target as Element).closest('button, a'))
+      const onde = noTitulo ? 'titulo' : cena?.tipo ?? (naBriga ? 'briga' : luta ? 'resultado' : 'horta')
+      const botao = (ev.target as Element).closest('button, a, input, textarea')
+      if (onde === 'horta' && !botao) return embalo.colher(agora, onde)
+      const preso = embalo.bater(agora, onde, naBriga && !botao)
       // fora da briga a tecla passaria a fala ou apertaria o botão em foco
       if (preso && tecla && !naBriga) segurar(ev)
     }

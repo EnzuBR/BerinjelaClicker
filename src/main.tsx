@@ -44,6 +44,7 @@ function anunciar(jogo: Jogo): void {
         break
       }
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
+      case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
       case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return
@@ -119,6 +120,8 @@ async function iniciar(): Promise<void> {
     jogo.olhando = !fazendaCoberta()
     if (ui.outraAba) return
     if (dt > 90) {
+      // na capa ninguém voltou ainda: o "Continuar" faz a conta desde a última saída
+      if (jogo.noTitulo) return
       // o aparelho dormiu com o jogo aberto: conta como ausência, não como jogo
       jogo.e.salvoEm = Date.now() - dt * 1000
       jogo.voltar()
@@ -147,7 +150,11 @@ async function iniciar(): Promise<void> {
   }
   requestAnimationFrame(quadro)
   window.setInterval(() => { if (document.hidden) passar(performance.now(), false) }, 1000)
-  const guardar = (): void => { if (!jogo.noTitulo) app.salvar() }
+  const guardar = (): void => {
+    if (jogo.noTitulo) return
+    jogo.encerrarChefe()
+    app.salvar()
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardar() })
   window.addEventListener('pagehide', guardar)
   jogo.ouvir((ev) => { if (ev.tipo === 'regiaoCaiu' || ev.tipo === 'replantou' || (ev.tipo === 'comprou' && ev.oque !== 'construcao')) guardar() })

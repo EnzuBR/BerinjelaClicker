@@ -111,6 +111,111 @@ describe('motor', () => {
     expect(pularCenas(j)).toEqual(['dialogo', 'conquista', 'jornal'])
   })
 
+  describe('fechar no meio', () => {
+    /** O mesmo jogo, aberto de novo um instante depois. */
+    const reabrir = (e: Estado): ReturnType<typeof novo> => {
+      e.salvoEm = MEIO_DIA
+      const x = novo(decodificar(codificar(e))!)
+      x.j.retomar()
+      return x
+    }
+    /** Chefe da região no chão, com o "Nocaute!" ainda na tela. */
+    function nocaute(regiao: number): Jogo {
+      const { j } = novo()
+      j.e.regioes = regiao
+      j.e.etapa = 3
+      j.e.vistos.push(`ciclo:antes:${regiao}`)
+      j.e.construcoes = j.e.construcoes.map(() => 5000)
+      j.lutar()
+      if (regiao === 11) {
+        // o último golpe é da pessoa
+        j.luta!.fase = 3
+        j.clicar(24, 130)
+      } else for (let t = 0; t < 60 && !j.luta!.fim; t += 0.05) j.tick(0.05)
+      expect(j.luta?.fim).toBe('vitoria')
+      expect(j.e.regioes).toBe(regiao)
+      return j
+    }
+
+    it('no nocaute do chefe a vitória já é da pessoa', () => {
+      const j = nocaute(0)
+      j.encerrarChefe()
+      const { j: volta, ev } = reabrir(j.e)
+      expect(volta.e.regioes).toBe(1)
+      expect(ev.some((x) => x.tipo === 'largou')).toBe(false)
+      expect(pularCenas(volta)).toEqual(['dialogo', 'conquista', 'jornal'])
+    })
+
+    it('o que faltava ver da região aparece na volta, uma vez só', () => {
+      const j = nocaute(7)
+      passar(j, 3)
+      expect(j.cena?.tipo).toBe('dialogo')
+      j.avancarCena()
+      const { j: volta } = reabrir(j.e)
+      expect(volta.cena).toMatchObject({ tipo: 'conquista', regiao: 7, skin: 'imperatriz', gemas: 1700 })
+      volta.avancarCena()
+      const { j: outra } = reabrir(volta.e)
+      expect(pularCenas(outra)).toEqual(['jornal', 'ato'])
+      expect(reabrir(outra.e).j.cena).toBeUndefined()
+    })
+
+    it('o final espera por quem saiu na última conversa, e conta uma vez só', () => {
+      const j = nocaute(11)
+      passar(j, 4)
+      const { j: volta } = reabrir(j.e)
+      expect(volta.e.contadores.finais).toBe(1)
+      expect(pularCenas(volta)).toEqual(['dialogo', 'final', 'replantio'])
+      expect(reabrir(volta.e).j.cena).toBeUndefined()
+    })
+
+    it('a conversa de antes do chefe só conta como vista quando acaba', () => {
+      const { j } = novo()
+      j.e.etapa = 3
+      j.lutar()
+      expect(j.cena?.tipo).toBe('dialogo')
+      const { j: volta } = reabrir(j.e)
+      volta.lutar()
+      expect(volta.cena?.tipo).toBe('dialogo')
+      volta.avancarCena()
+      expect(volta.luta?.chefe).toBe(true)
+      volta.fugir()
+      volta.lutar()
+      expect(volta.luta?.chefe).toBe(true)
+    })
+
+    it('quem sai no meio da briga fica sabendo, e quem saiu depois do resultado não', () => {
+      const { j } = novo()
+      j.lutar()
+      passar(j, 1)
+      const largou = (e: Estado): boolean => reabrir(e).ev.some((x) => x.tipo === 'largou')
+      expect(largou(j.e)).toBe(true)
+      brigar(j)
+      expect(largou(j.e)).toBe(false)
+      j.fecharResultado()
+      expect(j.e.briga).toBeNull()
+    })
+
+    it('replantou e saiu antes do primeiro clique: o ciclo começa de novo do banco', () => {
+      const { j } = novo()
+      j.e.regioes = 12
+      j.replantar()
+      const { j: volta } = reabrir(j.e)
+      expect(pularCenas(volta)).toEqual(['banco', 'abertura'])
+      volta.clicar(0, 0)
+      expect(reabrir(volta.e).j.cena).toBeUndefined()
+    })
+
+    it('história torta no salvamento é ignorada', () => {
+      const e = { ...novoEstado(), regioes: 3 }
+      const h = { regiao: 2, skin: 'inexistente', berinjelas: 5, gemas: 'x', paz: 1, vistas: -4 }
+      expect(higienizar({ ...e, historia: h })?.historia).toEqual({ regiao: 2, skin: null, berinjelas: 5, gemas: 0, paz: false, vistas: 0 })
+      for (const historia of [{ ...h, regiao: 1 }, { ...h, regiao: 'a' }, 'oi', null, undefined]) expect(higienizar({ ...e, historia })?.historia).toBeNull()
+      const { j } = reabrir({ ...e, historia: { regiao: 2, skin: null, berinjelas: 1, gemas: 1, paz: false, vistas: 9 } })
+      expect(j.cena).toBeUndefined()
+      expect(j.e.historia).toBeNull()
+    })
+  })
+
   it('o prêmio cai na hora, o resultado fica na cena da briga e vai embora sozinho', () => {
     const { j, ev } = novo()
     j.e.construcoes[0] = 2000
@@ -278,6 +383,24 @@ describe('motor', () => {
     expect(j.e.conquistas).toContain('voltou')
   })
 
+  it('o tempo parado na capa já rendeu: a raposa não paga ele de novo', () => {
+    const contar = (naCapa: number): number => {
+      const e = novoEstado()
+      e.construcoes[0] = 100
+      e.colhidas = 1e9
+      e.melhorias.push('raposa')
+      e.salvoEm = MEIO_DIA - 1200_000
+      const { j } = novo(e)
+      j.noTitulo = true
+      for (let t = 0; t < naCapa; t++) j.tick(1)
+      j.noTitulo = false
+      j.retomar()
+      return j.cena?.tipo === 'ausencia' ? j.cena.segundos : 0
+    }
+    expect(contar(0)).toBe(1200)
+    expect(contar(300)).toBe(900)
+  })
+
   it('sem a raposa a fazenda para quando a pessoa sai, e isso é explicado uma vez só', () => {
     const e = novoEstado()
     e.construcoes[1] = 10
@@ -406,6 +529,26 @@ describe('embalo', () => {
     expect(m.bater(280, true, false)).toBe(true)
     expect(m.bater(900, true, false)).toBe(false)
     expect(m.bater(1080, false, false)).toBe(true)
+  })
+
+  it('de uma cena pra outra o toque que sobrou também não passa', () => {
+    const m = new Embalo()
+    expect(m.bater(100, 'conquista', false)).toBe(false)
+    expect(m.bater(300, 'jornal', false)).toBe(true)
+    expect(m.vale(380)).toBe(false)
+    expect(m.bater(800, 'jornal', false)).toBe(false)
+    // dentro da mesma tela, passar as falas depressa vale
+    expect(m.bater(950, 'jornal', false)).toBe(false)
+  })
+
+  it('martelar a fazenda não prende o botão que o outro dedo aperta', () => {
+    const m = martelando()
+    for (let t = 1150; t < 1900; t += 150) m.colher(t, 'horta')
+    expect(m.bater(1950, 'horta', false)).toBe(false)
+    expect(m.vale(2000)).toBe(true)
+    // mas a janela que abriu embaixo do dedo espera
+    m.colher(2100, 'horta')
+    expect(m.bater(2250, 'placa', false)).toBe(true)
   })
 
   it('clique que vem sem toque nenhum, de leitor de tela, sempre vale', () => {

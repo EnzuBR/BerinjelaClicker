@@ -4,7 +4,7 @@ import { CONQUISTA } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
-import { DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado } from './estado'
+import { DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -13,6 +13,15 @@ const numero = (v: unknown, padrao = 0, min = 0, max = 1e300): number => (typeof
 const inteiro = (v: unknown, padrao = 0, min = 0, max = 1e9): number => Math.floor(numero(v, padrao, min, max))
 const textos = (v: unknown, vale: (s: string) => boolean = () => true): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && s.length < 80 && vale(s)))] : []
+
+/** Só a última região tomada pode ter história por contar. */
+function historiaPendente(v: unknown, regioes: number): Historia | null {
+  if (!ehObjeto(v) || !regioes || v.regiao !== regioes - 1) return null
+  return {
+    regiao: v.regiao, skin: typeof v.skin === 'string' && SKIN.has(v.skin) ? v.skin : null,
+    berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), paz: v.paz === true, vistas: inteiro(v.vistas),
+  }
+}
 
 /** Transforma qualquer coisa num Estado válido, ou devolve null se não for um save nosso. */
 export function higienizar(bruto: unknown): Estado | null {
@@ -29,6 +38,8 @@ export function higienizar(bruto: unknown): Estado | null {
   e.lembranca = textos(bruto.lembranca, (id) => MELHORIA.has(id))
   e.regioes = inteiro(bruto.regioes, 0, 0, 12)
   e.etapa = inteiro(bruto.etapa, 0, 0, 3)
+  e.briga = bruto.briga === 'valendo' || bruto.briga === 'decidida' ? bruto.briga : null
+  e.historia = historiaPendente(bruto.historia, e.regioes)
   e.ciclo = inteiro(bruto.ciclo, 1, 1)
   e.sementesTotais = inteiro(bruto.sementesTotais)
   e.sementes = Math.min(e.sementesTotais, inteiro(bruto.sementes))

@@ -207,7 +207,9 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
 .opcoes textarea { width: 100%; padding: 8px; border: 4px solid #231c35; border-radius: 0; background: var(--papel); color: #231c35; resize: vertical; word-break: break-all; }
 .erro { color: #b8152f; }
 [data-ato='3'] .erro { color: #ff9aa8; }
-.certeza { display: grid; gap: 12px; justify-items: start; }
+.certeza { display: grid; gap: 12px; justify-items: start; width: 100%; }
+.certeza .troca { gap: 4px; }
+.certeza .troca dt { color: var(--letra-fraca); }
 .creditos { display: grid; gap: 8px; }
 /* como em filme: a função de um lado, o nome do outro */
 .equipe { display: grid; gap: 4px; margin-top: 4px; }

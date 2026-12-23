@@ -83,6 +83,8 @@ export type EventoJogo =
   | { tipo: 'luta'; ev: EventoLuta }
   | { tipo: 'lutaDecidida'; resultado: 'vitoria' | 'derrota' | 'paz'; chefe: boolean }
   | { tipo: 'lutaFechou' }
+  /** a pessoa fechou o jogo no meio da briga, e só agora voltou */
+  | { tipo: 'largou'; regiao: number; etapa: number }
   | { tipo: 'regiaoCaiu'; regiao: number }
   | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
@@ -91,6 +93,8 @@ export type EventoJogo =
   | { tipo: 'cena' }
   | { tipo: 'replantou'; ciclo: number }
 
+/** as cenas que contam uma região tomada, na ordem em que aparecem */
+const DA_HISTORIA: ReadonlySet<Cena['tipo']> = new Set(['dialogo', 'conquista', 'jornal', 'ato', 'final'])
 const VIDA_DOURADA = 12
 const FECHAMENTO = 1.5
 /** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
@@ -101,7 +105,6 @@ const SOSSEGO = { chegou: 4, venceu: 15, perdeu: 40 }
 
 export class Jogo {
   e: Estado
-  luta: Luta | null = null
   resultado: ResultadoLuta | null = null
   dourada: Dourada | null = null
   pingos: Pingo[] = []
@@ -112,12 +115,15 @@ export class Jogo {
   /** a fazenda está à vista? Com outra página por cima dela a dourada e a visita esperam */
   olhando = true
   private ouvintes = new Set<(ev: EventoJogo) => void>()
+  private naTela: Luta | null = null
   private fechando = 0
   private esperaMissao = 0
   private esperaConquista = 0
   private sossego = SOSSEGO.chegou
   private contaAgora = 0
   private galho = 0
+  /** segundos que a fazenda já rendeu atrás do título: a raposa não cobra de novo por eles */
+  private naCapa = 0
   private proximoPingo = 1
   private feito: { chave: string; ate: number; d: Dificuldade } | null = null
   readonly r: Sorteio
@@ -137,6 +143,14 @@ export class Jogo {
     for (const f of this.ouvintes) f(ev)
   }
 
+  get luta(): Luta | null {
+    return this.naTela
+  }
+  set luta(l: Luta | null) {
+    this.naTela = l
+    this.e.briga = l && 'valendo'
+  }
+
   // ---------------------------------------------------------------- cenas
   get cena(): Cena | undefined {
     return this.fila[0]
@@ -148,6 +162,11 @@ export class Jogo {
   avancarCena(): void {
     const c = this.fila.shift()
     if (c?.tipo === 'dialogo') c.depois?.()
+    const h = this.e.historia
+    if (h && c && DA_HISTORIA.has(c.tipo)) {
+      h.vistas++
+      if (!this.fila.some((o) => DA_HISTORIA.has(o.tipo))) this.e.historia = null
+    }
     if (c?.tipo === 'final') this.fila.unshift({ tipo: 'replantio' })
     this.avisar({ tipo: 'cena' })
   }
@@ -168,7 +187,11 @@ export class Jogo {
     }
     if (e.bonus.some((b) => b.resta <= 0)) e.bonus = e.bonus.filter((b) => b.resta > 0)
 
-    if (this.noTitulo) return
+    if (this.noTitulo) {
+      this.naCapa += dt
+      return
+    }
+    this.naCapa = 0
     if (this.luta) {
       if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
@@ -335,8 +358,12 @@ export class Jogo {
     if ((this.luta && !this.resultado) || this.cena || e.regioes >= QTD_REGIOES) return
     this.fecharResultado()
     const chave = `ciclo:antes:${e.regioes}`
-    if (e.etapa >= 3 && marcarVisto(e, chave)) {
-      this.mostrar({ tipo: 'dialogo', falas: dialogo(e.regioes, 'antes', e.ciclo), regiao: e.regioes, depois: () => this.comecarLuta() })
+    if (e.etapa >= 3 && !viu(e, chave)) {
+      const depois = (): void => {
+        marcarVisto(e, chave)
+        this.comecarLuta()
+      }
+      this.mostrar({ tipo: 'dialogo', falas: dialogo(e.regioes, 'antes', e.ciclo), regiao: e.regioes, depois })
     } else this.comecarLuta()
   }
 
@@ -439,7 +466,14 @@ export class Jogo {
     }
     const total = venceu ? ESPERA_VITORIA : ESPERA_DERROTA
     this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, resta: total, total, parado: false }
+    e.briga = 'decidida'
     this.avisar({ tipo: 'lutaDecidida', resultado: l.fim!, chefe: l.chefe })
+  }
+
+  /** Quem fecha o jogo com o chefe já no chão venceu: a região é dela, sem esperar a comemoração acabar. */
+  encerrarChefe(): void {
+    const l = this.luta
+    if (l?.chefe && l.fim && l.fim !== 'derrota') this.tomarRegiao(l)
   }
 
   /** O chefe caiu, ou a pessoa parou de clicar no último: daqui em diante é história. */
@@ -450,25 +484,35 @@ export class Jogo {
     this.sossego = SOSSEGO.venceu
     const paz = l.fim === 'paz'
     const a = campanha.vencerBatalha(e)
+    if (a.fim) {
+      e.contadores.finais++
+      if (paz) e.contadores.pazes++
+    }
+    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, paz, vistas: 0 }
     this.avisar({ tipo: 'lutaFechou' })
     if (a.regiao === null) return
     if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
     this.avisar({ tipo: 'regiaoCaiu', regiao: a.regiao })
-    if (a.fim) {
-      e.contadores.finais++
-      if (paz) e.contadores.pazes++
-      const falas: Fala[] = paz ? ULTIMA.paz.map((texto) => ({ quem: 'chefe', texto })) : dialogo(a.regiao, 'depois', e.ciclo)
-      this.mostrar({ tipo: 'dialogo', falas, regiao: a.regiao }, { tipo: 'final', paz })
-      return
+    this.contarHistoria()
+  }
+
+  /** Conta a região tomada, do começo ou de onde a pessoa parou. */
+  private contarHistoria(): void {
+    const e = this.e
+    const h = e.historia
+    if (!h) return
+    const { regiao, paz } = h
+    const falas: Fala[] = paz ? ULTIMA.paz.map((texto) => ({ quem: 'chefe', texto })) : dialogo(regiao, 'depois', e.ciclo)
+    const cenas: Cena[] = [{ tipo: 'dialogo', falas, regiao }]
+    if (regiao >= QTD_REGIOES - 1) cenas.push({ tipo: 'final', paz })
+    else {
+      cenas.push({ tipo: 'conquista', regiao, skin: h.skin, berinjelas: h.berinjelas, gemas: h.gemas }, { tipo: 'jornal', regiao })
+      const ato = atoDaRegiao(regiao + 1)
+      if (ato !== atoDaRegiao(regiao)) cenas.push({ tipo: 'ato', ato })
     }
-    const cenas: Cena[] = [
-      { tipo: 'dialogo', falas: dialogo(a.regiao, 'depois', e.ciclo), regiao: a.regiao },
-      { tipo: 'conquista', regiao: a.regiao, skin: a.skin, berinjelas: a.premio.berinjelas, gemas: a.premio.gemas },
-      { tipo: 'jornal', regiao: a.regiao },
-    ]
-    const ato = atoDaRegiao(e.regioes)
-    if (ato !== atoDaRegiao(a.regiao)) cenas.push({ tipo: 'ato', ato })
-    this.mostrar(...cenas)
+    const falta = cenas.slice(h.vistas)
+    if (falta.length) this.mostrar(...falta)
+    else e.historia = null
   }
 
   // ---------------------------------------------------------------- berinjela dourada
@@ -555,11 +599,23 @@ export class Jogo {
     this.e.contadores.compartilhou++
   }
 
+  /** A pessoa abriu o jogo de novo: acerta as contas com a raposa e continua o que ficou pela metade. */
+  retomar(): void {
+    const e = this.e
+    this.voltar()
+    if (e.briga === 'valendo') this.avisar({ tipo: 'largou', regiao: e.regioes, etapa: e.etapa })
+    e.briga = null
+    this.contarHistoria()
+    // replantou e saiu antes do primeiro clique: o ciclo ainda não começou
+    if (e.ciclo > 1 && e.regioes === 0 && e.cliquesCiclo === 0) this.comecarCiclo()
+  }
+
   /** Credita o que a fazenda fez com o jogo fechado. */
   voltar(): void {
     const e = this.e
     if (!e.salvoEm) return
-    const fora = (this.agora() - e.salvoEm) / 1000
+    const fora = (this.agora() - e.salvoEm) / 1000 - this.naCapa
+    this.naCapa = 0
     if (fora < 60) return
     if (fora >= 8 * 3600) this.conceder('voltou')
     const { segundos, ganho } = eco.ganhoAusente(e, fora)
@@ -579,8 +635,12 @@ export class Jogo {
     this.dourada = null
     this.pingos = []
     this.visita = null
-    this.fila = [{ tipo: 'banco', comecando: true }, { tipo: 'abertura' }]
+    this.fila = []
     this.avisar({ tipo: 'replantou', ciclo: this.e.ciclo })
-    this.avisar({ tipo: 'cena' })
+    this.comecarCiclo()
+  }
+
+  private comecarCiclo(): void {
+    this.mostrar({ tipo: 'banco', comecando: true }, { tipo: 'abertura' })
   }
 }

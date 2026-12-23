@@ -6,7 +6,9 @@ import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
 import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, nomeDoChefe } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
+import { QTD_REGIOES } from '../dados/regioes'
 import * as eco from '../jogo/economia'
+import type { Estado } from '../jogo/estado'
 import { curto, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
 import { Botao, Cadeado, escalaDe, soltar, Sprite } from './pecas'
@@ -167,11 +169,28 @@ function Numeros() {
 }
 
 // ------------------------------------------------------------------ opções
+/** A pergunta antes do que não tem volta. Rola até ficar à vista, e a saída segura vem primeiro. */
+function Certeza({ fica, vai, aoFicar, aoIr, children }: { fica: string; vai: string; aoFicar: () => void; aoIr: () => void; children: ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current!.scrollIntoView({ block: 'nearest' }) }, [])
+  return (
+    <div class="certeza" ref={ref}>
+      {children}
+      <Botao tipo="claro" foco aoClicar={aoFicar}>{fica}</Botao>
+      <Botao tipo="perigo" aoClicar={aoIr}>{vai}</Botao>
+    </div>
+  )
+}
+
+const resumoDaPartida = (e: Estado): string => `${e.ciclo > 1 ? `Ciclo ${e.ciclo}, ` : ''}${e.regioes} de ${QTD_REGIOES} regiões, ${duracao(e.contadores.tempo)} de jogo`
+
 function Opcoes() {
   const { jogo, som } = app
   const o = jogo.e.opcoes
   const [codigo, setCodigo] = useState('')
   const [certeza, setCerteza] = useState(false)
+  /** a partida que veio no texto, esperando a pessoa confirmar */
+  const [outra, setOutra] = useState<Estado | null>(null)
   const [erro, setErro] = useState('')
   const mexer = (parte: Partial<typeof o>): void => {
     Object.assign(o, parte)
@@ -188,11 +207,22 @@ function Opcoes() {
       avisar({ tipo: 'sistema', titulo: 'Não deu pra copiar sozinho', texto: 'Selecione o texto da caixa e copie.', icone: 'i_alerta' })
     }
   }
-  const carregarCodigo = (): void => {
+  const lerCodigo = (): void => {
     const e = decodificar(codigo)
-    if (!e) { setErro('Esse texto não é um salvamento do jogo. Copie de novo, inteiro.'); return }
+    if (e) setOutra(e)
+    else setErro('Esse texto não é um salvamento do jogo. Copie de novo, inteiro.')
+  }
+  const trocar = (e: Estado): void => {
+    const antes = jogo.e
     jogo.e = e
-    app.salvar()
+    if (!app.salvar()) {
+      jogo.e = antes
+      setOutra(null)
+      setErro('Este navegador não deixa salvar. Abra o jogo em outro e cole lá.')
+      return
+    }
+    // a partida que está na tela não pode ser salva na saída por cima da que acabou de entrar
+    app.salvar = () => true
     location.reload()
   }
   const zerar = (): void => {
@@ -211,9 +241,17 @@ function Opcoes() {
       <h3>Salvamento</h3>
       <p>O jogo salva sozinho neste navegador, a cada dez segundos. Pra continuar em outro aparelho, copie daqui e carregue lá.</p>
       <Botao tipo="claro" aoClicar={() => void copiar()}>Copiar salvamento</Botao>
-      <label class="caixa">Texto do salvamento<textarea rows={3} value={codigo} spellcheck={false} onInput={(ev) => { setErro(''); setCodigo(ev.currentTarget.value) }} /></label>
+      <label class="caixa">Texto do salvamento<textarea rows={3} value={codigo} spellcheck={false} onInput={(ev) => { setErro(''); setOutra(null); setCodigo(ev.currentTarget.value) }} /></label>
       {erro && <p class="erro" role="alert">{erro}</p>}
-      <Botao tipo="claro" desligado={!codigo.trim()} aoClicar={carregarCodigo}>Carregar este salvamento</Botao>
+      {outra ? (
+        <Certeza fica="Ficar com a de agora" vai="Trocar de partida" aoFicar={() => setOutra(null)} aoIr={() => trocar(outra)}>
+          <dl class="troca">
+            <div><dt>A de agora</dt><dd>{resumoDaPartida(jogo.e)}</dd></div>
+            <div><dt>A do texto</dt><dd>{resumoDaPartida(outra)}</dd></div>
+          </dl>
+          <p>Trocando, a de agora some. Não tem volta.</p>
+        </Certeza>
+      ) : <Botao tipo="claro" desligado={!codigo.trim()} aoClicar={lerCodigo}>Carregar este salvamento</Botao>}
 
       <h3>Teclado</h3>
       <dl class="teclas">
@@ -225,11 +263,9 @@ function Opcoes() {
 
       <h3>Começar do zero</h3>
       {certeza ? (
-        <div class="certeza">
+        <Certeza fica="Deixa quieto" vai="Apagar tudo mesmo" aoFicar={() => setCerteza(false)} aoIr={zerar}>
           <p>Apaga tudo: regiões, skins, troféus e sementes. Não tem volta.</p>
-          <Botao tipo="perigo" aoClicar={zerar}>Apagar tudo mesmo</Botao>
-          <Botao tipo="claro" foco aoClicar={() => setCerteza(false)}>Deixa quieto</Botao>
-        </div>
+        </Certeza>
       ) : <Botao tipo="perigo" aoClicar={() => setCerteza(true)}>Apagar meu jogo</Botao>}
     </div>
   )
