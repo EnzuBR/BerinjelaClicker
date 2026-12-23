@@ -554,7 +554,9 @@ const TRUQUES: Record<TipoTruque, Truque> = {
         posar(l, 'velha')
         a.emitir({ tipo: 'baixouPanela' })
       }
-      if (l.fase === 2 && l.hp <= l.hpMax * 0.0101) {
+      // quem para de bater quando ela cansa não espera a fazenda terminar o serviço
+      if (l.fase === 2 && (l.hp <= l.hpMax * 0.0101 || l.semClicar >= 12)) {
+        l.hp = Math.min(l.hp, l.hpMax * 0.01)
         l.fase = 3
         l.semClicar = 0
         a.emitir({ tipo: 'ultimoGolpe' })

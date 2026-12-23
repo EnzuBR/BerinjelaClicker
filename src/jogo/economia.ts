@@ -11,7 +11,8 @@ export const POR_CONQUISTA = 0.01
 
 const tem = (lista: string[], id: string): boolean => lista.includes(id)
 export const temGene = (e: Estado, id: string): boolean => tem(e.genes, id)
-export const temBonus = (e: Estado, tipo: TipoBonus): boolean => e.bonus.some((b) => b.tipo === tipo)
+/** O que a dourada deu só vale na horta. Na briga ele para, e continua de onde estava quando a pessoa volta. */
+export const temBonus = (e: Estado, tipo: TipoBonus): boolean => !e.briga && e.bonus.some((b) => b.tipo === tipo)
 
 /** Efeitos somados de tudo que foi comprado. */
 export interface Forca {
@@ -87,16 +88,14 @@ export function valorClique(e: Estado, f = forca(e)): number {
 
 export const CRITICO_VEZES = 7
 
-// Na batalha a força vem da produção de base. Os bônus dourados ajudam, mas não decidem sozinhos.
+// Na batalha a força vem só do que a pessoa comprou: chefe não pode depender de sorte.
 export const FATOR_ATAQUE = 0.2
-export const SAFRA_NA_LUTA = 2
-export const DEDO_NA_LUTA = 3
 
 /** Dano por segundo da fazenda. */
-export const danoFazenda = (e: Estado, f = forca(e)): number => producaoBase(e, f) * FATOR_ATAQUE * f.ataque * (temBonus(e, 'safra') ? SAFRA_NA_LUTA : 1)
+export const danoFazenda = (e: Estado, f = forca(e)): number => producaoBase(e, f) * FATOR_ATAQUE * f.ataque
 
 /** Dano de um clique comum. */
-export const danoClique = (e: Estado, f = forca(e)): number => (f.clique * heranca(e) + producaoBase(e, f) * f.cliquePct) * f.cliqueTotal * (temBonus(e, 'dedo') ? DEDO_NA_LUTA : 1)
+export const danoClique = (e: Estado, f = forca(e)): number => (f.clique * heranca(e) + producaoBase(e, f) * f.cliquePct) * f.cliqueTotal
 
 export function desconto(e: Estado): number {
   return (temBonus(e, 'xepa') ? XEPA_DESCONTO : 1) * (temGene(e, 'enxerto') ? 0.9 : 1)

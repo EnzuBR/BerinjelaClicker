@@ -256,6 +256,21 @@ describe('batalha', () => {
     expect(l.fim).toBe('paz')
   })
 
+  it('12. quem para de bater quando ela cansa não espera a fazenda terminar o serviço', () => {
+    const { l, a, ev, ate } = montar('ultima')
+    l.hp = l.hpMax * 0.5
+    ate(() => l.fase === 2)
+    correr(l, a, 8)
+    noCorpo(l, a)
+    correr(l, a, 11)
+    expect(l.fase).toBe(2)
+    correr(l, a, 2)
+    expect(l.fase).toBe(3)
+    expect(ev.at(-1)?.tipo).toBe('ultimoGolpe')
+    correr(l, a, 61)
+    expect(l.fim).toBe('paz')
+  })
+
   it('na metade da vida o chefe aperta o passo e avisa, uma vez só, mesmo que se cure depois', () => {
     for (const g of REGIOES) {
       const { l, a, ev } = montar(g.chefe.truque)

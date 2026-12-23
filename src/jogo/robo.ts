@@ -31,15 +31,6 @@ function vidaPossivel(regiao: number, etapa: number, x: Armas): number {
   return a
 }
 
-/** O que ele leva pra briga. A dourada só ajuda enquanto dura, e ela costuma acabar no meio. */
-function armasNaBriga(e: Estado, tempo: number): Armas {
-  const cheias = armas(e)
-  if (!e.bonus.length) return cheias
-  const puras = armas({ ...e, bonus: [] })
-  const parte = (tipo: string): number => Math.min(1, (e.bonus.find((b) => b.tipo === tipo)?.resta ?? 0) / tempo)
-  return { ...cheias, ataque: puras.ataque + (cheias.ataque - puras.ataque) * parte('safra'), clique: puras.clique + (cheias.clique - puras.clique) * parte('dedo') }
-}
-
 export interface Marco {
   tempo: number
   producao: number
@@ -194,7 +185,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     // guerra
     if (ativo() && t >= proximaTentativa) {
       const gasto = e.etapa >= 3 ? 35 : 18
-      const a = armasNaBriga(e, gasto)
+      const a = armas(e)
       const pode = arbitro
         ? arbitro(e, e.regioes, e.etapa)
         : robozada(e.regioes, e.etapa, vidaInimigo(e, e.regioes, e.etapa), a, r, perfil) !== null
@@ -205,7 +196,6 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       if (pode) {
         t += gasto
         e.tempoCiclo += gasto
-        for (const b of e.bonus) b.resta -= gasto
         ultimaCompra += gasto // lutar não é ficar sem ter o que fazer
         eco.colher(e, eco.producaoBase(e) * gasto)
         const p = recompensaBatalha(e, e.regioes, e.etapa)
@@ -290,7 +280,7 @@ export function calibrar(folga = FOLGA): void {
         if (!naHora(e, regiao, etapa)) return false
         // o Decreto Final existe pra derrubar o último chefe: a vida dele conta que a pessoa assinou
         const decreto = regiao === 11 && etapa === 3 && !e.melhorias.includes('decreto_final') ? ['decreto_final'] : []
-        const forma = { ...e, bonus: [], melhorias: [...e.melhorias, ...decreto] }
+        const forma = { ...e, melhorias: [...e.melhorias, ...decreto] }
         hp[regiao][etapa] = Math.min(hp[regiao][etapa], vidaPossivel(regiao, etapa, armas(forma)))
         return true
       },

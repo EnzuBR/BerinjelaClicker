@@ -29,7 +29,7 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Com o jogo fechado a horta só rende se a raposa foi contratada, e ela é uma das primeiras melhorias. Rende um quarto, por até duas horas, e nunca mais do que a pessoa já colheu. É um agrado pra quem volta. Já foi metade por oito horas, e uma noite de sono pulava uma região inteira.
 - A raposa dorme enquanto a pessoa joga porque o turno dela é o outro. Quem volta logo pega ela acordada por uns segundos.
 - Melhoria que a pessoa ainda não pode pagar mostra a etiqueta enchendo. Já foi um relógio, e parecia que a melhoria estava trancada até ele zerar.
-- Bônus dourado na batalha ajuda, mas vale bem menos que na horta: chefe não pode depender de sorte.
+- O que a dourada dá só vale na horta. Na briga o relógio dele para, e continua de onde estava quando a pessoa volta: chefe não pode depender de sorte. Já valeu menos na briga do que na horta, e ninguém entendia por quê.
 - Skin nunca mexe em número.
 - Gema só serve pra comprar skin. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
@@ -39,7 +39,7 @@ Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` p
 
 ## Os chefes
 
-Cada chefe tem um truque só, explicado em uma frase antes da luta, e que dá pra vencer com um dedo:
+Cada chefe tem um truque só, que dá pra vencer com um dedo. Quem ensina é o desenho e o som, sem frase de dica: na hora boa ele ganha um contorno dourado e o golpe sai amarelo, na hora ruim o golpe sai apagado, e o que precisa de mais de um toque mostra quantos faltam. A frase existe só pro leitor de tela.
 
 | Região | Chefe | O que ele faz |
 |---|---|---|

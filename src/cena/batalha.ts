@@ -48,6 +48,8 @@ export class Batalha {
   private fala = ''
   private falaResta = 0
   private queda = 0
+  /** já acertou um ponto fraco desde que abriu o jogo */
+  private acertou = false
   private carimbos: { x: number; y: number; vida: number }[] = []
 
   /** `naCena`: a tela já mostrava este lugar, então só entra andando quem ainda não estava nele. `apresentado`: já falou na fazenda. */
@@ -99,7 +101,9 @@ export class Batalha {
         this.piscar(0.06)
         this.tranco = ev.critico ? 1 : 0.5
         this.bote = 0
-        part.numero(ev.critico ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.1 : 0.8)
+        const forte = ev.critico || (l !== null && guardaAberta(l))
+        const fraco = !forte && l !== null && amortecido(l)
+        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, forte ? '#ffe36b' : fraco ? '#9fb0cc' : '#ffffff', forte ? 1.1 : 0.8)
         part.estilhaco(cores, x, y, ev.critico ? 9 : 4)
         const s = skinAtual(v.jogo.e.skin)
         if (Math.random() < 0.6) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], x, y, 1, s.voo)
@@ -108,6 +112,7 @@ export class Batalha {
       case 'golpeEspecial':
         this.piscar(0.1)
         this.tranco = 1
+        if (ev.seguidos) this.acertou = true
         part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', 1.2)
         part.estilhaco(['#7dffb0', '#ffffff'], ev.x, ev.y + 6, 10)
         return 0.6
@@ -209,6 +214,7 @@ export class Batalha {
         if (l?.truque !== 'ultima' && this.falaResta <= 0 && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
         return 0
       case 'guardaAberta':
+      case 'barraAlta':
         this.gritar(v, 'AGORA!', LUGAR.chefe, 92, '#ffe36b', 0.9)
         return 0.2
       case 'furia':
@@ -358,7 +364,7 @@ export class Batalha {
     if (l.fim === 'derrota' && !v.calmo) y -= Math.abs(Math.sin(t * 9)) * 4 // comemora
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
     if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
-    if (l.aberta > 0 && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#ffe36b'), Math.round(x) + dx, Math.round(y) + dy)
+    if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#ffe36b'), Math.round(x) + dx, Math.round(y) + dy)
     if (this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), Math.round(x), Math.round(y))
     else desenhar(g, nome, x, y)
   }
@@ -447,6 +453,7 @@ export class Batalha {
         break
       case 'espuma':
         noMeio(g, `espuma_${a.dado}`, a.x, a.y + quica)
+        pontinhos(g, a)
         break
       case 'aviao':
         noMeio(g, 'aviao', a.x, a.y)
@@ -475,12 +482,19 @@ export class Batalha {
       }
       case 'ponto':
         pontoFraco(g, a, valorDoPonto(l))
+        // na primeira briga da vida, a mesma mãozinha que ensinou a colher
+        if (v.jogo.e.contadores.vitorias === 0 && !this.acertou) noMeio(g, 'i_clique', a.x + 13, a.y + 13 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
         break
       case 'jurado':
         break
     }
   }
 }
+
+/** O golpe de agora vale mais do que o normal: ela baixou a frigideira, ele levantou a barra. */
+const guardaAberta = (l: Luta): boolean => l.aberta > 0 || (l.truque === 'halter' && l.fase === 1)
+/** O golpe de agora vale menos do que o normal. */
+const amortecido = (l: Luta): boolean => (l.truque === 'halter' && l.fase === 0) || (l.truque === 'espuma' && l.alvos.length > 0)
 
 /** O ponto fraco: quanto vale no meio, e um aro que fecha enquanto ainda dá tempo. */
 function pontoFraco(g: Pincel, a: Alvo, vezes: number): void {

@@ -26,7 +26,7 @@ export interface Regiao {
     titulo: string
     truque: TipoTruque
     sprite: string
-    /** explica o truque antes da luta */
+    /** o truque em palavras, só pro leitor de tela: pra quem enxerga, quem ensina é o desenho */
     dica: string
     antes: Fala[]
     depois: Fala[]
@@ -55,7 +55,7 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Dona Neide', titulo: '43 anos de fogão', truque: 'frigideira', sprite: 'neide_normal',
-      dica: 'Quando a frigideira subir, pare. Quando descer, desconte rápido: vale o dobro.',
+      dica: 'Quando ela se cobrir com a frigideira, pare. Quando abrir a guarda, desconte rápido: vale o dobro.',
       antes: [c('Uai. {A} {l} tá andando.'), b('Hoje não tem lasanha, Dona Neide.', 'brava'), c('Tem sim. Já até ralei o queijo.')],
       depois: [c('Tá bom, tá bom. Fica com a cozinha. Mas lava a louça depois.', 'neide_ferida'), b('Gente! A gente tem uma cozinha!', 'contente'), n('Naquela noite, pela primeira vez, ninguém virou almoço.')],
       vence: 'Volta quando aprender a desviar, {minha filha|meu filho}.',
@@ -109,7 +109,7 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Chef Gaston', titulo: 'Francês de Osasco', truque: 'espuma', sprite: 'gaston_normal',
-      dica: 'A espuma amortece os golpes. Estoure as bolhas clicando nelas.',
+      dica: 'A espuma amortece os golpes. Cada bolha estoura com 2 cliques.',
       antes: [c('Mon Dieu! {Uma} {l} na frente do salão!'), b('Quatrocentos reais num prato com três de nós.', 'brava'), c('E ainda cobro a rolha.')],
       depois: [c('Eu... eu sou de Osasco.', 'gaston_ferida'), b('A gente sabe, Gastão.', 'feliz'), n('O bairro era {das} {ls}. E o bairro, como se sabe, é onde tudo começa a dar errado.')],
       vence: 'Non, non. Volte para o acompanhamento.',

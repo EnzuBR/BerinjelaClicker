@@ -181,11 +181,13 @@ export class Jogo {
     eco.colher(e, eco.producao(e, f) * dt)
     e.contadores.melhorProducao = Math.max(e.contadores.melhorProducao, eco.producaoBase(e, f))
 
-    for (const b of e.bonus) {
-      b.resta -= dt
-      if (b.resta <= 0) this.avisar({ tipo: 'bonusFim', bonus: b.tipo })
+    if (!e.briga) {
+      for (const b of e.bonus) {
+        b.resta -= dt
+        if (b.resta <= 0) this.avisar({ tipo: 'bonusFim', bonus: b.tipo })
+      }
+      if (e.bonus.some((b) => b.resta <= 0)) e.bonus = e.bonus.filter((b) => b.resta > 0)
     }
-    if (e.bonus.some((b) => b.resta <= 0)) e.bonus = e.bonus.filter((b) => b.resta > 0)
 
     if (this.noTitulo) {
       this.naCapa += dt

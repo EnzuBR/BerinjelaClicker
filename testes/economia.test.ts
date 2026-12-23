@@ -76,14 +76,19 @@ describe('fazenda', () => {
     expect(eco.producaoPorConstrucao(e)[3]).toBeCloseTo(semKombi * 2)
   })
 
-  it('os bônus dourados valem na fazenda e são contidos na luta', () => {
+  it('o que a dourada deu só vale na horta: a força da briga é a mesma com ela ou sem ela', () => {
     const e = novoEstado()
     e.construcoes[0] = 100
-    const p = eco.producao(e)
-    const d = eco.danoFazenda(e)
-    e.bonus.push({ tipo: 'safra', resta: 10, total: 30 })
-    expect(eco.producao(e)).toBeCloseTo(p * eco.SAFRA_VEZES)
-    expect(eco.danoFazenda(e)).toBeCloseTo(d * eco.SAFRA_NA_LUTA)
+    const contas = (): number[] => [eco.producao(e), eco.valorClique(e), eco.custoConstrucao(e, 0), eco.danoFazenda(e), eco.danoClique(e)]
+    const sem = contas()
+    e.bonus.push({ tipo: 'safra', resta: 10, total: 30 }, { tipo: 'dedo', resta: 5, total: 10 }, { tipo: 'xepa', resta: 5, total: 20 })
+    const [producao, clique, custo, ...briga] = contas()
+    expect(producao).toBeCloseTo(sem[0] * eco.SAFRA_VEZES)
+    expect(clique).toBeCloseTo(sem[1] * eco.DEDO_VEZES)
+    expect(custo).toBeLessThan(sem[2])
+    expect(briga).toEqual(sem.slice(3))
+    e.briga = 'valendo'
+    expect(contas()).toEqual(sem)
   })
 
   it('com o jogo fechado só rende se a raposa estiver de guarda: um quarto, por duas horas, e nunca mais do que já se colheu', () => {

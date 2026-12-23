@@ -91,6 +91,25 @@ describe('motor', () => {
     expect(j.e.contadores.douradasPerdidas).toBe(1)
   })
 
+  it('o que a dourada deu espera a briga acabar, com faixa de resultado e tudo', () => {
+    const { j, ev } = novo()
+    j.e.construcoes[0] = 2000
+    j.e.bonus.push({ tipo: 'safra', resta: 10, total: 30 })
+    passar(j, 1)
+    const antes = j.e.bonus[0].resta
+    expect(antes).toBeLessThan(10)
+    j.lutar()
+    brigar(j)
+    passar(j, 1)
+    expect(j.e.bonus[0].resta).toBe(antes)
+    j.fecharResultado()
+    passar(j, 2)
+    expect(j.e.bonus[0].resta).toBeCloseTo(antes - 2)
+    passar(j, 10)
+    expect(j.e.bonus).toEqual([])
+    expect(ev.filter((x) => x.tipo === 'bonusFim')).toHaveLength(1)
+  })
+
   it('quem joga só no teclado também pega a dourada, os pingos e lê a placa que a missão pede', () => {
     const { j, ev } = novo()
     j.e.proximaDourada = 0.01

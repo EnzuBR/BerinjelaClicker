@@ -150,7 +150,7 @@ function LutaBase() {
   if (!l) return null
   return (
     <div class={l.fim || calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
-      <p class="luta-dica">{l.chefe ? fala(REGIOES[l.regiao].chefe.dica) : 'Acerte o alvo. A cada acerto seguido ele vale mais.'}</p>
+      <p class="so-leitor">{l.chefe ? fala(REGIOES[l.regiao].chefe.dica) : 'Acerte o alvo. A cada acerto seguido ele vale mais.'}</p>
       <Botao tipo="claro" aoClicar={() => jogo.fugir()}>Fugir</Botao>
     </div>
   )
@@ -166,7 +166,7 @@ function recado(r: ResultadoLuta, etapa: number, da: boolean): string {
   return `Faltaram ${pct}% da resistência. ${!da ? 'Cresça a horta e volte.' : r.etapa >= 3 ? 'Força você tem, falta jeito.' : 'Dá pra ir de novo.'}`
 }
 
-/** O fim de uma escaramuça, ou de qualquer derrota: a faixa toma o lugar da dica, conta como foi, espera uns segundos e sai sozinha. */
+/** O fim de uma escaramuça, ou de qualquer derrota: a faixa toma o lugar do botão de fugir, conta como foi, espera uns segundos e sai sozinha. */
 function Desfecho() {
   useTique('rapido')
   const { jogo } = app
