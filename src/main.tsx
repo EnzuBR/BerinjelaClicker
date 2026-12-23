@@ -12,7 +12,7 @@ import { DOURADA } from './cena/palco'
 import { CONQUISTA } from './dados/conquistas'
 import { nomeDoInimigo } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
-import { estanteAberta } from './dados/missoes'
+import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
 import { novoEstado } from './jogo/estado'
 import { Jogo } from './jogo/motor'
@@ -31,7 +31,7 @@ function anunciar(jogo: Jogo): void {
       case 'conquista': {
         // quem está começando já tem no que prestar atenção: o troféu espera na estante, com o número na aba
         const c = CONQUISTA.get(ev.id)
-        if (c && estanteAberta(jogo.e)) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
+        if (c && PORTAS.trofeus.aberta(jogo.e)) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
         break
       }
       case 'recado':

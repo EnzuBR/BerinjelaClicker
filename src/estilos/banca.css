@@ -10,14 +10,23 @@
 .som .sprite { filter: drop-shadow(2px 0 #231c35) drop-shadow(-2px 0 #231c35) drop-shadow(0 2px #231c35) drop-shadow(0 -2px #231c35); }
 
 /* ------------------------------------------------ abas */
-.abas { grid-area: abas; z-index: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 12px; background: var(--fundo); }
+.abas { grid-area: abas; position: relative; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 12px; background: var(--fundo); }
 .aba { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 60px; padding: 8px 4px 4px; background: var(--tabua); box-shadow: inset 0 4px var(--tabua-luz); color: #fff6dc; }
 .aba .sprite { height: 24px !important; }
 .aba[aria-current] { background: var(--parede); box-shadow: none; color: var(--letra); }
 .aba-nova { animation: pular 0.24s steps(3) 3; }
 .aba-chama::after { content: '!'; position: absolute; top: 4px; right: 8px; box-sizing: content-box; width: 12px; height: 20px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #ffe14d; background-clip: padding-box; color: #b8152f; line-height: 18px; text-align: center; }
 .aba-conta { position: absolute; top: 4px; right: 4px; min-width: 20px; padding: 0 4px 2px; background: var(--papel); color: #231c35; line-height: 20px; text-align: center; }
-@media (hover: hover) { .aba:not([aria-current]):hover { background: var(--tabua-luz); } }
+@media (hover: hover) { .aba:not([aria-current], .aba-trancada):hover { background: var(--tabua-luz); } }
+/* a que ainda não abriu fica de porta fechada: dá pra ver o que vem, e bater conta quando */
+.aba-trancada { background: var(--tabua-sombra); box-shadow: none; color: color-mix(in srgb, #fff6dc 78%, var(--tabua-sombra)); }
+.cadeado { display: grid; place-items: center; height: 24px; }
+.cadeado-bateu { animation: negar 0.24s steps(2) 2; }
+@keyframes negar { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+/* a resposta sai da aba em que a pessoa bateu */
+.resposta { position: absolute; inset: calc(100% + 12px) 0 auto; pointer-events: none; animation: pular 0.24s steps(3); }
+.resposta p { width: min(272px, 100% - 16px); margin-left: clamp(8px, (var(--aba) + 0.5) * 20% - 136px, 100% - 280px); padding: 4px 12px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #231c35; background-clip: padding-box; color: #fff6dc; text-align: center; text-wrap: balance; }
+.resposta::after { content: ''; position: absolute; left: calc((var(--aba) + 0.5) * 20% - 14px); bottom: calc(100% - 4px); width: 28px; height: 16px; background: #231c35; clip-path: polygon(0 100%, 0 75%, 4px 75%, 4px 50%, 8px 50%, 8px 25%, 12px 25%, 12px 0, 16px 0, 16px 25%, 20px 25%, 20px 50%, 24px 50%, 24px 75%, 100% 75%, 100% 100%); }
 
 .conteudo { grid-area: conteudo; overflow-y: auto; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); }
 /* a barra de rolagem do jogo: o celular esconde a dele, e aí ninguém sabe que a página continua. Fica na beirada, longe das abas */
@@ -140,10 +149,11 @@
 /* ------------------------------------------------ mais */
 .gavetas { padding: 12px 0 32px; }
 .gaveta { display: grid; grid-template-columns: 48px 1fr; gap: 16px; align-items: center; justify-items: start; width: 100%; min-height: 76px; padding: 12px 20px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
-.gaveta .sprite { justify-self: center; }
+.gaveta .sprite, .gaveta .cadeado { justify-self: center; }
 .gaveta strong { display: block; font-size: 30px; line-height: 28px; }
 .gaveta small { color: var(--letra-fraca); }
-@media (hover: hover) { .gaveta:hover { background: var(--parede-viva); } }
+.gaveta-trancada strong { color: var(--letra-fraca); }
+@media (hover: hover) { .gaveta:not(.gaveta-trancada):hover { background: var(--parede-viva); } }
 
 .folha { display: grid; justify-items: start; gap: 12px; padding: 8px 20px 40px; }
 .folha > * { max-width: 100%; }
@@ -217,6 +227,10 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .abas { gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--tabua); box-shadow: 0 -4px #231c35; }
   .aba { min-height: 60px; background: none; box-shadow: none; }
   .aba[aria-current] { box-shadow: inset 0 4px var(--marca); }
+  .aba-trancada { background: var(--tabua-sombra); }
+  /* as abas ficam embaixo: o balão sobe */
+  .resposta { inset: auto 0 calc(100% + 16px); }
+  .resposta::after { bottom: auto; top: calc(100% - 4px); transform: scaleY(-1); }
   /* no tablet a aba é larga: o "!" e a conta dos troféus ficam perto do ícone, e não na beirada */
   .aba-chama::after, .aba-conta { right: max(4px, 50% - 36px); }
   .aba-chama::after { top: 0; }
@@ -256,6 +270,9 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .aba { min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 4px; }
   .aba .sprite { display: none; }
   .aba-conta { position: static; }
+  /* o cadeado vai pro canto, com a metade do tamanho */
+  .aba .cadeado { position: absolute; top: 4px; right: 4px; place-items: start; width: 10px; height: 9px; }
+  .aba .cadeado .sprite { display: block; transform: scale(0.5); transform-origin: 0 0; }
   .lotes button { min-height: 40px; }
   .mundo { padding-top: 8px; }
   .proxima { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }
@@ -267,3 +284,4 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
 @media (max-height: 320px) {
   .proxima h3 { font-size: 20px; line-height: 24px; }
 }
+@media (prefers-reduced-motion: reduce) { .aba-nova, .cadeado-bateu, .resposta { animation: none; } }

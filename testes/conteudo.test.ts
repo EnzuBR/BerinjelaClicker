@@ -7,7 +7,7 @@ import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
 import { MELHORIAS } from '../src/dados/melhorias'
-import { MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM } from '../src/dados/missoes'
+import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS } from '../src/dados/missoes'
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
@@ -42,6 +42,31 @@ describe('missões', () => {
     const [primeira, segunda] = SKINS.flatMap((s) => (s.preco ? [s.preco] : [])).sort((a, b) => a - b)
     expect(juntou).toBeGreaterThanOrEqual(primeira)
     expect(juntou).toBeLessThan(segunda)
+  })
+})
+
+describe('portas trancadas', () => {
+  it('no começo estão todas fechadas, e cada uma diz quando abre', () => {
+    for (const p of Object.values(PORTAS)) {
+      expect(p.aberta(novoEstado())).toBe(false)
+      expect(p.quando(novoEstado())).toMatch(/^Abre (na missão|quando) /)
+    }
+  })
+  it('a aba abre na missão que ela prometeu, nem antes nem depois', () => {
+    for (const [porta, missao] of [[PORTAS.batalha, MISSAO_GUERRA], [PORTAS.skins, MISSAO_SKIN]] as const) {
+      const e = { ...novoEstado(), missao: missao - 1 }
+      expect(porta.aberta(e)).toBe(false)
+      expect(porta.quando(e)).toBe(`Abre na missão ${missao + 1}. Você está na ${missao}.`)
+      expect(porta.aberta({ ...e, missao })).toBe(true)
+    }
+  })
+  it('a estante abre com a primeira chefe, e o banco só depois do fim', () => {
+    const e = { ...novoEstado(), regioes: 1 }
+    expect(PORTAS.trofeus.aberta(e)).toBe(true)
+    expect(PORTAS.trofeus.quando(novoEstado())).toContain(historia.nomeDoChefe(0, 1))
+    expect(PORTAS.banco.aberta({ ...e, regioes: REGIOES.length })).toBe(false)
+    expect(PORTAS.banco.quando({ ...e, regioes: REGIOES.length })).toContain('replantar')
+    expect(PORTAS.banco.aberta({ ...novoEstado(), ciclo: 2 })).toBe(true)
   })
 })
 

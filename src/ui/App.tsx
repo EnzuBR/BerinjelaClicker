@@ -1,34 +1,41 @@
 // A moldura do jogo: palco de um lado, banca do outro, cenas por cima.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
-import { estanteAberta, guerraAberta, missaoAtual, provadorAberto } from '../dados/missoes'
+import { missaoAtual, PORTAS, type Porta } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
-import type { Estado } from '../jogo/estado'
 import { AreaDoPalco, Avisos } from './AreaDoPalco'
 import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
 import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
 import { Mundo } from './Mundo'
-import { Botao, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, soltar, Sprite } from './pecas'
 import { Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
-import { app, irPara, mudar, ui, useTique, type Aba } from './vivo'
+import { app, baterNaPorta, irPara, mudar, ui, useTique, type Aba } from './vivo'
 
-/** Aba fechada não aparece, mas o lugar dela fica guardado: nenhuma muda de posição quando outra abre. */
-const ABAS: { id: Aba; nome: string; icone: string; aberta?: (e: Estado) => boolean }[] = [
+interface Secao {
+  id: Aba
+  nome: string
+  icone: string
+  /** só as que abrem no meio da história */
+  porta?: Porta
+}
+const ABAS: Secao[] = [
   { id: 'horta', nome: 'Horta', icone: 'i_cesta' },
-  { id: 'batalha', nome: 'Batalha', icone: 'i_espada', aberta: guerraAberta },
-  { id: 'skins', nome: 'Skins', icone: 'i_camiseta', aberta: provadorAberto },
-  { id: 'trofeus', nome: 'Troféus', icone: 'i_trofeu', aberta: estanteAberta },
+  { id: 'batalha', nome: 'Batalha', icone: 'i_espada', porta: PORTAS.batalha },
+  { id: 'skins', nome: 'Skins', icone: 'i_camiseta', porta: PORTAS.skins },
+  { id: 'trofeus', nome: 'Troféus', icone: 'i_trofeu', porta: PORTAS.trofeus },
   { id: 'mais', nome: 'Mais', icone: 'i_mais' },
 ]
+const trancada = ({ porta }: Secao): boolean => Boolean(porta && !porta.aberta(app.jogo.e))
+const entrar = (s: Secao): void => (trancada(s) ? baterNaPorta(s.id, s.porta!.quando(app.jogo.e)) : irPara(s.id))
 
 /** A única aba com "!": onde vale a pena a pessoa olhar agora. Duas chamando ao mesmo tempo não chamam ninguém. */
 function quemChama(): Aba | null {
   const e = app.jogo.e
   if (missaoAtual(e).aba === 'skins') return 'skins'
-  if (e.regioes >= QTD_REGIOES || app.jogo.luta || !guerraAberta(e)) return null
+  if (e.regioes >= QTD_REGIOES || app.jogo.luta || !PORTAS.batalha.aberta(e)) return null
   const d = app.jogo.veredito()
   return d === 'moleza' || d === 'parelho' ? 'batalha' : null
 }
@@ -40,19 +47,30 @@ function Abas() {
   const trofeus = e.conquistas.length - e.trofeusVistos
   // a aba que abre no meio da partida dá um pulinho; as que já estavam, não
   const conhecidas = useRef<Set<Aba> | null>(null)
-  conhecidas.current ??= new Set(ABAS.filter((a) => !a.aberta || a.aberta(e)).map((a) => a.id))
+  conhecidas.current ??= new Set(ABAS.filter((a) => !trancada(a)).map((a) => a.id))
+  const { batida } = ui
+  const onde = ABAS.findIndex((a) => a.id === batida?.aba && trancada(a))
   return (
     <nav class="abas" aria-label="Seções">
-      {ABAS.map(({ id, nome, icone, aberta }, i) => (!aberta || aberta(e)) && (
-        <button
-          key={id} type="button" style={{ gridColumn: i + 1 }} aria-current={ui.aba === id ? 'page' : undefined}
-          class={['aba', chama === id && ui.aba !== id && 'aba-chama', !conhecidas.current?.has(id) && 'aba-nova'].filter(Boolean).join(' ')}
-          onClick={(ev) => { soltar(ev); irPara(id) }}
-        >
-          <Sprite nome={icone} escala={2} /><span>{nome}</span>
-          {id === 'trofeus' && ui.aba !== id && trofeus > 0 && <b class="aba-conta" aria-label={`${trofeus} novos`}>{trofeus}</b>}
-        </button>
-      ))}
+      {ABAS.map((s) => {
+        const { id, nome, icone } = s
+        if (trancada(s)) return (
+          <button key={`${id}?`} type="button" class="aba aba-trancada" aria-disabled="true" aria-label={`${nome}, ainda trancada`} onClick={(ev) => { soltar(ev); entrar(s) }}>
+            <Cadeado batida={batida?.aba === id ? batida.n : 0} /><span>{nome}</span>
+          </button>
+        )
+        return (
+          <button
+            key={id} type="button" aria-current={ui.aba === id ? 'page' : undefined}
+            class={['aba', chama === id && ui.aba !== id && 'aba-chama', !conhecidas.current?.has(id) && 'aba-nova'].filter(Boolean).join(' ')}
+            onClick={(ev) => { soltar(ev); entrar(s) }}
+          >
+            <Sprite nome={icone} escala={2} /><span>{nome}</span>
+            {id === 'trofeus' && ui.aba !== id && trofeus > 0 && <b class="aba-conta" aria-label={`${trofeus} novos`}>{trofeus}</b>}
+          </button>
+        )
+      })}
+      {batida && onde >= 0 && <div key={batida.n} class="resposta" style={{ '--aba': onde }} aria-hidden="true"><p>{batida.diz}</p></div>}
     </nav>
   )
 }
@@ -110,10 +128,7 @@ function useTeclado(): void {
         ev.preventDefault()
         if (!ev.repeat) jogo.clicar()
       } else if (ev.key === 'x' || ev.key === 'X') { if (!ev.repeat) jogo.clicarAlvo() } else if (ev.key === 'm' || ev.key === 'M') alternarMudo()
-      else if (ev.key >= '1' && ev.key <= '5') {
-        const { id, aberta } = ABAS[Number(ev.key) - 1]
-        if (!aberta || aberta(jogo.e)) irPara(id)
-      }
+      else if (ev.key >= '1' && ev.key <= '5') entrar(ABAS[Number(ev.key) - 1])
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)

@@ -21,6 +21,11 @@ export function Sprite({ nome, escala = 2, apagado = false }: { nome: string; es
   )
 }
 
+/** O cadeado do que ainda não abriu. `batida` conta as tentativas: a cada uma ele chacoalha. */
+export function Cadeado({ batida }: { batida: number }) {
+  return <span key={batida} class={batida ? 'cadeado cadeado-bateu' : 'cadeado'}><Sprite nome="i_cadeado" escala={2} /></span>
+}
+
 /** Ícone pequeno cresce, retrato grande fica do tamanho dele: tudo cabe no mesmo quadradinho de lista. */
 export function escalaDe(nome: string): number {
   const q = QUADROS[nome]

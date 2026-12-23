@@ -4,7 +4,7 @@ import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, guerraAberta, missaoAtual, MISSAO_GUERRA } from '../dados/missoes'
+import { basePraMissao, missaoAtual, MISSAO_GUERRA, PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
@@ -361,7 +361,7 @@ export class Jogo {
       return
     }
     this.sossego -= dt
-    if (this.sossego > 0 || !guerraAberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
+    if (this.sossego > 0 || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
     const d = this.veredito()
     if (d !== 'moleza' && d !== 'parelho' && e.missao !== MISSAO_GUERRA) return
     this.visita = { regiao: e.regioes, etapa: e.etapa, idade: 0 }

@@ -1,5 +1,5 @@
 // Liga o que acontece no jogo ao que se ouve.
-import { estanteAberta } from '../dados/missoes'
+import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import type { EventoLuta } from '../jogo/luta'
@@ -50,7 +50,7 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       case 'comprou': som.efeito(ev.oque === 'construcao' ? 'comprar' : ev.oque === 'melhoria' ? 'melhoria' : ev.oque === 'gene' ? 'gene' : 'skin'); break
       case 'semSaldo': som.efeito('semSaldo'); break
       case 'missao': som.efeito('missao'); break
-      case 'conquista': if (estanteAberta(jogo.e)) som.vinheta('conquista'); break
+      case 'conquista': if (PORTAS.trofeus.aberta(jogo.e)) som.vinheta('conquista'); break
       case 'douradaPegou': som.vinheta('dourada'); break
       case 'pingo': som.efeito('pingo'); break
       case 'bonusFim': som.efeito('bonusFim'); break

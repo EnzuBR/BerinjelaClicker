@@ -38,6 +38,8 @@ interface Interface {
   aviso: Aviso | null
   /** a missão que acabou de ser cumprida, enquanto o cartão dela comemora */
   cumprida: Cumprida | null
+  /** a aba trancada em que a pessoa acabou de bater, e o que ela respondeu */
+  batida: { aba: Aba; diz: string; n: number } | null
   /** o que o narrador deixou pro letreiro falar */
   notas: string[]
   /** o que a tela mostra só com desenho, pra leitor de tela */
@@ -50,7 +52,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }
@@ -92,7 +94,16 @@ export const fala = (s: string): string => falar(s, app.jogo.e.ciclo)
 
 export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
   if (ui.aba !== aba || ui.pagina !== pagina) app.som.efeito('aba')
-  mudar({ aba, pagina })
+  mudar({ aba, pagina, batida: null })
+}
+
+let batidas = 0
+/** Aba trancada não abre, mas conta quando abre. */
+export function baterNaPorta(aba: Aba, diz: string): void {
+  const n = ++batidas
+  app.som.efeito('semSaldo')
+  mudar({ batida: { aba, diz, n }, dito: diz })
+  window.setTimeout(() => { if (ui.batida?.n === n) mudar({ batida: null }) }, 4500)
 }
 
 /** celular em pé: palco em cima, banca embaixo (palco.css) */

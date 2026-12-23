@@ -2,6 +2,7 @@
 import { producaoBase } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { CONSTRUCOES } from './construcoes'
+import { QTD_REGIOES } from './regioes'
 
 export interface Missao {
   texto: string
@@ -68,10 +69,20 @@ export const MISSOES: Missao[] = [
 export const MISSAO_GUERRA = MISSOES.findIndex((m) => m.aba === 'batalha')
 export const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
 
-// Cada parte do jogo entra na conversa quando a história chega nela. Quem acabou de abrir tem uma coisa só pra olhar.
-export const guerraAberta = (e: Estado): boolean => e.missao >= MISSAO_GUERRA || e.contadores.batalhas > 0 || e.regioes > 0 || e.ciclo > 1
-export const provadorAberto = (e: Estado): boolean => e.missao >= MISSAO_SKIN || e.skins.length > 1 || e.regioes > 0 || e.ciclo > 1
-export const estanteAberta = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
+export interface Porta {
+  aberta: (e: Estado) => boolean
+  /** o que responde pra quem tenta entrar antes da hora */
+  quando: (e: Estado) => string
+}
+const naMissao = (i: number) => (e: Estado): string => `Abre na missão ${i + 1}. Você está na ${e.missao + 1}.`
+const venceuChefe = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
+/** Cada parte do jogo abre quando a história chega nela: quem acabou de chegar tem uma coisa só pra olhar. */
+export const PORTAS: Record<'batalha' | 'skins' | 'trofeus' | 'banco', Porta> = {
+  batalha: { aberta: (e) => e.missao >= MISSAO_GUERRA || e.contadores.batalhas > 0 || venceuChefe(e), quando: naMissao(MISSAO_GUERRA) },
+  skins: { aberta: (e) => e.missao >= MISSAO_SKIN || e.skins.length > 1 || venceuChefe(e), quando: naMissao(MISSAO_SKIN) },
+  trofeus: { aberta: venceuChefe, quando: () => 'Abre quando você derrotar a Dona Neide, a primeira chefe.' },
+  banco: { aberta: (e) => e.ciclo > 1, quando: (e) => (e.regioes < QTD_REGIOES ? 'Abre quando a história acabar' : 'Abre quando você replantar') },
+}
 
 /** Depois da fila, o serviço não acaba nunca. */
 export const PREMIO_SEM_FIM = 500

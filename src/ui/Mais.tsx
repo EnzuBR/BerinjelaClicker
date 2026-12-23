@@ -5,10 +5,11 @@ import { mandarNoGrupo, montarCartao } from '../cena/cartao'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
 import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, nomeDoChefe } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
+import { PORTAS } from '../dados/missoes'
 import * as eco from '../jogo/economia'
 import { curto, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
-import { Botao, escalaDe, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, escalaDe, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
@@ -43,12 +44,21 @@ function Menu() {
     ['opcoes', 'i_som', 'Opções', 'Som, tela e salvamento'],
     ['creditos', 'i_estrela', 'Créditos', 'Quem fez e quem dormiu'],
   ]
-  if (e.ciclo > 1) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
+  const [batida, setBatida] = useState(0)
+  const aberto = PORTAS.banco.aberta(e)
+  if (aberto) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
   return (
     <ul class="gavetas">
       {itens.map(([p, icone, nome, resumo]) => (
         <li key={p}><button type="button" class="gaveta" onClick={(ev) => { soltar(ev); irPara('mais', p) }}><Sprite nome={icone} escala={2} /><span><strong>{nome}</strong><small>{resumo}</small></span></button></li>
       ))}
+      {!aberto && (
+        <li>
+          <button type="button" class="gaveta gaveta-trancada" aria-disabled="true" onClick={(ev) => { soltar(ev); app.som.efeito('semSaldo'); setBatida(batida + 1) }}>
+            <Cadeado batida={batida} /><span><strong>Banco Genético</strong><small>{PORTAS.banco.quando(e)}</small></span>
+          </button>
+        </li>
+      )}
     </ul>
   )
 }
