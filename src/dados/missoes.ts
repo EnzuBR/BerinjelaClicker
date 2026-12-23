@@ -3,6 +3,7 @@ import { producaoBase } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { CONSTRUCOES } from './construcoes'
 import { QTD_REGIOES } from './regioes'
+import { SKIN } from './skins'
 
 export interface Missao {
   texto: string
@@ -31,7 +32,7 @@ export const MISSOES: Missao[] = [
   ter('fazendeiro', 1, 100, 'Contrate um Fazendeiro'),
   { texto: 'Vença o Garfo', premio: 500, alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'batalha' },
   comprar('raposa', 500, 'Contrate a Raposa de guarda'),
-  { texto: 'Gaste suas gemas numa skin nova', premio: 200, alvo: 1, quanto: (e) => e.skins.length - 1, aba: 'skins' },
+  { texto: 'Gaste suas gemas numa skin nova', premio: 200, alvo: 1, quanto: (e) => e.skins.filter((s) => SKIN.get(s)?.preco).length, aba: 'skins' },
   derrotar(0, 'Derrote a Dona Neide'),
   ter('barraca', 1, 300, 'Monte uma Barraca de Feira'),
   comprar('pesticida_1', 300, 'Compre os Pesticidas'),

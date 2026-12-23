@@ -28,6 +28,9 @@ const FALOU = 5
 /** altura do pé dentro do quadro de uma escaramuça */
 const PE_INIMIGO = 39
 
+/** o que ela tem do lado: o melhor lanche que já levou pro turno */
+const LANCHE = [['turno_1', 'i_marmita'], ['turno_2', 'i_garrafa'], ['turno_3', 'i_lanterna'], ['turno_4', 'i_radinho']]
+
 export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | { pingo: number }
 
 export class Fazenda {
@@ -169,15 +172,17 @@ export class Fazenda {
     this.gente(v, tem('fazendeiro'), por)
     this.kombis(v, tem('kombi'), por)
 
+    const [rx, ry] = this.lugar('raposa', hw)
+    const lanche = temRaposa(e) ? LANCHE.findLast(([id]) => e.melhorias.includes(id))?.[1] : undefined
     const vasos = Math.min(Math.floor(hw / 10), tem('mudinha') ? 1 + Math.floor(tem('mudinha') / 7) : 0)
     for (let i = 0; i < vasos; i++) {
       const lado = i % 2 ? 1 : -1
       const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
-      if (Math.abs(x) > hw + 6) continue
+      if (Math.abs(x) > hw + 6 || (lanche && Math.abs(x - rx - 22) < 14)) continue
       const y = 178 + (i % 3 === 2 ? 1 : 0)
       por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
     }
-    const [rx, ry] = this.lugar('raposa', hw)
+    if (lanche) por(ry, () => noChao(g, lanche, rx + 22, ry))
     if (temRaposa(e)) por(ry + 1, () => {
       noChao(g, this.raposaAcordada > 0 ? 'raposa_acorda' : 'raposa_dorme', rx, ry)
       if (this.raposaAcordada <= 0 && !v.calmo) {

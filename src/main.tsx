@@ -14,6 +14,7 @@ import { nomeDoInimigo } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
+import { SKIN } from './dados/skins'
 import { novoEstado } from './jogo/estado'
 import { Jogo } from './jogo/motor'
 import { curto } from './jogo/numeros'
@@ -46,6 +47,7 @@ function anunciar(jogo: Jogo): void {
       }
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
+      case 'raposa': if (ev.ganhou) avisar({ tipo: 'sistema', titulo: SKIN.get('raposa')!.nome, texto: 'Skin nova em Achados. Ela nem viu você levando.', icone: 'i_camiseta' }); break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
       case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return

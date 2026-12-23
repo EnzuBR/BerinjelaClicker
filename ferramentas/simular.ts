@@ -43,6 +43,7 @@ function gravar(): void {
   trocar('melhorias.ts', MELHORIAS.filter((m) => m.exige.regioes).map((m) => {
     const num = m.id.split('_')[1]
     if (m.id.startsWith('pesticida')) return [new RegExp(`(pesticida\\(${num}, '[^']*', )[\\d.e]+(, \\d+\\),)`), n(m.custo)]
+    if (m.id.startsWith('turno')) return [new RegExp(`(turno\\(${num}, .*, )[\\d.e]+(, \\d+\\),)`), n(m.custo)]
     if (m.id.startsWith('sin_')) return [new RegExp(`(sinergia\\('${m.id}'.*, )[\\d.e]+(\\),)`), n(m.custo)]
     if (/^(click|super)_/.test(m.id)) return [new RegExp(`(clique\\('${m.id}', '[^']*', '[^']*', )[\\d.e]+(, )`), n(m.custo)]
     return [new RegExp(`(id: '${m.id}'.*?custo: )[\\d.e]+(,)`), n(m.custo)]

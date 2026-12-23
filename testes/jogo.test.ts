@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { MISSAO_GUERRA, MISSAO_PLACA, MISSOES } from '../src/dados/missoes'
+import { MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
+import { turnoDaRaposa } from '../src/jogo/economia'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
 import { sorteador } from '../src/jogo/numeros'
 import { codificar, decodificar, higienizar } from '../src/jogo/salvar'
@@ -403,8 +404,22 @@ describe('motor', () => {
     for (let i = 0; i < 9; i++) j.cutucarRaposa()
     expect(ev.at(-1)).toMatchObject({ tipo: 'raposa', vez: 9, acordou: false })
     j.cutucarRaposa()
-    expect(ev.at(-1)).toMatchObject({ vez: 10, acordou: true })
+    expect(ev.at(-1)).toMatchObject({ vez: 10, acordou: true, ganhou: true })
     expect(j.e.skins).toContain('raposa')
+    j.cutucarRaposa()
+    expect(ev.at(-1)).toMatchObject({ vez: 11, acordou: true, ganhou: false })
+  })
+
+  it('a missão de gastar gemas não se cumpre com skin achada, só com skin comprada', () => {
+    const { j } = novo()
+    j.e.missao = MISSAO_SKIN
+    j.e.skins.push('raposa')
+    passar(j, 1)
+    expect(j.e.missao).toBe(MISSAO_SKIN)
+    j.e.gemas = 1500
+    j.comprarSkin('praia')
+    passar(j, 1)
+    expect(j.e.missao).toBe(MISSAO_SKIN + 1)
   })
 
   it('paga o que a fazenda fez com o jogo fechado, e conta se ela parou antes de a pessoa voltar', () => {
@@ -418,9 +433,9 @@ describe('motor', () => {
       j.voltar()
       return j
     }
-    expect(voltarDepoisDe(1).cena).toMatchObject({ tipo: 'ausencia', segundos: 3600, dormiu: false })
+    expect(voltarDepoisDe(0.25).cena).toMatchObject({ tipo: 'ausencia', segundos: 900, dormiu: false })
     const j = voltarDepoisDe(9)
-    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 2 * 3600, dormiu: true })
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 1800, dormiu: true })
     expect(j.e.conquistas).toContain('voltou')
   })
 
@@ -512,7 +527,7 @@ describe('campanha e replantio', () => {
 
   it('a raposa é da casa: fica no replantio, e vem junto com o gene do turno dela', () => {
     const e = fimDeJogo()
-    e.melhorias.push('raposa', 'pesticida_1')
+    e.melhorias.push('raposa', 'turno_1', 'pesticida_1')
     expect(replantar(e).melhorias).toEqual(['raposa'])
     const { j } = novo(fimDeJogo())
     j.replantar()
@@ -523,6 +538,15 @@ describe('campanha e replantio', () => {
     expect(j.e.melhorias).toEqual(['raposa'])
     // quem já tinha o gene antes de ela virar funcionária não perde o que comprou
     expect(higienizar({ ...novoEstado(), genes: ['noturna'] })?.melhorias).toEqual(['raposa'])
+  })
+
+  it('quem contratou a raposa quando o turno era de duas horas continua com duas horas, uma vez só', () => {
+    const { briga: _, ...antigo } = { ...novoEstado(), melhorias: ['click_1', 'raposa'] }
+    const e = higienizar(antigo)!
+    expect(turnoDaRaposa(e)).toBe(2)
+    // no ciclo seguinte ela começa de barriga vazia, como todo mundo
+    expect(turnoDaRaposa(higienizar(JSON.parse(JSON.stringify({ ...e, melhorias: ['raposa'] })))!)).toBe(0.5)
+    expect(turnoDaRaposa(higienizar({ ...antigo, melhorias: [] })!)).toBe(0)
   })
 
   it('Memória de Planta e Semente Crioula valem na hora, sem acumular', () => {

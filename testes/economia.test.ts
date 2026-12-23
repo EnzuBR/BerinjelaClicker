@@ -91,21 +91,35 @@ describe('fazenda', () => {
     expect(contas()).toEqual(sem)
   })
 
-  it('com o jogo fechado só rende se a raposa estiver de guarda: um quarto, por duas horas, e nunca mais do que já se colheu', () => {
+  it('com o jogo fechado só rende se a raposa estiver de guarda: um quarto é da pessoa, e o turno cresce com o lanche', () => {
     const e = novoEstado()
     e.construcoes[0] = 10
     e.construcoes[1] = 1
-    e.colhidas = e.berinjelas = 1e6
+    e.colhidas = e.berinjelas = 1e15
     expect(eco.ganhoAusente(e, 3600)).toEqual({ segundos: 0, ganho: 0 })
     const producao = eco.producaoBase(e)
     expect(eco.comprarMelhoria(e, 'raposa')).toBe(true)
     expect(eco.producaoBase(e)).toBe(producao)
     expect(eco.ganhoAusente(e, 100).ganho).toBeCloseTo(eco.producaoBase(e) * 25)
-    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 2 * 3600, ganho: eco.producaoBase(e) * 1800 })
+    expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 1800, ganho: eco.producaoBase(e) * 450 })
     expect(eco.ganhoAusente(e, -50).ganho).toBe(0)
-    e.colhidas = 300
-    expect(eco.ganhoAusente(e, 1e9).ganho).toBe(300)
+    e.regioes = 12
+    expect(eco.comprarMelhoria(e, 'turno_2')).toBe(false)
+    for (const [n, horas] of [1, 2, 4, 8].entries()) {
+      expect(eco.comprarMelhoria(e, `turno_${n + 1}`)).toBe(true)
+      expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: horas * 3600, ganho: eco.producaoBase(e) * horas * 900 })
+    }
+  })
+
+  it('com o gene a raposa já faz o turno inteiro e racha no meio, e a banca não vende lanche à toa', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 10
+    e.regioes = 12
+    e.berinjelas = 1e15
+    e.melhorias.push('raposa')
     e.genes.push('noturna')
     expect(eco.ganhoAusente(e, 1e9)).toMatchObject({ segundos: 8 * 3600, ganho: eco.producaoBase(e) * 4 * 3600 })
+    expect(eco.melhoriasVisiveis(e).some((m) => m.id.startsWith('turno_'))).toBe(false)
+    expect(eco.comprarMelhoria(e, 'turno_1')).toBe(false)
   })
 })

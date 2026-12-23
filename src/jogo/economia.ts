@@ -129,6 +129,8 @@ export function melhoriaVisivel(e: Estado, m: Melhoria): boolean {
   if (x.construcao && e.construcoes[x.construcao[0]] < x.construcao[1]) return false
   if (x.cliques !== undefined && e.cliquesCiclo < x.cliques) return false
   if (x.melhoria && !tem(e.melhorias, x.melhoria)) return false
+  // com o gene ela já faz o turno inteiro: não tem lanche que melhore
+  if (m.efeito.tipo === 'vigia' && m.id !== 'raposa' && temGene(e, 'noturna')) return false
   // a primeira só aparece quando a pessoa já entendeu que clicar rende
   return m.id !== 'click_1' || e.colhidas >= 25
 }
@@ -163,12 +165,18 @@ export function comprarMelhoria(e: Estado, id: string): boolean {
 /** A raposa dorme com o jogo aberto e vigia com ele fechado. Sem ela, a fazenda para quando a pessoa sai. */
 export const temRaposa = (e: Estado): boolean => tem(e.melhorias, 'raposa')
 
-/** O que a fazenda rendeu com o jogo fechado: um agrado pra quem volta, e não um jeito de pular região. */
+/** Quantas horas ela aguenta. */
+export function turnoDaRaposa(e: Estado): number {
+  if (!temRaposa(e)) return 0
+  if (temGene(e, 'noturna')) return 8
+  return Math.max(...e.melhorias.map((id) => {
+    const ef = MELHORIA.get(id)?.efeito
+    return ef?.tipo === 'vigia' ? ef.horas : 0
+  }))
+}
+
+/** A parte da pessoa no que a horta rendeu com o jogo fechado: um agrado pra quem volta, e não um jeito de pular região. */
 export function ganhoAusente(e: Estado, segundos: number): { segundos: number; ganho: number } {
-  if (!temRaposa(e)) return { segundos: 0, ganho: 0 }
-  const noturna = temGene(e, 'noturna')
-  const s = Math.max(0, Math.min(segundos, (noturna ? 8 : 2) * 3600))
-  const ganho = producaoBase(e) * s * (noturna ? 0.5 : 0.25)
-  // quem mal começou voltaria rico: longe, a horta nunca rende mais do que a pessoa já colheu
-  return { segundos: s, ganho: noturna ? ganho : Math.min(ganho, e.colhidas) }
+  const s = Math.max(0, Math.min(segundos, turnoDaRaposa(e) * 3600))
+  return { segundos: s, ganho: producaoBase(e) * s * (temGene(e, 'noturna') ? 0.5 : 0.25) }
 }

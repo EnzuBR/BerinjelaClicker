@@ -161,6 +161,8 @@ export const NOTICIAS: Noticia[] = [
     'Raposa contratada pra vigiar a horta dorme em serviço. O serviço ainda não começou.',
     'Raposa bate ponto assim que você sai. Sindicato elogia a pontualidade.',
   ]),
+  { texto: 'Raposa acha ovo na marmita e sorri em serviço pela primeira vez.', quando: (e) => e.melhorias.includes('turno_1') },
+  { texto: 'Vizinhos reclamam de raposa que discute com o juiz às três da manhã.', quando: (e) => e.melhorias.includes('turno_4') },
   { texto: 'Raposa dorme em reunião do conselho. Foi a única a votar certo.', quando: (e) => e.skins.includes('raposa') },
   { texto: 'Cliente devolve skin da Beringuela: "É igual". Loja aponta o dente.', quando: (e) => e.skins.includes('beringuela') },
   { texto: 'Fruta é aceita na revolução dos legumes. Tomate finge que não ouviu.', quando: (e) => e.skins.includes('zedamanga') },

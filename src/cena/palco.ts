@@ -30,6 +30,8 @@ const DEIXA_DORMIR: Record<number, string> = {
   4: 'Turno da noite. Deixa ela dormir.',
   7: 'Se ela acordar, a culpa é sua.',
   10: 'Eu avisei.',
+  12: 'Acordou. Agora conta uma história.',
+  20: 'Ela vai cobrar hora extra.',
 }
 
 export class Palco {
@@ -193,7 +195,7 @@ export class Palco {
         part.soltar('p_estrela', 0, 112, 6)
         break
       case 'raposa': {
-        const fala = DEIXA_DORMIR[ev.vez] ?? (ev.acordou ? 'Shhh! Deixa ela dormir.' : null)
+        const fala = DEIXA_DORMIR[ev.vez]
         if (fala) fazenda.dizer(fala)
         if (ev.acordou) fazenda.acordarRaposa(3)
         else part.soltar('p_z', v.hw * 0.3 + 8, 158, 2, 'sobe')

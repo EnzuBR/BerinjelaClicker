@@ -88,8 +88,8 @@ export type EventoJogo =
   | { tipo: 'regiaoCaiu'; regiao: number }
   | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
-  /** `vez`: quantas vezes já mexeram com ela */
-  | { tipo: 'raposa'; vez: number; acordou: boolean }
+  /** `vez`: quantas vezes já mexeram com ela. `ganhou`: foi agora que a skin dela saiu */
+  | { tipo: 'raposa'; vez: number; acordou: boolean; ganhou: boolean }
   | { tipo: 'cena' }
   | { tipo: 'replantou'; ciclo: number }
 
@@ -601,8 +601,9 @@ export class Jogo {
     if (!eco.temRaposa(e)) return
     const vez = ++e.contadores.raposa
     const acordou = vez >= 10
-    if (acordou && !e.skins.includes('raposa')) e.skins.push('raposa')
-    this.avisar({ tipo: 'raposa', vez, acordou })
+    const ganhou = acordou && !e.skins.includes('raposa')
+    if (ganhou) e.skins.push('raposa')
+    this.avisar({ tipo: 'raposa', vez, acordou, ganhou })
   }
 
   compartilhou(): void {

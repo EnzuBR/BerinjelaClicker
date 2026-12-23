@@ -225,8 +225,8 @@ function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
       <div class="bilhete">
         <Sprite nome={cena.dormiu ? 'raposa_dorme' : 'raposa_acorda'} escala={3} />
         <h2>A raposa cuidou da horta</h2>
-        <p>{cena.dormiu ? <>Ela vigiou por {tempo}, colheu {quanto} e foi dormir.</> : <>Em {tempo} sem você, ela colheu {quanto}.</>}</p>
-        <Botao foco aoClicar={avancar}>Guardar tudo</Botao>
+        <p>{cena.dormiu ? <>Ela vigiou por {tempo} e foi dormir.</> : <>Você ficou {tempo} fora.</>} A sua parte: {quanto}.</p>
+        <Botao foco aoClicar={avancar}>Pegar minha parte</Botao>
       </div>
     </Cortina>
   )

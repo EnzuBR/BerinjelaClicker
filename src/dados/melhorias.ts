@@ -14,8 +14,8 @@ export type Efeito =
   | { tipo: 'cascaGrossa' }
   | { tipo: 'douradaFrequencia'; vezes: number }
   | { tipo: 'douradaDuracao'; vezes: number }
-  /** toma conta da horta com o jogo fechado (economia.ts, `ganhoAusente`) */
-  | { tipo: 'vigia' }
+  /** toma conta da horta com o jogo fechado, por estas horas (economia.ts, `turnoDaRaposa`) */
+  | { tipo: 'vigia'; horas: number }
 
 export interface Melhoria {
   id: string
@@ -78,9 +78,23 @@ const pesticida = (n: number, piada: string, custo: number, regioes: number): Me
   exige: { regioes, ...(n > 1 ? { melhoria: `pesticida_${n - 1}` } : {}) },
 })
 
-const gerais: Melhoria[] = [
-  { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, a horta rende por até 2h', piada: 'Agora ela dorme. O turno dela é quando você sai.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia' }, exige: { construcao: [1, 1] } },
+/** De barriga vazia a raposa vigia meia hora. O que ela leva pro turno faz ele render mais. */
+const turno = (n: number, nome: string, piada: string, icone: string, horas: number, custo: number, regioes: number): Melhoria => ({
+  id: `turno_${n}`, nome, piada, icone, custo,
+  faz: `A raposa vigia por ${horas}h`,
+  efeito: { tipo: 'vigia', horas },
+  exige: { regioes, melhoria: n > 1 ? `turno_${n - 1}` : 'raposa' },
+})
 
+const daRaposa: Melhoria[] = [
+  { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, vigia por 30min', piada: 'De cada quatro {ls}, três ficam com ela e uma com você.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia', horas: 0.5 }, exige: { construcao: [1, 1] } },
+  turno(1, 'Marmita', 'Arroz, feijão e ovo. Ela chorou no ovo.', 'i_marmita', 1, 7200, 1),
+  turno(2, 'Garrafa Térmica', 'O café é de ontem. Ela também.', 'i_garrafa', 2, 9.1e5, 3),
+  turno(3, 'Lanterna', 'Ela ilumina o próprio rosto por baixo e se assusta.', 'i_lanterna', 4, 1.3e8, 5),
+  turno(4, 'Radinho de Pilha', 'Passa a noite discordando do comentarista.', 'i_radinho', 8, 3.2e12, 8),
+]
+
+const gerais: Melhoria[] = [
   pesticida(1, 'Agora funciona de verdade.', 9700, 1),
   pesticida(2, 'Os bichos escreveram uma carta.', 1.4e7, 4),
   pesticida(3, 'A carta tinha pontos válidos.', 3e9, 6),
@@ -117,5 +131,5 @@ const deSinergia: Melhoria[] = [
   sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 9.2e15),
 ]
 
-export const MELHORIAS: Melhoria[] = [...deClique, ...gerais, ...deSinergia, ...deConstrucao]
+export const MELHORIAS: Melhoria[] = [...deClique, ...daRaposa, ...gerais, ...deSinergia, ...deConstrucao]
 export const MELHORIA: ReadonlyMap<string, Melhoria> = new Map(MELHORIAS.map((m) => [m.id, m]))

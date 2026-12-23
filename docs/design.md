@@ -26,7 +26,7 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Construção custa 15% a mais a cada unidade comprada.
 - Cada chefe derrotado libera a construção seguinte, que chega rendendo umas dez vezes mais.
 - O dano da fazenda é 20% da produção por segundo. O do clique vem da mesma conta que a colheita. Um número só pra entender.
-- Com o jogo fechado a horta só rende se a raposa foi contratada, e ela é uma das primeiras melhorias. Rende um quarto, por até duas horas, e nunca mais do que a pessoa já colheu. É um agrado pra quem volta. Já foi metade por oito horas, e uma noite de sono pulava uma região inteira.
+- Com o jogo fechado a horta só rende se a raposa foi contratada, e ela é uma das primeiras melhorias. De cada quatro berinjelas, três ficam com ela e uma com a pessoa, e o cartão dela diz isso com todas as letras. O turno começa em meia hora e cresce com o que ela leva de lanche: 1h, 2h, 4h e 8h. É um agrado pra quem volta. Já foi metade por oito horas logo de saída, e uma noite de sono pulava uma região inteira. Depois teve um teto que ninguém via, e a conta não batia com o que estava escrito.
 - A raposa dorme enquanto a pessoa joga porque o turno dela é o outro. Quem volta logo pega ela acordada por uns segundos.
 - Melhoria que a pessoa ainda não pode pagar mostra a etiqueta enchendo. Já foi um relógio, e parecia que a melhoria estava trancada até ele zerar.
 - O que a dourada dá só vale na horta. Na briga o relógio dele para, e continua de onde estava quando a pessoa volta: chefe não pode depender de sorte. Já valeu menos na briga do que na horta, e ninguém entendia por quê.

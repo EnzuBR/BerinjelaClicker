@@ -232,7 +232,7 @@ export function guardaRoupa(gemas: [number, number][]): number[] {
 
 /** Segundos de renda que cada melhoria deve custar quando a região dela cai. */
 const SEGUNDOS: Record<string, number> = {
-  super_1: 45, pesticida_1: 80, super_2: 60, olho_clinico: 90, golpe_baixo: 50, click_4: 60, grito_de_guerra: 80, sin_kombi: 150,
+  super_1: 45, turno_1: 60, pesticida_1: 80, turno_2: 90, turno_3: 120, turno_4: 200, super_2: 60, olho_clinico: 90, golpe_baixo: 50, click_4: 60, grito_de_guerra: 80, sin_kombi: 150,
   super_3: 70, pesticida_2: 120, casca_grossa: 90, super_4: 90, adubo_de_ouro: 120, super_5: 100, pesticida_3: 160, acrescimos: 110, sin_remoto: 260,
   sorte_de_feirante: 160, golpe_mais_baixo: 120, sin_tv: 300, super_6: 130, pesticida_4: 200, sin_andar: 340, super_7: 160, fogos: 160, sin_nota: 380,
   sin_espaco: 420, super_8: 220, decreto_final: 700,

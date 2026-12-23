@@ -524,6 +524,15 @@ ICONES = {
     "xis": (["GG...GG", "GGG.GGG", ".GGGGG.", "..GGG..", ".GGGGG.", "GGG.GGG", "GG...GG"], {"G": "#ffffff"}),
     "estrela": (["....Y....", "....Y....", "...YYY...", "YYYYYYYYY", ".YYYYYYY.", "..YYYYY..", "..YY.YY..", ".YY...YY."], {"Y": "#ffe066"}),
     "coracao": ([".RR.RR.", "RWRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."], {"R": "#ff2f57", "W": "#ffd4e6"}),
+    # o que a raposa leva pro turno
+    "marmita": (["....WWWW.....", "..WWWYYWFFF..", ".WWWWYYWFFFF.", "CCCCCCCCCCCCC", ".LMMMMMMMMMD.", ".LMMMMMMMMMD.", ".LMMMMMMMMDD.", "..MMMMMMMDD.."],
+                {"W": "#ffffff", "Y": "#ffb84a", "F": "#7a3418", "C": "#f4fbff", "L": "#dfe5ee", "M": "#a9b0c2", "D": "#787c94"}),
+    "garrafa": (["..CCCC...", "..CCCC...", ".MMMMMM..", ".LRRRRDMM", ".LRRRRD.M", ".YYYYYY.M", ".YYYYYY.M", ".LRRRRD.M", ".LRRRRDMM", ".LRRRRD..", ".LRRRRD..", ".MMMMMM.."],
+                {"C": "#dfe5ee", "M": "#787c94", "L": "#ffa58a", "R": "#d8394a", "D": "#9c2340", "Y": "#ffe36b"}),
+    "lanterna": (["........BBB..", "BBBBBBBBBBBYY", "BLLLLLLBBBBYY", "BBBRRBBBBBBYY", "DDDDDDDDDDDYY", "........DDD.."],
+                 {"B": "#3f78c8", "L": "#b8e0ff", "D": "#2c4a8c", "R": "#ff2f57", "Y": "#fff6b8"}),
+    "radinho": (["...........G.", "..........G..", ".........G...", "MMMMMMMMMMMMM", "MWWWWWMYYYYYM", "MWKKKWMYYRYYM", "MWKKKWMMMMMMM", "MWKKKWMKMKMKM", "MWWWWWMMMMMMM", "DDDDDDDDDDDDD"],
+                {"M": "#b57a52", "W": "#dca772", "K": "#3a2230", "Y": "#ffe36b", "R": "#ff2f57", "D": "#8a5742", "G": "#c4d3e2"}),
     "folha": (["....VVVV", "..VVVVVC", ".VVVVVCV", ".VVVVCVV", "VVVVCVV.", "VVVCVVV.", ".VCVVV..", ".C......", "C......."], {"V": "#7cc25a", "C": "#2f7a5c"}),
 }
 
