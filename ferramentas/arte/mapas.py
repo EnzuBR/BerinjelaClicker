@@ -168,7 +168,7 @@ def rua():
     # 4: Le Berinjele
     predio(4, 135, 42, 37, 54, "#6a2f4c")
     t.ret(133, 40, 41, 4, CONTORNO), t.ret(134, 41, 39, 2, "#f0c060")
-    escrever(t, 154, 45, "LE", "#f0c060", meio=True), escrever(t, 154, 53, "BERIN-", "#f0c060", meio=True), escrever(t, 154, 60, "JÉLE", "#f0c060", meio=True)
+    escrever(t, 154, 43, "LE", "#f0c060", meio=True), escrever(t, 154, 50, "BERIN-", "#f0c060", meio=True), escrever(t, 154, 59, "JÉLE", "#f0c060", meio=True)
     for i in range(6):
         c = "#2f5a4c" if i % 2 == 0 else "#f4eee4"
         t.ret(135 + i * 6, 69, 6, 6, c), t.eli(135 + i * 6, 72, 140 + i * 6, 78, misturar(c, "#2a1030", 0.12))

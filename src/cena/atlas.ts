@@ -83,6 +83,12 @@ function tingirRoxo(d: Uint8ClampedArray, i: number, g: Legume): void {
   d[i + 2] = b
 }
 
+function tingirTela(c: Tela, g: Pincel, quem: Legume): void {
+  const im = g.getImageData(0, 0, c.width, c.height)
+  for (let i = 0; i < im.data.length; i += 4) tingirRoxo(im.data, i, quem)
+  g.putImageData(im, 0, 0)
+}
+
 // tons de pele usados nos sprites de gente (pixelkit.py)
 const PELES = ['#a35a45', '#d48a63', '#f2b98a', '#ffdcb0', '#6e3b2a', '#9d5f3f', '#c98a5c', '#e8b483', '#452420', '#6b3d2e', '#925a40', '#b87a56']
 const PASSOS = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
@@ -184,11 +190,7 @@ export function cenario(nome: string): Tela {
   const [c, g] = novaTela(im.width, im.height)
   g.drawImage(im, 0, 0)
   const poder = legumeDoCiclo(cicloPintado)
-  if (poder.id !== 'berinjela') {
-    const dados = g.getImageData(0, 0, c.width, c.height)
-    for (let i = 0; i < dados.data.length; i += 4) tingirRoxo(dados.data, i, poder)
-    g.putImageData(dados, 0, 0)
-  }
+  if (poder.id !== 'berinjela') tingirTela(c, g, poder)
   t = c
   cenarios.set(nome, t)
   return t
@@ -232,6 +234,22 @@ export function quadroSolto(nome: string): Tela {
   desenhar(g, nome, 0, 0)
   t = c
   derivados.set(nome, t)
+  return t
+}
+
+/** O prato feito com o legume pedido. Berinjela e abobrinha têm desenho próprio, os outros saem da tinta. */
+export function pratoDe(nome: string, quem: Legume): Tela {
+  const proprio = quem.id === 'berinjela' ? nome : `${nome}_${quem.id}`
+  if (QUADROS[proprio]) return quadroSolto(proprio)
+  const chave = `${nome}|${quem.id}`
+  let t = derivados.get(chave)
+  if (t) return t
+  const origem = quadroSolto(nome)
+  const [c, g] = novaTela(origem.width, origem.height)
+  g.drawImage(origem, 0, 0)
+  tingirTela(c, g, quem)
+  t = c
+  derivados.set(chave, t)
   return t
 }
 

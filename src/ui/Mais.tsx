@@ -44,7 +44,7 @@ function Menu() {
     ['diario', 'i_folha', fala('Diário {da} {n}'), paginaNova(e) ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
     ['cartao', 'i_jornal', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
-    ['opcoes', 'i_som', 'Opções', 'Som, tela e salvamento'],
+    ['opcoes', 'i_controles', 'Opções', 'Som, tela e salvamento'],
     ['creditos', 'i_estrela', 'Créditos', 'Quem fez e quem dormiu'],
   ]
   const [batida, setBatida] = useState(0)

@@ -1,7 +1,7 @@
 // As ilustrações da abertura e do final. Cada uma é uma função que pinta um quadro no tempo.
-import { LEGUMES, legumeDoCiclo } from '../dados/legumes'
+import { LEGUMES, legumeDoCiclo, type Legume } from '../dados/legumes'
 import type { Rosto } from '../dados/regioes'
-import { desenhar, noChao, noMeio, novaTela, QUADROS, type Pincel, type Tela } from './atlas'
+import { desenhar, noChao, noMeio, novaTela, pratoDe, type Pincel, type Tela } from './atlas'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE } from './heroi'
 import { montarFundo } from './janela'
@@ -47,6 +47,12 @@ function facho(g: Pincel, x: number, y0: number, y1: number, m0: number, m1: num
   }
 }
 
+/** Põe o prato na mesa, com a base em y. */
+function servir(g: Pincel, nome: string, quem: Legume, x: number, y: number): void {
+  const t = pratoDe(nome, quem)
+  g.drawImage(t, Math.round(x - t.width / 2), Math.round(y - t.height))
+}
+
 /** Queda com um quique no fim, de 0 a 1. */
 const quique = (k: number): number => {
   if (k >= 1) return 1
@@ -73,8 +79,7 @@ export const pratos: Ilustracao = (f) => {
     g.fillStyle = '#3a2a4e'
     g.fillRect(x - 26, y + 12, 52, 3)
     g.fillRect(x - 22, y + 15, 44, 1)
-    const nome = PRATOS[i] + (f.ciclo > 1 && QUADROS[`${PRATOS[i]}_abobrinha`] ? '_abobrinha' : '')
-    noChao(g, nome, x, y + 14 - Math.round((1 - quique(k)) * 70))
+    servir(g, PRATOS[i], legumeDoCiclo(f.ciclo), x, y + 14 - Math.round((1 - quique(k)) * 70))
     // vapor
     if (k >= 1 && !f.calmo) for (let j = 0; j < 3; j++) {
       const s = (t * 0.5 + j / 3 + i * 0.21) % 1
@@ -202,7 +207,7 @@ function jantar(f: Folha, rosto: Rosto, olhando: boolean, vazio = false): void {
   const x = 0
   const y = 137
   sombra(g, x, y, 44)
-  noChao(g, 'prato_lasanha_abobrinha', x, y)
+  servir(g, 'prato_lasanha', legumeDoCiclo(f.ciclo + 1), x, y)
   if (olhando) olhos(g, x, y - 13, t, f.calmo)
 }
 
@@ -246,7 +251,7 @@ export const mesaPosta: Ilustracao = (f) => {
   g.fillStyle = '#8a5742'
   g.fillRect(-15, 149, 3, 16)
   g.fillRect(12, 149, 3, 16)
-  noChao(g, 'prato_lasanha_abobrinha', 0, 147)
+  servir(g, 'prato_lasanha', legumeDoCiclo(f.ciclo + 1), 0, 147)
   if (!f.calmo) for (let j = 0; j < 3; j++) {
     const s = (t * 0.4 + j / 3) % 1
     g.fillStyle = `rgba(255,255,255,${0.34 * (1 - s)})`

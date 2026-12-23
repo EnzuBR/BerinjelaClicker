@@ -59,10 +59,11 @@ def morro(t, base, ondas, c, topo=None, ate=A, grosso=2):
 
 def escrever(t, x, y, txt, c, sombra=None, esc=1, meio=False):
     w = int(FONTE.getlength(txt)) + 2
-    im = Image.new("1", (w, 12), 0)
+    # o til da maiuscula passa do topo da letra: sem as duas linhas de folga ele vira trema
+    im = Image.new("1", (w, 14), 0)
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
-    d.text((0, 0), txt, font=FONTE, fill=1)
+    d.text((0, 2), txt, font=FONTE, fill=1)
     m = np.array(im)
     if esc > 1:
         m = np.repeat(np.repeat(m, esc, 0), esc, 1)
@@ -71,7 +72,7 @@ def escrever(t, x, y, txt, c, sombra=None, esc=1, meio=False):
         x = x - (cols.max() + 1 + cols.min()) // 2
     for dx, dy, cc in ([(esc, esc, sombra)] if sombra else []) + [(0, 0, c)]:
         for j, i in zip(*np.where(m)):
-            t.px(int(x + i + dx), int(y + j + dy), cc)
+            t.px(int(x + i + dx), int(y + j + dy - 2 * esc), cc)
 
 
 def caixote(t, x, y, w, h, c, claro=0.22, escuro=0.25):
@@ -435,7 +436,7 @@ def boteco():
     t.ret(38, 20, 44, 30, "#2b2a3d"), t.ret(41, 23, 38, 22, "#57a85a"), t.ret(59, 23, 1, 22, "#dff4d8"), t.ret(52, 30, 15, 1, "#dff4d8"), t.ret(48, 32, 2, 3, "#ffe36b"), t.ret(68, 35, 2, 3, "#8a6bdb"), t.px(57, 38, "#ffffff")
     escrever(t, 42, 36, "7 A 1", "#ffffff")
     # cartaz e relogio
-    caixote(t, 246, 18, 30, 40, "#d8394a"), escrever(t, 261, 20, "FIADO", "#ffffff", meio=True), escrever(t, 261, 28, "SÓ", "#ffe36b", meio=True), escrever(t, 261, 36, "AMA-", "#ffffff", meio=True), escrever(t, 261, 44, "NHÃ", "#ffffff", meio=True)
+    caixote(t, 246, 18, 30, 40, "#d8394a"), escrever(t, 261, 19, "FIADO", "#ffffff", meio=True), escrever(t, 261, 28, "SÓ", "#ffe36b", meio=True), escrever(t, 261, 36, "AMA-", "#ffffff", meio=True), escrever(t, 261, 45, "NHÃ", "#ffffff", meio=True)
     # balcao com estufa de salgado
     t.ret(80, 92, 166, 4, "#c8ccd8"), t.ret(80, 92, 166, 1, "#ffffff"), t.ret(82, 96, 162, 28, "#8a5742")
     for x in range(82, 244, 18):
@@ -500,8 +501,9 @@ def academia():
     t.ret(0, 0, L, 124, "#454a60"), t.ret(0, 0, L, 12, "#343848")
     for x in range(8, L, 44):  # luminarias
         t.ret(x, 8, 30, 4, "#fffbe0"), facho(t, x + 15, 12, x + 15, 26, 60, "#6a7088", 0.25, 14)
-    t.ret(0, 34, L, 26, "#f2bd36"), t.ret(0, 34, L, 2, "#ffe36b"), t.ret(0, 58, L, 2, "#c98a22")
-    escrever(t, 160, 38, "SEM DOR, SEM GRÃO", "#2b2a3d", esc=2, meio=True)
+    t.ret(0, 24, L, 38, "#f2bd36"), t.ret(0, 24, L, 2, "#ffe36b"), t.ret(0, 60, L, 2, "#c98a22")
+    # em duas linhas, porque no celular so aparece a faixa do meio
+    escrever(t, 160, 24, "SEM DOR,", "#2b2a3d", esc=2, meio=True), escrever(t, 160, 43, "SEM GRÃO", "#2b2a3d", esc=2, meio=True)
     # espelhos
     for x in (6, 84, 162, 240):
         t.ret(x, 64, 74, 46, "#8fa4bc"), t.ret(x + 1, 65, 72, 44, "#a9c0d4")
@@ -657,7 +659,7 @@ def fritopolis():
     # letreiros
     t.ret(152, 58, 3, 50, "#4a3a68"), t.ret(170, 58, 3, 50, "#4a3a68")
     t.ret(156, 60, 14, 1, "#4a3a68")
-    t.ret(124, 22, 78, 38, "#ffe36b"), t.ret(126, 24, 74, 34, "#d8394a"), escrever(t, 163, 24, "FRITO", "#ffe36b", "#8a1f34", 2, True), escrever(t, 163, 41, "24H FRITANDO", "#ffffff", meio=True), escrever(t, 163, 49, "ATÉ SALADA", "#ffd4c0", meio=True)
+    t.ret(124, 22, 78, 38, "#ffe36b"), t.ret(126, 24, 74, 34, "#d8394a"), escrever(t, 163, 24, "FRITO", "#ffe36b", "#8a1f34", 2, True), escrever(t, 163, 40, "24H FRITANDO", "#ffffff", meio=True), escrever(t, 163, 50, "ATÉ SALADA", "#ffd4c0", meio=True)
     for x in range(124, 202, 5):
         t.px(x, 22, "#ffffff"), t.px(x + 2, 59, "#ffffff")
     t.ret(252, 48, 3, 60, "#4a3a68"), t.eli(236, 24, 272, 50, "#ea8a2c"), t.ret(236, 37, 37, 4, "#7cc25a"), t.ret(236, 41, 37, 5, "#7a3418"), t.ret(238, 34, 33, 3, "#ffb84a"), t.ret(246, 28, 2, 1, "#fff6d8"), t.ret(256, 27, 2, 1, "#fff6d8")
@@ -780,17 +782,21 @@ def jantar():
     t.ret(134, 10, 52, 58, "#c89a4a"), t.ret(134, 10, 52, 2, "#ffe8a8"), t.ret(138, 14, 44, 50, "#6a2a50")
     t.peca(t.elipse(158, 47, 12, 15, 12), ["#3a3372", "#4b4796", "#6352ad", "#8a6bdb"], linha=False), t.peca(t.elipse(163, 28, 10, 4, 8), "verde", linha=False), t.ret(164, 20, 2, 6, "#74753c")
     t.ret(156, 36, 1, 3, "#0a0712"), t.ret(161, 36, 1, 3, "#0a0712"), t.ret(155, 42, 8, 1, "#0a0712")
-    # velas e mesa
-    for x in (112, 160, 208):
+    # velas e mesa: ela vai de fora a fora, porque em tela larga o cenario continua em espelho
+    for x in range(16, L, 48):
         t.ret(x - 1, 96, 3, 14, "#fffbe8"), t.ret(x, 91, 1, 5, "#ffd27a"), t.px(x, 90, "#ffffff"), t.ret(x - 4, 109, 9, 2, "#f0c060")
-    t.pol([(26, 112), (294, 112), (318, 146), (2, 146)], "#f4eefa"), t.ret(26, 112, 268, 1, "#ffffff")
-    t.ret(2, 146, 317, 26, "#dcd0ea")
-    for x in range(6, 318, 12):
+    t.ret(0, 112, L, 34, "#f4eefa"), t.ret(0, 112, L, 1, "#ffffff")
+    # lugar posto pra quem nao veio
+    for x in (40, 88, 232, 280):
+        t.eli(x - 11, 124, x + 11, 132, "#c8b8dc"), t.eli(x - 11, 123, x + 11, 131, "#ffffff"), t.eli(x - 7, 125, x + 7, 129, "#e6dcf2")
+        t.ret(x - 15, 123, 1, 8, "#a9a0c4"), t.ret(x + 15, 123, 1, 8, "#a9a0c4"), t.ret(x - 16, 123, 3, 2, "#a9a0c4")
+    t.ret(0, 146, L, 26, "#dcd0ea")
+    for x in range(3, L, 12):
         t.ret(x, 146, 3, 25, "#c8b8dc")
-    for x in range(2, 318, 8):
+    for x in range(0, L, 8):
         t.eli(x, 168, x + 7, 175, "#dcd0ea")
     t.ret(0, 172, L, 8, "#1c0c30")
-    for x in range(2, 318, 8):
+    for x in range(0, L, 8):
         t.eli(x, 167, x + 7, 174, "#dcd0ea")
     return t
 

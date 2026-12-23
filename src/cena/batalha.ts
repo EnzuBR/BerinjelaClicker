@@ -1,10 +1,10 @@
 // O palco das batalhas. A regra toda está em jogo/luta.ts; aqui só se mostra (e se exagera).
 import { ULTIMA } from '../dados/historia'
-import { falar } from '../dados/legumes'
+import { falar, legumeDoCiclo } from '../dados/legumes'
 import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { alvoUrgente, LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
-import { desenhar, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
+import { desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
@@ -473,11 +473,13 @@ export class Batalha {
         relogio(g, a, TEMPO_REFRI)
         pontinhos(g, a)
         break
-      case 'prato':
-        noMeio(g, 'prato_pasta', a.x, a.y + quica)
+      case 'prato': {
+        const p = pratoDe('prato_pasta', legumeDoCiclo(v.jogo.e.ciclo))
+        g.drawImage(p, Math.round(a.x - p.width / 2), Math.round(a.y + quica - p.height / 2))
         relogio(g, a, TEMPO_PRATO)
         pontinhos(g, a)
         break
+      }
       case 'veto': {
         const aperta = PROPOSTAS[l.proposta] ? Math.floor(t * 4) % 2 : 0
         noMeio(g, 'veto', a.x, a.y + aperta)

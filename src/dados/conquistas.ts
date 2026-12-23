@@ -97,7 +97,7 @@ export const CONQUISTAS: Conquista[] = [
   // tempo, ciclos e achados
   { id: 'tempo', nome: 'Só mais cinco minutos', descricao: 'Jogue por 3 horas no total', icone: 'i_ampulheta', quando: (e) => e.contadores.tempo >= 3 * 3600 },
   { id: 'madrugada', nome: 'Vai dormir', descricao: 'Jogue entre 3h e 5h da manhã', icone: 'raposa_dorme', secreta: true },
-  { id: 'voltou', nome: 'Cresceu enquanto você dormia', descricao: 'Volte depois de 8 horas fora', icone: 'nuvem_0' },
+  { id: 'voltou', nome: 'Cresceu enquanto você dormia', descricao: 'Volte depois de 8 horas fora', icone: 'i_lua' },
   { id: 'soletrando', nome: 'Soletrando', descricao: 'Veja o nome do jogo escrito de 4 jeitos', icone: 'i_jornal', quando: (e) => e.grafias.length >= 4 },
   { id: 'ortografia', nome: 'Reforma ortográfica', descricao: 'Veja todas as grafias do nome do jogo', icone: 'i_jornal', secreta: true, quando: (e) => e.grafias.length >= TOTAL_GRAFIAS },
   { id: 'placa', nome: 'Eu juro que não era assim', descricao: 'Releia a placa do celeiro depois que ela mudar', icone: 'celeiro_1', secreta: true },

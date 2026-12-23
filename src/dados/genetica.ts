@@ -11,7 +11,7 @@ export interface Gene {
 
 export const GENES: Gene[] = [
   { id: 'crioula', nome: 'Semente Crioula', faz: 'Todo ciclo começa com 10 Mudinhas e 5 Fazendeiros, e este também', piada: 'Já nasce devendo favor.', icone: 'c_mudinha', custo: 3 },
-  { id: 'noturna', nome: 'Fotossíntese Noturna', faz: 'A raposa vigia por 8h e racha no meio com você', piada: 'A lua assinou o contrato.', icone: 'nuvem_0', custo: 3 },
+  { id: 'noturna', nome: 'Fotossíntese Noturna', faz: 'A raposa vigia por 8h e racha no meio com você', piada: 'A lua assinou o contrato.', icone: 'i_lua', custo: 3 },
   { id: 'raiz_forte', nome: 'Raiz Forte', faz: 'Cliques rendem o dobro', piada: 'É a raiz que segura o dedo.', icone: 'i_clique', custo: 4 },
   { id: 'enxerto', nome: 'Enxerto', faz: 'Construções custam 10% menos', piada: 'Fita crepe e fé.', icone: 'i_folha', custo: 5 },
   { id: 'casca_dura', nome: 'Casca Dura', faz: 'A fazenda ataca 50% mais forte', piada: 'Passou pelo grupo da família e sobreviveu.', icone: 'i_coracao', custo: 5 },
