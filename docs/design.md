@@ -70,6 +70,9 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 ## O que aparece na tela, e quando
 
 - Aviso é um por vez, numa faixa embaixo da fazenda. Missão cumprida comemora no próprio cartão. No meio de briga ou de conversa ninguém interrompe.
+- Missão pede o que a pessoa ainda não fez. As de contar (cliques, douradas, batalhas) contam de quando chegam, e as que mesmo assim já estavam feitas saem todas num cartão só. Já foram contadas desde o começo do jogo, e metade da fila passava voando, pedindo o que a pessoa tinha acabado de fazer.
+- Quem replanta e sai do Banco Genético sem plantar nada recebe uma missão extra, fora da numeração, até achar o caminho de volta.
+- A capa já conta o que a raposa guardou, e quem passou mais de cinco minutos em outra aba fica sabendo que a horta não parou. Quem chega de outro aparelho traz a partida direto da capa.
 - Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu.
 - Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
 - As abas abrem conforme a história chega nelas. Até lá ficam à vista, com um cadeado, e respondem quando abrem a quem tenta entrar. Já foram escondidas, e o buraco na barra parecia defeito. A regra e a resposta de cada uma moram juntas, em `PORTAS` (`src/dados/missoes.ts`).

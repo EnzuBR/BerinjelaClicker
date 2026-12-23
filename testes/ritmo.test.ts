@@ -1,6 +1,7 @@
 // O jogo tem hora: a campanha dura uma tarde comprida, e sempre tem o que comprar.
 import { describe, expect, it } from 'vitest'
 import { GENES } from '../src/dados/genetica'
+import { MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
 import type { Estado } from '../src/jogo/estado'
 import { guardaRoupa, simularCampanha } from '../src/jogo/robo'
@@ -48,6 +49,13 @@ describe('ritmo da campanha', () => {
       expect(horas.filter((t) => t < HORA).length).toBeLessThanOrEqual(4)
       expect(horas.length).toBeGreaterThanOrEqual(7)
       expect(horas.length).toBeLessThanOrEqual(9)
+    }
+  })
+  it('missão pede o que ainda não foi feito, e nenhuma emperra a fila', () => {
+    for (const p of partidas) {
+      expect(p.prontas.filter((i) => i > MISSAO_SKIN).length).toBeLessThanOrEqual(2)
+      // a última é justamente ganhar o jogo
+      expect(p.estado.missao).toBeGreaterThanOrEqual(MISSOES.length - 1)
     }
   })
   it('ninguém fica olhando pra tela sem ter o que comprar', () => {

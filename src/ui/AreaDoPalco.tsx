@@ -47,7 +47,8 @@ function Placar() {
 }
 
 /** Missão que se resolve em outra página leva o nome dela no cartão. */
-const FORA: Partial<Record<Aba, string>> = { batalha: 'Batalha', skins: 'Skins' }
+const FORA: Partial<Record<Aba, string>> = { batalha: 'Batalha', skins: 'Skins', mais: 'Banco' }
+const nomeDaMissao = (numero: number | null): string => (numero === null ? 'Extra' : `Missão ${numero}`)
 
 /** A missão cumprida comemora aqui mesmo por um instante, e a próxima toma o lugar. */
 function Missao() {
@@ -55,24 +56,25 @@ function Missao() {
   const feita = ui.cumprida
   if (feita) return (
     <div class="missao missao-feita">
-      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> Missão {feita.numero}</span>
+      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? `${feita.quantas} missões` : nomeDaMissao(feita.numero)}</span>
       <span class="missao-premio">+{curto(feita.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{feita.texto}</span>
     </div>
   )
   const { jogo } = app
   const m = missaoAtual(jogo.e)
-  const placa = jogo.e.missao === MISSAO_PLACA
-  const acao = placa ? 'Ler' : m.aba && m.aba !== ui.aba && FORA[m.aba]
+  const placa = m.numero === MISSAO_PLACA + 1
+  const la = m.aba === ui.aba && (m.pagina ?? ui.pagina) === ui.pagina
+  const acao = placa ? 'Ler' : m.aba && !la && FORA[m.aba]
   const ir = (): void => {
     if (placa) return jogo.lerPlaca()
-    irPara(m.aba!)
+    irPara(m.aba!, m.pagina)
     if (m.item) mostrarItem(m.item)
   }
   const classe = jogo.pingos.length ? 'missao missao-atras' : 'missao'
   const miolo = (
     <>
-      <span class="missao-n">Missão {m.numero}</span>
+      <span class="missao-n">{nomeDaMissao(m.numero)}</span>
       <span class="missao-premio">{curto(m.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{fala(m.texto)}</span>
       {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
@@ -80,7 +82,7 @@ function Missao() {
       {acao && <span class="missao-ir">{acao}</span>}
     </>
   )
-  return m.aba || placa ? <button type="button" class={classe} key={m.numero} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button> : <div class={classe} key={m.numero}>{miolo}</div>
+  return m.aba || placa ? <button type="button" class={classe} key={m.numero ?? 'extra'} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button> : <div class={classe} key={m.numero ?? 'extra'}>{miolo}</div>
 }
 
 function Bonus() {

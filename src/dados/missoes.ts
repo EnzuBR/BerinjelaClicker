@@ -1,18 +1,26 @@
 // As missões, em fila, uma por vez, como na v1. As que se resolvem sozinhas pagam pouco; chefe paga bem.
 import { producaoBase } from '../jogo/economia'
-import type { Estado } from '../jogo/estado'
+import type { Contadores, Estado } from '../jogo/estado'
+import { limitar } from '../jogo/numeros'
 import { CONSTRUCOES } from './construcoes'
+import { GENES } from './genetica'
 import { QTD_REGIOES } from './regioes'
 import { SKIN } from './skins'
 
 export interface Missao {
   texto: string
+  /** o que ela diz quando não sobrou região nenhuma pra tomar */
+  noFim?: string
   /** em gemas */
   premio: number
   alvo: number
   quanto: (e: Estado) => number
+  /** o que a pessoa fez antes de ela chegar não conta */
+  daqui?: boolean
   /** onde a pessoa resolve isso (a interface destaca a aba) */
-  aba?: 'horta' | 'batalha' | 'skins'
+  aba?: 'horta' | 'batalha' | 'skins' | 'mais'
+  /** a página dentro da aba */
+  pagina?: 'banco'
   /** a construção ou a melhoria que ela pede: a banca põe em destaque e o cartão leva até lá */
   item?: string
 }
@@ -21,13 +29,14 @@ const indice = (id: string): number => CONSTRUCOES.findIndex((c) => c.id === id)
 const ter = (id: string, qtd: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta', item: id })
 const comprar = (id: string, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
 const derrotar = (regiao: number, texto: string): Missao => ({ texto, premio: 500, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
-const cliques = (n: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: n, quanto: (e) => e.contadores.cliques })
+/** Mais tantos, a partir de agora. Contando desde o começo do jogo, elas nasciam cumpridas e passavam voando. */
+const mais = (conta: keyof Contadores, n: number, premio: number, texto: string, resto: Partial<Missao> = {}): Missao => ({ texto, premio, alvo: n, quanto: (e) => e.contadores[conta], daqui: true, ...resto })
 /** Quem já tinha lido a placa por conta própria lê de novo: a missão é a hora em que ela importa. */
 export const LEU_NA_MISSAO = 'missao:placa'
 const placa: Missao = { texto: 'Leia a placa do celeiro', premio: 300, alvo: 1, quanto: (e) => (e.vistos.includes(LEU_NA_MISSAO) ? 1 : 0) }
 
 export const MISSOES: Missao[] = [
-  cliques(10, 100, 'Clique {na} {n} 10 vezes'),
+  mais('cliques', 10, 100, 'Clique {na} {n} 10 vezes'),
   ter('mudinha', 1, 100, 'Compre uma Mudinha'),
   comprar('click_1', 100, 'Compre a melhoria Click'),
   ter('mudinha', 5, 100, 'Tenha 5 Mudinhas'),
@@ -38,25 +47,25 @@ export const MISSOES: Missao[] = [
   derrotar(0, 'Derrote a Dona Neide'),
   ter('barraca', 1, 300, 'Monte uma Barraca de Feira'),
   comprar('pesticida_1', 300, 'Compre os Pesticidas'),
-  { texto: 'Pegue {uma} {l} {dourada}', premio: 300, alvo: 1, quanto: (e) => e.contadores.douradas },
-  ter('fazendeiro', 15, 300, 'Tenha 15 Fazendeiros'),
+  mais('douradas', 1, 300, 'Pegue {uma} {l} {dourada}'),
+  ter('fazendeiro', 30, 300, 'Tenha 30 Fazendeiros'),
   derrotar(1, 'Derrote o Seu Osvaldo'),
   ter('kombi', 5, 300, 'Tenha 5 Kombis da Colheita'),
-  cliques(1000, 300, 'Dê 1.000 cliques'),
-  { texto: 'Produza 1.000 por segundo', premio: 300, alvo: 1000, quanto: (e) => producaoBase(e) },
+  mais('cliques', 500, 300, 'Dê mais 500 cliques'),
+  { texto: 'Produza 5.000 por segundo', premio: 300, alvo: 5000, quanto: (e) => producaoBase(e) },
   derrotar(2, 'Derrote o Garçom Jair'),
   placa,
+  comprar('grito_de_guerra', 300, 'Compre o Grito de Guerra'),
   ter('boteco', 5, 300, 'Abra 5 Botecos {Roxos}'),
-  comprar('super_2', 300, 'Compre o Super Click Turbo'),
   derrotar(3, 'Derrote o Chef Gaston'),
-  ter('barraca', 30, 300, 'Tenha 30 Barracas de Feira'),
+  comprar('pesticida_2', 300, 'Compre os Pesticidas II'),
   ter('estufa', 5, 300, 'Construa 5 Estufas Gourmet'),
   derrotar(4, 'Derrote Kléber Fit'),
   ter('robo', 5, 400, 'Ligue 5 Plantas Robotizadas'),
-  cliques(5000, 400, 'Dê 5.000 cliques'),
+  mais('cliques', 1000, 400, 'Dê mais 1.000 cliques'),
   derrotar(5, 'Derrote os Três Jurados'),
   ter('tv', 5, 400, 'Coloque 5 TVs {L} no ar'),
-  { texto: 'Pegue 25 {ls} {douradas}', premio: 400, alvo: 25, quanto: (e) => e.contadores.douradas },
+  mais('douradas', 3, 400, 'Pegue mais 3 {ls} {douradas}'),
   derrotar(6, 'Derrote o Rei do Agro'),
   ter('predio', 5, 400, 'Erga 5 Latifúndios Verticais'),
   derrotar(7, 'Derrote o Deputado Alcatra'),
@@ -90,36 +99,38 @@ export const PORTAS: Record<'batalha' | 'skins' | 'trofeus' | 'banco', Porta> = 
 }
 
 /** Depois da fila, o serviço não acaba nunca. */
-export const PREMIO_SEM_FIM = 500
-export const MISSOES_SEM_FIM: { texto: string; alvo: number; contador: (e: Estado) => number }[] = [
-  { texto: 'Dê mais 2.000 cliques', alvo: 2000, contador: (e) => e.contadores.cliques },
-  { texto: 'Pegue mais 8 {ls} {douradas}', alvo: 8, contador: (e) => e.contadores.douradas },
-  { texto: 'Vença mais 6 batalhas', alvo: 6, contador: (e) => e.contadores.vitorias },
-  { texto: 'Acerte mais 100 cliques críticos', alvo: 100, contador: (e) => e.contadores.criticos },
+export const MISSOES_SEM_FIM: Missao[] = [
+  mais('cliques', 2000, 500, 'Dê mais 2.000 cliques', { noFim: 'Dê mais 2.000 cliques. Já é tudo seu' }),
+  mais('douradas', 5, 500, 'Pegue mais 5 {ls} {douradas}', { noFim: 'Pegue mais 5 {ls} {douradas}. Já eram suas' }),
+  mais('vitorias', 4, 500, 'Vença mais 4 batalhas', { noFim: 'Vença mais 4 batalhas. Só replantando', aba: 'batalha' }),
+  mais('criticos', 100, 500, 'Acerte mais 100 cliques críticos', { noFim: 'Acerte mais 100 cliques críticos. Em quem?' }),
 ]
 
-export interface MissaoAtual {
-  numero: number
-  texto: string
-  premio: number
-  alvo: number
+/** Replantou e saiu do Banco sem plantar nada: esta passa na frente da fila, sem gastar número nela, até a pessoa achar o caminho. */
+export const MISSAO_GENE: Missao = { texto: 'Gaste sementes no Banco Genético', premio: 500, alvo: 1, quanto: (e) => e.genes.length, aba: 'mais', pagina: 'banco' }
+const GENE_MAIS_BARATO = Math.min(...GENES.map((g) => g.custo))
+
+export interface MissaoAtual extends Missao {
+  /** a que está fora da fila não tem */
+  numero: number | null
   feito: number
-  aba?: Missao['aba']
-  item?: string
 }
 
-export function missaoAtual(e: Estado): MissaoAtual {
-  const i = e.missao
-  if (i < MISSOES.length) {
-    const m = MISSOES[i]
-    return { numero: i + 1, texto: m.texto, premio: m.premio, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.quanto(e))), aba: m.aba, item: m.item }
+const daVez = (e: Estado): Missao => MISSOES[e.missao] ?? MISSOES_SEM_FIM[(e.missao - MISSOES.length) % MISSOES_SEM_FIM.length]
+
+export function missaoDaFila(e: Estado): MissaoAtual {
+  const m = daVez(e)
+  return {
+    ...m, numero: e.missao + 1, texto: (e.regioes >= QTD_REGIOES && m.noFim) || m.texto,
+    feito: limitar(m.quanto(e) - (m.daqui ? e.missaoBase : 0), 0, m.alvo),
   }
-  const m = MISSOES_SEM_FIM[(i - MISSOES.length) % MISSOES_SEM_FIM.length]
-  return { numero: i + 1, texto: m.texto, premio: PREMIO_SEM_FIM, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.contador(e) - e.missaoBase)) }
 }
 
-/** Prepara o contador de partida da missão que acabou de entrar. */
+export const missaoAtual = (e: Estado): MissaoAtual =>
+  (e.ciclo > 1 && !e.genes.length && e.sementes >= GENE_MAIS_BARATO ? { ...MISSAO_GENE, numero: null, feito: 0 } : missaoDaFila(e))
+
+/** De onde a missão que acabou de entrar começa a contar. */
 export function basePraMissao(e: Estado): number {
-  if (e.missao < MISSOES.length) return 0
-  return MISSOES_SEM_FIM[(e.missao - MISSOES.length) % MISSOES_SEM_FIM.length].contador(e)
+  const m = daVez(e)
+  return m.daqui ? m.quanto(e) : 0
 }

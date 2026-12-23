@@ -20,7 +20,7 @@ function historiaPendente(v: unknown, regioes: number): Historia | null {
   if (!ehObjeto(v) || !regioes || v.regiao !== regioes - 1) return null
   return {
     regiao: v.regiao, skin: typeof v.skin === 'string' && SKIN.has(v.skin) ? v.skin : null,
-    berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), paz: v.paz === true, vistas: inteiro(v.vistas),
+    berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), antes: numero(v.antes) || null, paz: v.paz === true, vistas: inteiro(v.vistas),
   }
 }
 

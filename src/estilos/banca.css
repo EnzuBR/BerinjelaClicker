@@ -210,7 +210,7 @@
 kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c35; box-shadow: 0 0 0 4px #231c35; }
 
 .opcoes { display: grid; gap: 12px; justify-items: start; }
-.opcoes > label:not(.marcar) { display: grid; width: 100%; gap: 4px; }
+.opcoes > label:not(.marcar), .caixa { display: grid; width: 100%; gap: 4px; text-align: left; }
 .opcoes input[type='range'] { width: 100%; height: 32px; margin: 0; background: none; appearance: none; }
 .opcoes input[type='range']::-webkit-slider-runnable-track { height: 12px; background: var(--tabua); box-shadow: inset 0 4px var(--tabua-sombra); }
 .opcoes input[type='range']::-moz-range-track { height: 12px; background: var(--tabua); }
@@ -219,7 +219,7 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
 .marcar { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center; min-height: 44px; }
 .marcar input { appearance: none; width: 28px; height: 28px; margin: 0; border: 4px solid #231c35; background: var(--papel); }
 .marcar input:checked { background: linear-gradient(var(--marca), var(--marca)) center / 12px 12px no-repeat, var(--papel); }
-.opcoes textarea { width: 100%; padding: 8px; border: 4px solid #231c35; border-radius: 0; background: var(--papel); color: #231c35; resize: vertical; word-break: break-all; }
+.caixa textarea { width: 100%; padding: 8px; border: 4px solid #231c35; border-radius: 0; background: var(--papel); color: #231c35; resize: vertical; word-break: break-all; }
 .erro { color: #b8152f; }
 [data-ato='3'] .erro { color: #ff9aa8; }
 .certeza { display: grid; gap: 12px; justify-items: start; width: 100%; }

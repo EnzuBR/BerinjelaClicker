@@ -5,7 +5,7 @@ import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS } from '../dados/missoes'
+import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
@@ -41,7 +41,8 @@ export type Cena =
   | { tipo: 'abertura' }
   | { tipo: 'ato'; ato: 1 | 2 | 3 }
   | { tipo: 'dialogo'; falas: Fala[]; regiao: number; depois?: () => void }
-  | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number }
+  /** `antes`: o recorde que acabou de cair, em segundos */
+  | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number; antes: number | null }
   | { tipo: 'jornal'; regiao: number }
   | { tipo: 'placa' }
   /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso */
@@ -71,7 +72,8 @@ export type EventoJogo =
   | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
   | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
   | { tipo: 'semSaldo' }
-  | { tipo: 'missao'; numero: number; texto: string; premio: number }
+  /** `quantas` já estavam feitas e saíram juntas; o número e o texto são da primeira. A que fura a fila não tem número */
+  | { tipo: 'missao'; numero: number | null; texto: string; premio: number; quantas: number }
   | { tipo: 'conquista'; id: string }
   | { tipo: 'douradaVeio' }
   | { tipo: 'douradaFoi' }
@@ -100,6 +102,8 @@ export type EventoJogo =
 /** as cenas que contam uma região tomada, na ordem em que aparecem */
 const DA_HISTORIA: ReadonlySet<Cena['tipo']> = new Set(['dialogo', 'conquista', 'jornal', 'ato', 'final'])
 const VIDA_DOURADA = 12
+/** segundos fora a partir dos quais voltar merece um bilhete da raposa */
+export const AUSENCIA = 300
 const FECHAMENTO = 1.5
 /** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
 const ESPERA_VITORIA = 6
@@ -122,6 +126,8 @@ export class Jogo {
   private naTela: Luta | null = null
   private fechando = 0
   private esperaMissao = 0
+  /** a missão que furou a fila, enquanto a pessoa não resolve */
+  private extra: MissaoAtual | null = null
   private esperaConquista = 0
   private sossego = SOSSEGO.chegou
   private contaAgora = 0
@@ -225,16 +231,7 @@ export class Jogo {
     this.esperaMissao -= dt
     if (this.esperaMissao <= 0 && !this.cena && !this.luta) {
       this.esperaMissao = 0.2
-      const m = missaoAtual(e)
-      if (m.feito >= m.alvo) {
-        e.missao++
-        e.missaoBase = basePraMissao(e)
-        e.gemas += m.premio
-        this.esperaMissao = 1.6
-        // uma coisa de cada vez: a visita espera o cartão da missão comemorar
-        this.sossego = Math.max(this.sossego, 1.8)
-        this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: m.premio })
-      }
+      this.pagarMissoes()
     }
     const hoje = new Date(this.agora())
     if (ehAnoNovo(hoje) && this.olhando && !this.cena && !this.luta && marcarVisto(e, `ano:${hoje.getFullYear()}`)) this.avisar({ tipo: 'anoNovo', ano: hoje.getFullYear() })
@@ -250,6 +247,31 @@ export class Jogo {
       marcarVisto(e, `recado:${recado.id}`)
       this.avisar({ tipo: 'recado', texto: recado.texto, novoNarrador: atoDaRegiao(e.regioes) === 3, letreiro: recado.letreiro ?? false })
     }
+  }
+
+  /** Paga de uma vez tudo que já está feito: três cartões seguidos pedindo o que a pessoa já fez só fazem ela esperar. */
+  private pagarMissoes(): void {
+    const e = this.e
+    const feitas: MissaoAtual[] = []
+    let m = missaoAtual(e)
+    // a que furou a fila só sai da frente cumprida
+    if (this.extra && m.numero !== null) feitas.push(this.extra)
+    this.extra = m.numero === null ? m : null
+    while (m.feito >= m.alvo) {
+      feitas.push(m)
+      e.missao++
+      e.missaoBase = basePraMissao(e)
+      m = missaoAtual(e)
+    }
+    if (!feitas.length) return
+    const [{ numero, texto }] = feitas
+    const quantas = feitas.length
+    const premio = feitas.reduce((soma, f) => soma + f.premio, 0)
+    e.gemas += premio
+    this.esperaMissao = quantas > 1 ? 2.6 : 1.6
+    // uma coisa de cada vez: a visita espera o cartão da missão comemorar
+    this.sossego = Math.max(this.sossego, this.esperaMissao + 0.2)
+    this.avisar({ tipo: 'missao', numero, texto, premio, quantas })
   }
 
   conceder(id: string): void {
@@ -506,7 +528,7 @@ export class Jogo {
       e.contadores.finais++
       if (paz) e.contadores.pazes++
     }
-    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, paz, vistas: 0 }
+    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, antes: a.antes, paz, vistas: 0 }
     this.avisar({ tipo: 'lutaFechou' })
     if (a.regiao === null) return
     if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
@@ -524,7 +546,7 @@ export class Jogo {
     const cenas: Cena[] = [{ tipo: 'dialogo', falas, regiao }]
     if (regiao >= QTD_REGIOES - 1) cenas.push({ tipo: 'final', paz })
     else {
-      cenas.push({ tipo: 'conquista', regiao, skin: h.skin, berinjelas: h.berinjelas, gemas: h.gemas }, { tipo: 'jornal', regiao })
+      cenas.push({ tipo: 'conquista', regiao, skin: h.skin, berinjelas: h.berinjelas, gemas: h.gemas, antes: h.antes }, { tipo: 'jornal', regiao })
       const ato = atoDaRegiao(regiao + 1)
       if (ato !== atoDaRegiao(regiao)) cenas.push({ tipo: 'ato', ato })
     }
@@ -653,17 +675,26 @@ export class Jogo {
     if (e.ciclo > 1 && e.regioes === 0 && e.cliquesCiclo === 0) this.comecarCiclo()
   }
 
+  /** Segundos de jogo fechado que ainda não entraram na conta. */
+  private get fora(): number {
+    return this.e.salvoEm ? (this.agora() - this.e.salvoEm) / 1000 - this.naCapa : 0
+  }
+
+  /** O que a raposa tem pra entregar quando a pessoa entrar. */
+  get guardado(): number {
+    return this.fora < AUSENCIA ? 0 : eco.ganhoAusente(this.e, this.fora).ganho
+  }
+
   /** Credita o que a fazenda fez com o jogo fechado. */
   voltar(): void {
     const e = this.e
-    if (!e.salvoEm) return
-    const fora = (this.agora() - e.salvoEm) / 1000 - this.naCapa
+    const { fora } = this
     this.naCapa = 0
     if (fora < 60) return
     if (fora >= 8 * 3600) this.conceder('voltou')
     const { segundos, ganho } = eco.ganhoAusente(e, fora)
     eco.colher(e, ganho)
-    if (fora < 300) return
+    if (fora < AUSENCIA) return
     if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho })
     // a fazenda ficou parada: uma vez só, conta quem resolve isso
     else if (eco.melhoriaVisivel(e, MELHORIA.get('raposa')!) && marcarVisto(e, 'semVigia')) this.mostrar({ tipo: 'semVigia' })

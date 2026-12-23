@@ -36,6 +36,8 @@ export interface Historia {
   skin: string | null
   berinjelas: number
   gemas: number
+  /** foi recorde: em quantos segundos ela tinha caído no ciclo mais rápido até então */
+  antes: number | null
   /** a última briga acabou sem golpe final */
   paz: boolean
   /** quantas cenas dela já passaram */
@@ -72,7 +74,7 @@ export interface Estado {
   sementesTotais: number
   genes: string[]
   missao: number
-  /** valor do contador quando a missão infinita começou */
+  /** quanto o contador já marcava quando a missão da vez chegou */
   missaoBase: number
   conquistas: string[]
   /** quantas delas a pessoa já viu na estante */

@@ -109,7 +109,9 @@ button { padding: 0; border: 0; background: none; text-align: inherit; cursor: p
 textarea { user-select: text; }
 [aria-disabled='true'] { cursor: default; }
 canvas { image-rendering: pixelated; }
-a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+a { color: inherit; text-decoration-thickness: 2px; }
+/* a linha que desvia das letras vira um monte de tracinho nesta fonte */
+a, button { text-underline-offset: 4px; text-decoration-skip-ink: none; }
 :focus { outline: none; }
 :focus-visible { outline: 4px solid var(--foco); outline-offset: 2px; }
 /* o jogo dá foco sozinho a alguns botões, e o anel só interessa a quem está no teclado (main.tsx diz qual é) */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FATIAS } from '../src/dados/datas'
-import { MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
+import { missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
 import { turnoDaRaposa } from '../src/jogo/economia'
@@ -40,7 +40,7 @@ describe('motor', () => {
     expect(j.e.contadores.cliques).toBe(10)
     expect(j.e.missao).toBe(1)
     expect(j.e.gemas).toBe(MISSOES[0].premio)
-    expect(ev.find((x) => x.tipo === 'missao')).toMatchObject({ numero: 1, premio: MISSOES[0].premio })
+    expect(ev.find((x) => x.tipo === 'missao')).toMatchObject({ numero: 1, premio: MISSOES[0].premio, quantas: 1 })
   })
 
   it('no começo o narrador só interrompe uma vez, o resto ele fala no letreiro', () => {
@@ -55,16 +55,39 @@ describe('motor', () => {
     expect(recados.filter((x) => !x.letreiro)).toHaveLength(1)
   })
 
-  it('as missões vêm uma por vez, com respiro', () => {
-    const { j } = novo()
+  it('o que a pessoa fez antes de a missão pedir sai num cartão só, e a próxima espera ele comemorar', () => {
+    const { j, ev } = novo()
+    const pagas = (): EventoJogo[] => ev.filter((x) => x.tipo === 'missao')
     j.e.berinjelas = j.e.colhidas = 1e6
     j.e.contadores.cliques = 50
     j.comprarConstrucao(0, 10)
     j.comprarMelhoria('click_1')
     passar(j, 0.5)
-    expect(j.e.missao).toBe(1)
-    passar(j, 6)
     expect(j.e.missao).toBe(4)
+    expect(pagas()).toMatchObject([{ numero: 1, quantas: 4, premio: 400 }])
+    expect(j.e.gemas).toBe(400)
+    j.comprarConstrucao(1, 1)
+    passar(j, 1)
+    expect(j.e.missao).toBe(4)
+    passar(j, 3)
+    expect(pagas()[1]).toMatchObject({ numero: 5, quantas: 1 })
+  })
+
+  it('missão de contar só conta o que veio depois dela', () => {
+    const { j } = novo()
+    const i = MISSOES.findIndex((m) => m.texto === 'Dê mais 500 cliques')
+    j.e.missao = i - 1
+    j.e.contadores.cliques = 4000
+    j.e.construcoes[2] = 5
+    j.e.construcoes[3] = 5
+    passar(j, 1)
+    expect(missaoAtual(j.e)).toMatchObject({ numero: i + 1, feito: 0, alvo: 500 })
+    for (let k = 0; k < 499; k++) j.clicar()
+    passar(j, 3)
+    expect(j.e.missao).toBe(i)
+    j.clicar()
+    passar(j, 1)
+    expect(j.e.missao).toBeGreaterThan(i)
   })
 
   it('no título a fazenda rende, mas cliques não contam', () => {
@@ -251,9 +274,9 @@ describe('motor', () => {
     it('história torta no salvamento é ignorada', () => {
       const e = { ...novoEstado(), regioes: 3 }
       const h = { regiao: 2, skin: 'inexistente', berinjelas: 5, gemas: 'x', paz: 1, vistas: -4 }
-      expect(higienizar({ ...e, historia: h })?.historia).toEqual({ regiao: 2, skin: null, berinjelas: 5, gemas: 0, paz: false, vistas: 0 })
+      expect(higienizar({ ...e, historia: h })?.historia).toEqual({ regiao: 2, skin: null, berinjelas: 5, gemas: 0, antes: null, paz: false, vistas: 0 })
       for (const historia of [{ ...h, regiao: 1 }, { ...h, regiao: 'a' }, 'oi', null, undefined]) expect(higienizar({ ...e, historia })?.historia).toBeNull()
-      const { j } = reabrir({ ...e, historia: { regiao: 2, skin: null, berinjelas: 1, gemas: 1, paz: false, vistas: 9 } })
+      const { j } = reabrir({ ...e, historia: { regiao: 2, skin: null, berinjelas: 1, gemas: 1, antes: null, paz: false, vistas: 9 } })
       expect(j.cena).toBeUndefined()
       expect(j.e.historia).toBeNull()
     })
@@ -482,6 +505,23 @@ describe('motor', () => {
     expect(contar(300)).toBe(900)
   })
 
+  it('na capa já aparece o que a raposa guardou, e é isso que ela entrega', () => {
+    const e = novoEstado()
+    e.construcoes[0] = 100
+    e.colhidas = 1e6
+    e.salvoEm = MEIO_DIA - 1200_000
+    expect(novo(e).j.guardado).toBe(0)
+    e.melhorias.push('raposa')
+    const { j } = novo(e)
+    const { guardado } = j
+    expect(guardado).toBeGreaterThan(1000)
+    j.retomar()
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', ganho: guardado })
+    // quem só deu uma volta não acha nada separado
+    e.salvoEm = MEIO_DIA - 120_000
+    expect(novo(e).j.guardado).toBe(0)
+  })
+
   it('sem a raposa a fazenda para quando a pessoa sai, e isso é explicado uma vez só', () => {
     const e = novoEstado()
     e.construcoes[1] = 10
@@ -608,6 +648,42 @@ describe('campanha e replantio', () => {
     expect(n.sementes).toBeGreaterThan(0)
     expect(n.skins).toContain('abobrinha')
     expect(n.vistos).toEqual(['placa:0'])
+  })
+
+  it('quem replantou e saiu do banco sem plantar nada recebe uma missão que fura a fila sem gastar número nela', () => {
+    const { j, ev } = novo(fimDeJogo())
+    expect(missaoAtual(j.e).numero).toBe(1)
+    j.replantar()
+    pularCenas(j)
+    passar(j, 1)
+    expect(missaoAtual(j.e)).toMatchObject({ numero: null, pagina: 'banco' })
+    expect(ev.some((x) => x.tipo === 'missao')).toBe(false)
+    j.comprarGene('raiz_forte')
+    passar(j, 1)
+    expect(ev.filter((x) => x.tipo === 'missao')).toMatchObject([{ numero: null, premio: 500, quantas: 1 }])
+    expect(missaoAtual(j.e).numero).toBe(1)
+    // quem já escolheu antes de o ciclo começar nem fica sabendo dela
+    const outro = novo(fimDeJogo())
+    outro.j.replantar()
+    outro.j.comprarGene('raiz_forte')
+    pularCenas(outro.j)
+    passar(outro.j, 1)
+    expect(outro.ev.some((x) => x.tipo === 'missao')).toBe(false)
+  })
+
+  it('região que cai mais depressa que da outra vez conta qual era o recorde', () => {
+    const cair = (e: Estado, tempo: number): number | null => {
+      e.etapa = 3
+      e.tempoCiclo = tempo
+      return vencerBatalha(e).antes
+    }
+    const e = novoEstado()
+    expect(cair(e, 1577)).toBeNull()
+    expect(cair(e, 2400)).toBeNull()
+    e.regioes = 0
+    expect(cair(e, 1013.4)).toBe(1577)
+    expect(cair(e, 3000)).toBeNull()
+    expect(e.recordes.slice(0, 2)).toEqual([1013, 2400])
   })
 
   it('o segundo ciclo endurece, mais no fim do que no começo', () => {

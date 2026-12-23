@@ -2,7 +2,7 @@
 import { CONQUISTAS } from '../dados/conquistas'
 import { CONSTRUCOES, CRESCIMENTO, NIVEIS_EM } from '../dados/construcoes'
 import { MELHORIA, MELHORIAS } from '../dados/melhorias'
-import { basePraMissao, missaoAtual, MISSOES } from '../dados/missoes'
+import { basePraMissao, missaoDaFila, MISSOES } from '../dados/missoes'
 import { REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
 import { recompensaBatalha, vidaInimigo } from './campanha'
@@ -46,6 +46,8 @@ export interface Resultado {
   maiorEsperaDepois: number
   /** cada vez que entrou gema: o instante e quanto */
   gemas: [number, number][]
+  /** as missões da fila que já chegaram cumpridas, pela posição */
+  prontas: number[]
   derrotas: number
 }
 
@@ -83,6 +85,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
   let maior1h = 0
   let maiorDepois = 0
   const gemas: [number, number][] = []
+  const prontas: number[] = []
   let derrotas = 0
   let proximaTentativa = 0
   let apanhou = false
@@ -97,12 +100,15 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     const agora = rendaMedia(e, t, naHorta)
     let melhor = Infinity
     alvoCompra = null
+    const pedido = missaoDaFila(e).item
     // gente não junta dinheiro por dez minutos: acima da paciência, só se não houver mais nada
     const paciencia = t < 900 ? 45 : 120
     const avaliar = (custo: number, ganho: number, alvo: { tipo: 'c' | 'm'; i: number }): void => {
       if (ganho <= 0) return
       const espera = Math.max(0, custo - e.berinjelas) / Math.max(agora, 0.5)
-      const nota = espera > paciencia ? 1e9 + espera : espera + custo / ganho
+      // a missão pediu e já dá pra pagar: ninguém faz conta
+      const pediram = pedido === (alvo.tipo === 'c' ? CONSTRUCOES : MELHORIAS)[alvo.i].id && espera < 5
+      const nota = pediram ? 0 : espera > paciencia ? 1e9 + espera : espera + custo / ganho
       if (nota < melhor) { melhor = nota; alvoCompra = alvo }
     }
     for (let i = 0; i < CONSTRUCOES.length; i++) {
@@ -153,13 +159,15 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     }
     // missões e conquistas
     for (let g = 0; g < 3; g++) {
-      const m = missaoAtual(e)
+      const m = missaoDaFila(e)
       const texto = MISSOES[e.missao]?.texto ?? ''
       const feita = m.feito >= m.alvo || /skin|placa/.test(texto)
       if (!feita) break
       e.missao++
       e.missaoBase = basePraMissao(e)
       gemas.push([t, m.premio])
+      const nova = missaoDaFila(e)
+      if (nova.feito >= nova.alvo) prontas.push(e.missao)
     }
     if (Math.floor(t) % 5 === 0) for (const q of CONQUISTAS) {
       if (!vistas.has(q.id) && q.quando?.(e)) {
@@ -211,7 +219,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       }
     }
   }
-  return { estado: e, regioes: marcos, compras, maiorEspera1h: maior1h, maiorEsperaDepois: maiorDepois, gemas, derrotas }
+  return { estado: e, regioes: marcos, compras, maiorEspera1h: maior1h, maiorEsperaDepois: maiorDepois, gemas, prontas, derrotas }
 }
 
 const LOJA = SKINS.flatMap((x) => (x.preco ? [x.preco] : [])).sort((a, b) => a - b)

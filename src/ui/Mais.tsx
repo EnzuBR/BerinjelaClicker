@@ -196,6 +196,56 @@ function Certeza({ fica, vai, aoFicar, aoIr, children }: { fica: string; vai: st
   )
 }
 
+const TEXTO_RUIM = 'Esse texto não é um salvamento do jogo. Copie de novo, inteiro.'
+const SEM_SALVAR = 'Este navegador não deixa salvar. Abra o jogo em outro e cole lá.'
+
+/** Põe outra partida no lugar desta e recarrega. Devolve false se o navegador não deixou salvar. */
+function trocarDePartida(e: Estado): boolean {
+  const { jogo } = app
+  const antes = jogo.e
+  jogo.e = e
+  if (!app.salvar()) {
+    jogo.e = antes
+    return false
+  }
+  // a partida que está na tela não pode ser salva na saída por cima da que acabou de entrar
+  app.salvar = () => true
+  location.reload()
+  return true
+}
+
+function CaixaDoTexto({ codigo, aoMudar, foco = false }: { codigo: string; aoMudar: (s: string) => void; foco?: boolean }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  // no celular o teclado subiria por cima da explicação
+  useEffect(() => { if (foco && !matchMedia('(pointer: coarse)').matches) ref.current!.focus() }, [])
+  return <label class="caixa">Texto do salvamento<textarea ref={ref} rows={3} value={codigo} spellcheck={false} onInput={(ev) => aoMudar(ev.currentTarget.value)} /></label>
+}
+
+/** Na capa de quem nunca jogou aqui: a partida do outro aparelho entra direto, sem ter que jogar até achar as Opções. */
+export function Trazer() {
+  const [codigo, setCodigo] = useState('')
+  const [erro, setErro] = useState('')
+  const sair = (): void => mudar({ trazendo: false })
+  const trazer = (): void => {
+    const e = decodificar(codigo)
+    setErro(!e ? TEXTO_RUIM : trocarDePartida(e) ? '' : SEM_SALVAR)
+  }
+  return (
+    <div class="cortina ausencia" role="dialog" aria-modal="true" aria-label="Trazer minha partida" onKeyDown={(ev) => { if (ev.key === 'Escape') sair() }}>
+      <div class="bilhete">
+        <h2>Trazer minha partida</h2>
+        {/* o erro entra no lugar da explicação: embaixo da caixa, na tela pequena, ninguém veria */}
+        <p class={erro && 'erro'} role="status">{erro || 'No outro aparelho, abra Mais, depois Opções, e copie o salvamento. É só mandar pra cá e colar aqui.'}</p>
+        <CaixaDoTexto foco codigo={codigo} aoMudar={(s) => { setErro(''); setCodigo(s) }} />
+        <div class="pe escolha">
+          <Botao desligado={!codigo.trim()} aoClicar={trazer}>Trazer</Botao>
+          <Botao tipo="claro" aoClicar={sair}>Voltar</Botao>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const resumoDaPartida = (e: Estado): string => `${e.ciclo > 1 ? `Ciclo ${e.ciclo}, ` : ''}${e.regioes} de ${QTD_REGIOES} regiões, ${duracao(e.contadores.tempo)} de jogo`
 
 function Opcoes() {
@@ -224,20 +274,12 @@ function Opcoes() {
   const lerCodigo = (): void => {
     const e = decodificar(codigo)
     if (e) setOutra(e)
-    else setErro('Esse texto não é um salvamento do jogo. Copie de novo, inteiro.')
+    else setErro(TEXTO_RUIM)
   }
   const trocar = (e: Estado): void => {
-    const antes = jogo.e
-    jogo.e = e
-    if (!app.salvar()) {
-      jogo.e = antes
-      setOutra(null)
-      setErro('Este navegador não deixa salvar. Abra o jogo em outro e cole lá.')
-      return
-    }
-    // a partida que está na tela não pode ser salva na saída por cima da que acabou de entrar
-    app.salvar = () => true
-    location.reload()
+    if (trocarDePartida(e)) return
+    setOutra(null)
+    setErro(SEM_SALVAR)
   }
   const zerar = (): void => {
     // nada de salvar na saída por cima do que acabou de ser apagado
@@ -255,7 +297,7 @@ function Opcoes() {
       <h3>Salvamento</h3>
       <p>O jogo salva sozinho neste navegador, a cada dez segundos. Pra continuar em outro aparelho, copie daqui e carregue lá.</p>
       <Botao tipo="claro" aoClicar={() => void copiar()}>Copiar salvamento</Botao>
-      <label class="caixa">Texto do salvamento<textarea rows={3} value={codigo} spellcheck={false} onInput={(ev) => { setErro(''); setOutra(null); setCodigo(ev.currentTarget.value) }} /></label>
+      <CaixaDoTexto codigo={codigo} aoMudar={(s) => { setErro(''); setOutra(null); setCodigo(s) }} />
       {erro && <p class="erro" role="alert">{erro}</p>}
       {outra ? (
         <Certeza fica="Ficar com a de agora" vai="Trocar de partida" aoFicar={() => setOutra(null)} aoIr={() => trocar(outra)}>

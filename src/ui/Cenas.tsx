@@ -181,8 +181,11 @@ function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
 // ------------------------------------------------------------------ região tomada
 const GRITO = ['A cozinha é nossa!', 'A feira é nossa!', 'O boteco é nosso!', 'O bairro inteiro é nosso!', 'A academia é nossa.', 'O sinal é nosso.', 'A terra é nossa.', 'O país é meu.', 'Mais um.', 'Mais um.', 'Tudo.']
 
+/** A hora e o minuto não se separam na quebra de linha. */
+const inteira = (s: number): string => duracao(s).replace(' ', '\u00a0')
+
 function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
-  const { regiao, skin, berinjelas, gemas } = cena
+  const { regiao, skin, berinjelas, gemas, antes } = cena
   const ato = atoDaRegiao(regiao)
   const nova = CONSTRUCOES.find((_, i) => regiaoPraLiberar(i) === regiao + 1 && i > 1)
   const s = skin ? SKIN.get(skin) : null
@@ -197,6 +200,7 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
           <li><Sprite nome="i_gema" escala={2} /><span>+{curto(gemas)} gemas</span></li>
           {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
           {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
+          {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{inteira(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {inteira(antes)}.</span></li>}
         </ul>
         <Botao foco aoClicar={avancar}>Ver o jornal</Botao>
       </div>

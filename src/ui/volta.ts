@@ -1,5 +1,5 @@
 // Esc e o botão voltar do celular fecham o que está por cima, uma camada de cada vez.
-import { app, avisar, irPara, ui } from './vivo'
+import { app, avisar, irPara, mudar, ui } from './vivo'
 
 /** As janelas que dá pra fechar. A história passa com toque, e quem não quer ver tem o "Pular". */
 const FECHAM: ReadonlySet<string> = new Set(['placa', 'jornal', 'ausencia', 'semVigia', 'conquista', 'replantio'])
@@ -34,7 +34,7 @@ export function vigiarVoltar(): void {
       history.go(-sobra)
     }
   }
-  const acertar = (): number => window.setTimeout(() => deixar(app.jogo.noTitulo || ui.outraAba ? 0 : camadas() + 1))
+  const acertar = (): number => window.setTimeout(() => deixar(ui.outraAba ? 0 : app.jogo.noTitulo ? Number(ui.trazendo) : camadas() + 1))
   // bater na fazenda e na briga não vira clique no iPhone
   for (const ev of ['pointerup', 'click']) window.addEventListener(ev, acertar)
   window.addEventListener('popstate', (ev) => {
@@ -42,7 +42,8 @@ export function vigiarVoltar(): void {
     const voltou = foi < marcas
     marcas = foi
     const { jogo } = app
-    if (!voltou || jogo.noTitulo) return
+    if (!voltou) return
+    if (jogo.noTitulo) return mudar({ trazendo: false })
     if (voltarUm()) return
     if (jogo.luta) return jogo.fugir()
     deixar(0)

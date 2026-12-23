@@ -28,9 +28,12 @@ export interface Aviso {
 type Recado = Omit<Aviso, 'id' | 'nasceu'>
 
 export interface Cumprida {
-  numero: number
+  /** a que veio de fora da fila não tem */
+  numero: number | null
   texto: string
   premio: number
+  /** quantas saíram de uma vez */
+  quantas: number
 }
 
 interface Interface {
@@ -51,6 +54,8 @@ interface Interface {
   notas: string[]
   /** o que a tela mostra só com desenho, pra leitor de tela */
   dito: string
+  /** na capa, a janela de trazer a partida de outro aparelho está aberta */
+  trazendo: boolean
   /** outra aba do navegador assumiu a partida */
   outraAba: boolean
   /** o navegador recusou o salvamento */
@@ -59,7 +64,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', trazendo: false, outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }
@@ -176,6 +181,7 @@ export function tirarAviso(id: number): void {
 
 /** A missão cumprida comemora no próprio cartão, e só depois ele mostra a próxima. */
 export function cumprir(m: Cumprida): void {
-  mudar({ cumprida: m, dito: `Missão cumprida: ${m.texto}. Mais ${curto(m.premio)} gemas.` })
-  window.setTimeout(() => { if (ui.cumprida === m) mudar({ cumprida: null }) }, 1700)
+  const juntas = m.quantas > 1
+  mudar({ cumprida: m, dito: `${juntas ? `${m.quantas} missões cumpridas` : `Missão cumprida: ${m.texto}`}. Mais ${curto(m.premio)} gemas.` })
+  window.setTimeout(() => { if (ui.cumprida === m) mudar({ cumprida: null }) }, juntas ? 2700 : 1700)
 }

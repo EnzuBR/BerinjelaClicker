@@ -34,6 +34,8 @@ export interface Avanco {
   /** região que acabou de cair, se caiu */
   regiao: number | null
   skin: string | null
+  /** quando este ciclo foi mais rápido até aqui, em quantos segundos tinha sido no melhor deles */
+  antes: number | null
   fim: boolean
 }
 
@@ -50,16 +52,17 @@ export function vencerBatalha(e: Estado): Avanco {
   if (!chefe) {
     // Pular a Novela: uma escaramuça e já vem o chefe
     e.etapa = temGene(e, 'pular_novela') ? 3 : e.etapa + 1
-    return { premio, regiao: null, skin: null, fim: false }
+    return { premio, regiao: null, skin: null, antes: null, fim: false }
   }
   e.regioes++
   e.etapa = 0
-  const antes = e.recordes[regiao]
-  if (antes === null || e.tempoCiclo < antes) e.recordes[regiao] = Math.round(e.tempoCiclo)
+  const marca = e.recordes[regiao]
+  const recorde = marca === null || e.tempoCiclo < marca
+  if (recorde) e.recordes[regiao] = Math.round(e.tempoCiclo)
   const skin = SKIN_DA_REGIAO[regiao] ?? null
   const ganhou = skin && !e.skins.includes(skin) ? skin : null
   if (ganhou) e.skins.push(ganhou)
-  return { premio, regiao, skin: ganhou, fim: e.regioes >= QTD_REGIOES }
+  return { premio, regiao, skin: ganhou, antes: recorde ? marca : null, fim: e.regioes >= QTD_REGIOES }
 }
 
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. */

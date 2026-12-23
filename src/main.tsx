@@ -16,8 +16,8 @@ import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
 import { SKIN } from './dados/skins'
 import { novoEstado } from './jogo/estado'
-import { Jogo } from './jogo/motor'
-import { curto } from './jogo/numeros'
+import { AUSENCIA, Jogo } from './jogo/motor'
+import { curto, de } from './jogo/numeros'
 import { carregar, CHAVE, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
@@ -29,7 +29,7 @@ import { vigiarVoltar } from './ui/volta'
 function anunciar(jogo: Jogo): void {
   jogo.ouvir((ev) => {
     switch (ev.tipo) {
-      case 'missao': cumprir({ numero: ev.numero, texto: fala(ev.texto), premio: ev.premio }); break
+      case 'missao': cumprir({ numero: ev.numero, texto: ev.quantas > 1 ? 'Você fez antes de alguém pedir.' : fala(ev.texto), premio: ev.premio, quantas: ev.quantas }); break
       case 'conquista': {
         // quem está começando já tem no que prestar atenção: o troféu espera na estante, com o número na aba
         const c = CONQUISTA.get(ev.id)
@@ -164,7 +164,21 @@ async function iniciar(): Promise<void> {
     jogo.encerrarChefe()
     app.salvar()
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar() })
+  let escondeu = { quando: Infinity, colhidas: 0 }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      guardar()
+      escondeu = { quando: Date.now(), colhidas: jogo.e.colhidasSempre }
+      return
+    }
+    const { quando, colhidas } = escondeu
+    // um quadro depois: se o aparelho dormiu, quem conta é o bilhete da raposa
+    requestAnimationFrame(() => {
+      const mais = jogo.e.colhidasSempre - colhidas
+      if (Date.now() - quando < AUSENCIA * 1000 || mais < 1 || jogo.noTitulo || jogo.cena || jogo.luta || ui.outraAba) return
+      avisar({ tipo: 'sistema', titulo: 'A horta não parou', texto: `Enquanto você fingia trabalhar, entraram mais ${curto(mais)} ${de(mais)}${fala('{ls}')}.`, icone: 'i_berinjela' })
+    })
+  })
   window.addEventListener('pagehide', guardar)
   jogo.ouvir((ev) => { if (ev.tipo === 'regiaoCaiu' || ev.tipo === 'replantou' || (ev.tipo === 'comprou' && ev.oque !== 'construcao')) guardar() })
   if (import.meta.env.DEV) Object.assign(window, { jogo, app, ui })
