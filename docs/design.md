@@ -17,6 +17,7 @@ Isso quase nunca é dito em voz alta. Aparece nas beiradas:
 - a placa do celeiro muda sozinha, sem aviso nenhum além de um "!" em cima do celeiro (o mesmo que aparece quando a missão manda ler)
 - o narrador é trocado no meio do jogo
 - o jornal vai perdendo os assuntos
+- na banca, a frase de cada construção muda de conversa quando o ato vira (`viradas`, em `src/dados/construcoes.ts`)
 - a interface escurece junto
 
 Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é de propósito.
@@ -97,8 +98,9 @@ Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jil
 ## Escrevendo texto novo
 
 - Uma piada por frase. Se precisar explicar, troca.
-- Sem travessão, e notícia com até 100 letras. Os testes conferem os dois.
-- Usar os marcadores no lugar de "berinjela" e "roxo", senão o segundo ciclo fica errado.
+- Sem travessão, sem ordinal com letrinha (a fonte desenha "3º" como "3o") e notícia com até 100 letras. Os testes conferem os três.
+- Usar os marcadores no lugar de "berinjela" e "roxo", senão o segundo ciclo fica errado. Vale também pro nome e pras falas das skins.
+- Chefe no meio da frase leva artigo ("a Dona Neide", "Kléber Fit"). Quem sabe disso é `chefeNaFrase()`, em `src/dados/historia.ts`.
 - Os três autores da v1 só aparecem de passagem, pelo apelido, em notícia e figurante. A piada tem que funcionar pra quem nunca ouviu falar deles, e nunca estar no caminho de quem só quer jogar.
 
 ## Som

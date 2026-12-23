@@ -4,7 +4,7 @@ import { patente } from '../dados/nomes'
 import { atoDaRegiao, NOME_ATO, REGIOES } from '../dados/regioes'
 import { producaoBase, temRaposa } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
-import { curto, duracao } from '../jogo/numeros'
+import { curto, de, duracao } from '../jogo/numeros'
 import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
 import { filtrar, heroi, MEIO, PE, skinAtual } from './heroi'
 
@@ -90,7 +90,7 @@ export function montarCartao(e: Estado, grafia: string): Tela {
   const linhas: [string, string][] = [
     [NOME_ATO[ato], tomou],
     ['Produção', `${curto(producaoBase(e))}/s`],
-    e.ciclo > 1 ? [`Ciclo ${e.ciclo}`, `${curto(e.contadores.cliques)} cliques`] : ['Cliques', curto(e.contadores.cliques)],
+    e.ciclo > 1 ? [`Ciclo ${e.ciclo}`, `${curto(e.contadores.cliques)} ${de(e.contadores.cliques)}cliques`] : ['Cliques', curto(e.contadores.cliques)],
   ]
   linhas.forEach(([a, b], i) => {
     const y = (CARTAZ + 19 + i * 8) * P

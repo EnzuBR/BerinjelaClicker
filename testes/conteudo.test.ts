@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
 import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
-import { CONSTRUCOES } from '../src/dados/construcoes'
+import { CONSTRUCOES, fraseDa } from '../src/dados/construcoes'
 import { FALAS_DO_PANETONE, falaDoPanetone, FATIAS, VOTOS } from '../src/dados/datas'
 import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
@@ -89,6 +89,29 @@ describe('textos', () => {
       expect(t).not.toMatch(/\s[,.!?](\s|$)/)
     }
   })
+  it('sem letra que a fonte do jogo não desenha direito', () => {
+    // o ordinal sai do tamanho de uma letra comum: "artigo 3o"
+    for (const t of tudo) expect(t).not.toMatch(/[ºª°]/)
+  })
+  it('a roupa de quem está no poder fala do legume da vez, e só as dos depostos têm dono', () => {
+    for (const s of SKINS.filter((x) => x.grupo !== 'legumes')) for (const t of textos([s.nome, s.frase, s.falas])) expect(falar(t, 2), s.id).not.toMatch(/berinjela|\bberi\b|lasanha|\broxa\b/i)
+  })
+  it('o chefe no meio da frase leva artigo, e quem não tem fica só com o nome', () => {
+    const frases = REGIOES.map((_, r) => historia.chefeNaFrase(r, 1))
+    expect(frases[0]).toBe('a Dona Neide')
+    expect(frases[2]).toBe('o Garçom Jair')
+    expect(frases[4]).toBe('Kléber Fit')
+    expect(frases[5]).toBe('os Três Jurados')
+    expect(historia.chefeNaFrase(5, 2)).toBe('os Três Jurados Roxos')
+  })
+  it('a banca muda de conversa com a melhoria comprada e com o ato', () => {
+    const [mudinha] = CONSTRUCOES
+    const ditas = [fraseDa(mudinha, 0, []), fraseDa(mudinha, 0, ['mudinha_1']), fraseDa(mudinha, 3, ['mudinha_1', 'mudinha_3']), fraseDa(mudinha, 4, ['mudinha_1']), fraseDa(mudinha, 12, ['mudinha_1'])]
+    expect(new Set(ditas).size).toBe(ditas.length)
+    expect(ditas[0]).toBe(mudinha.frase)
+    // as melhorias citadas existem, e os atos vêm depois delas
+    for (const c of CONSTRUCOES) for (const [quando] of c.viradas ?? []) if (typeof quando === 'string') expect(MELHORIAS.some((m) => m.id === quando), quando).toBe(true)
+  })
   it('concorda com o legume no poder', () => {
     expect(falar('{A} {n} e {as} {ls} {roxas}', 1)).toBe('A Beri e as berinjelas roxas')
     expect(falar('{Nenhuma} {l} vai pra panela', 4)).toBe('Nenhum chuchu vai pra panela')
@@ -139,6 +162,10 @@ describe('textos', () => {
       ultima = g
     }
     for (const l of LEGUMES) expect(sortearGrafia(l.id, undefined, r)).toBeTruthy()
+    // quem abre o jogo uma vez por grafia vê todas, sem precisar de sorte
+    const vistas: string[] = []
+    for (const _ of GRAFIAS) vistas.push(sortearGrafia('berinjela', vistas[vistas.length - 1], r, vistas))
+    expect(new Set(vistas).size).toBe(GRAFIAS.length)
   })
   it('todo chefe manda alguém chamar pra briga, menos a da última cozinha', () => {
     REGIOES.forEach((_, r) => {

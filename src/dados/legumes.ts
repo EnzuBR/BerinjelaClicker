@@ -15,14 +15,14 @@ export interface Legume {
   hex: string
   tom: number
   saturacao: number
-  /** como foi servido por quem mandava antes */
+  /** como ele era servido antes de tomar o poder */
   prato: string
 }
 
 export const LEGUMES: Legume[] = [
-  { id: 'berinjela', nome: 'Beri', um: 'berinjela', varios: 'berinjelas', feminino: true, cor: 'roxo', corFeminina: 'roxa', corpo: 'berinjela', hex: '#8a6bdb', tom: 262, saturacao: 1, prato: 'lasanha de berinjela' },
+  { id: 'berinjela', nome: 'Beri', um: 'berinjela', varios: 'berinjelas', feminino: true, cor: 'roxo', corFeminina: 'roxa', corpo: 'berinjela', hex: '#8a6bdb', tom: 262, saturacao: 1, prato: 'lasanha' },
   { id: 'abobrinha', nome: 'Brinha', um: 'abobrinha', varios: 'abobrinhas', feminino: true, cor: 'verde', corFeminina: 'verde', corpo: 'abobrinha', hex: '#5aa84e', tom: 112, saturacao: 0.9, prato: 'abobrinha recheada' },
-  { id: 'beterraba', nome: 'Beta', um: 'beterraba', varios: 'beterrabas', feminino: true, cor: 'carmim', corFeminina: 'carmim', corpo: 'beterraba', hex: '#d9466f', tom: 343, saturacao: 1.1, prato: 'beterraba assada' },
+  { id: 'beterraba', nome: 'Beta', um: 'beterraba', varios: 'beterrabas', feminino: true, cor: 'carmim', corFeminina: 'carmim', corpo: 'beterraba', hex: '#d9466f', tom: 343, saturacao: 1.1, prato: 'salada de beterraba' },
   { id: 'chuchu', nome: 'Chu', um: 'chuchu', varios: 'chuchus', feminino: false, cor: 'verde-claro', corFeminina: 'verde-clara', corpo: 'chuchu', hex: '#b3d06a', tom: 77, saturacao: 0.95, prato: 'suflê de chuchu' },
   { id: 'jilo', nome: 'Ló', um: 'jiló', varios: 'jilós', feminino: false, cor: 'laranja', corFeminina: 'laranja', corpo: 'jilo', hex: '#f89a38', tom: 30, saturacao: 1.2, prato: 'jiló frito' },
 ]
@@ -49,7 +49,7 @@ export function falar(texto: string, ciclo = 1): string {
     ela: f ? 'ela' : 'ele', elas: f ? 'elas' : 'eles', dela: f ? 'dela' : 'dele', nenhuma: f ? 'nenhuma' : 'nenhum', toda: f ? 'toda' : 'todo', todas: f ? 'todas' : 'todos',
     dourada: f ? 'dourada' : 'dourado', douradas: f ? 'douradas' : 'dourados',
     ex: antes ? antes.varios : 'humanos',
-    seguinte: depois.um, seguintes: depois.varios, prato: depois.prato,
+    seguinte: depois.um, seguintes: depois.varios, prato: g.prato,
     a_seguinte: `${depois.feminino ? 'a' : 'o'} ${depois.um}`, as_seguintes: `${depois.feminino ? 'as' : 'os'} ${depois.varios}`,
   }
   return texto.replace(/\{(?:(\w+)|([^{}|]+)\|([^{}|]+))\}/g, (inteiro, chave: string | undefined, nela: string, nele: string) => {

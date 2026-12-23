@@ -46,9 +46,9 @@ export const GRUPOS: { id: GrupoSkin; nome: string }[] = [
 export const SKINS: Skin[] = [
   // ------------------------------------------------ as três da v1
   {
-    id: 'beri', nome: 'Beri', grupo: 'classicas', preco: 0, frase: 'A original. Cansou de ser lasanha.',
+    id: 'beri', nome: '{N}', grupo: 'classicas', preco: 0, frase: '{A original|O original}. Cansou de ser {prato}.',
     particulas: ['projetil_0', 'projetil_1', 'projetil_3'], voo: 'salto', som: 'pop', reacao: 'amassa',
-    falas: ['Mais uma!', 'Isso, continua.', 'Hoje não tem lasanha.', 'Cuidado com a unha.', 'A horta agradece.'],
+    falas: ['Mais uma!', 'Isso, continua.', 'Hoje não tem {prato}.', 'Cuidado com a unha.', 'A horta agradece.'],
   },
   {
     id: 'beringuela', nome: 'Beringuela', grupo: 'classicas', preco: 5000, frase: '1 pixel de diferença. 5.000 gemas.',
@@ -93,17 +93,17 @@ export const SKINS: Skin[] = [
     falas: ['Coluna por um!', 'Quem mandou parar de clicar?', 'Bater continência com o dedo.', 'Sentido!', 'Eu já fui salada, soldado.'],
   },
   {
-    id: 'mecha', nome: 'Mecha-Beri', grupo: 'vila', preco: null, como: 'Derrote o Rei do Agro', frase: 'Aço, fibra e antioxidantes.',
+    id: 'mecha', nome: 'Mecha-{N}', grupo: 'vila', preco: null, como: 'Derrote o Rei do Agro', frase: 'Aço, fibra e antioxidantes.',
     fantasia: 'mecha', particulas: ['p_parafuso', 'p_faisca'], voo: 'gira', som: 'metal', reacao: 'treme',
     falas: ['Bip. Humanos: 0.', 'Lubrificar com azeite.', 'Alvo: almoço.', 'Bateria em 3%. Sempre em 3%.', 'Não sou um robô. Marquei a caixinha.'],
   },
   {
-    id: 'imperatriz', nome: 'Imperatriz Roxa', grupo: 'vila', preco: null, como: 'Derrote o Deputado Alcatra', frase: 'Humildemente, tudo.',
+    id: 'imperatriz', nome: 'Imperatriz {Roxa}', grupo: 'vila', preco: null, como: 'Derrote o Deputado Alcatra', frase: 'Humildemente, tudo.',
     fantasia: 'imperatriz', particulas: ['p_moeda', 'p_petala'], voo: 'salto', som: 'clarim', reacao: 'amassa',
     falas: ['Podem levantar. Mentira, não podem.', 'O povo sou eu.', 'Coroa pesada, consciência leve.', 'Quem é essa horta sem mim?', 'Tragam uvas. Sem ofensa às uvas.'],
   },
   {
-    id: 'astronauta', nome: 'Astronauta', grupo: 'vila', preco: null, como: 'Derrote o Tio Combo', frase: 'Um pequeno clique pra uma berinjela.',
+    id: 'astronauta', nome: 'Astronauta', grupo: 'vila', preco: null, como: 'Derrote o Tio Combo', frase: 'Um pequeno clique pra {uma} {l}.',
     fantasia: 'astronauta', particulas: ['p_estrela', 'p_brilho'], voo: 'sobe', som: 'radio', reacao: 'flutua',
     falas: ['Daqui o Brasil é uma uva.', 'Houston, temos um legume.', 'No espaço ninguém ouve você refogar.', 'Cadê a gravidade desta firma?', 'Câmbio.'],
   },
@@ -121,17 +121,17 @@ export const SKINS: Skin[] = [
   {
     id: 'maga', nome: 'Maga Refogada', grupo: 'nerd', preco: 8000, frase: 'Você não vai pra panela.',
     fantasia: 'maga', particulas: ['p_runa_0', 'p_runa_1', 'p_runa_2', 'p_brilho'], voo: 'sobe', som: 'sino', reacao: 'flutua',
-    falas: ['Você não vai jantar!', 'Rola um d20 aí.', 'Uma berinjela nunca se atrasa.', 'Conjuro: Azeite Extravirgem.', 'Tirei 1. De novo.'],
+    falas: ['Você não vai jantar!', 'Rola um d20 aí.', '{Uma} {l} nunca se atrasa.', 'Conjuro: Azeite Extravirgem.', 'Tirei 1. De novo.'],
   },
   {
     id: 'hacker', nome: 'Hacker', grupo: 'nerd', preco: 8000, frase: 'Entrou no sistema de irrigação.',
     fantasia: 'hacker', particulas: ['p_zero', 'p_um'], voo: 'queda', som: 'tecla', reacao: 'treme',
-    falas: ['Entrei.', 'sudo colher --tudo', 'A senha era "berinjela123".', 'Compila que eu garanto.', 'Funciona na minha horta.'],
+    falas: ['Entrei.', 'sudo colher --tudo', 'A senha era "{l}123".', 'Compila que eu garanto.', 'Funciona na minha horta.'],
   },
   {
-    id: 'portatil', nome: 'Beri de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas. Pinta a fazenda toda.',
+    id: 'portatil', nome: '{N} de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas. Pinta a fazenda toda.',
     filtro: 'portatil', particulas: ['p_mais'], voo: 'salto', som: 'portatil', reacao: 'pula',
-    falas: ['Assopra o cartucho.', 'Cadê a luz de leitura?', 'Uma BERI selvagem apareceu!', 'Não desligue enquanto salva.', 'Tá sem pilha. Tira do controle.'],
+    falas: ['Assopra o cartucho.', 'Cadê a luz de leitura?', '{Uma} {N} selvagem apareceu!', 'Não desligue enquanto salva.', 'Tá sem pilha. Tira do controle.'],
   },
   {
     id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. {A} {n} não falava, e a fazenda não tinha cor.',

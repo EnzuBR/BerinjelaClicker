@@ -9,7 +9,7 @@ import { PORTAS } from '../dados/missoes'
 import { QTD_REGIOES } from '../dados/regioes'
 import * as eco from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
-import { curto, duracao, longo } from '../jogo/numeros'
+import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
 import { Botao, Cadeado, escalaDe, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
@@ -311,7 +311,7 @@ export function Creditos({ noFim = false }: { noFim?: boolean }) {
   const equipe = EQUIPE.map((funcao, i) => [funcao, nomeDoChefe(i, e.ciclo)]).slice(0, e.ciclo > 1 ? EQUIPE.length : e.regioes)
   return (
     <div class="creditos">
-      {noFim && <p>Foram {longo(total)} cliques em {duracao(e.contadores.tempo)}. Seu dedo quer conversar.</p>}
+      {noFim && <p>Foram {longo(total)} {de(total)}cliques em {duracao(e.contadores.tempo)}. Seu dedo quer conversar.</p>}
       {partes(CREDITOS.antes)}
       <section>
         <h3>Equipe</h3>

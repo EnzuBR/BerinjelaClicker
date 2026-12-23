@@ -23,6 +23,8 @@ export interface Regiao {
   inimigos: [Inimigo, Inimigo, Inimigo]
   chefe: {
     nome: string
+    /** pra falar dele no meio de uma frase: "a Dona Neide". Sem artigo, vai só o nome */
+    artigo?: 'a' | 'o'
     titulo: string
     truque: TipoTruque
     sprite: string
@@ -54,10 +56,10 @@ export const REGIOES: Regiao[] = [
       { id: 'panela', nome: 'Panela de Pressão', fala: 'TSSSSS! Isso foi uma ameaça.' },
     ],
     chefe: {
-      nome: 'Dona Neide', titulo: '43 anos de fogão', truque: 'frigideira', sprite: 'neide_normal',
+      nome: 'Dona Neide', artigo: 'a', titulo: '43 anos de fogão', truque: 'frigideira', sprite: 'neide_normal',
       dica: 'Quando ela se cobrir com a frigideira, pare. Quando abrir a guarda, desconte rápido: vale o dobro.',
       antes: [c('Uai. {A} {l} tá andando.'), b('Hoje não tem lasanha, Dona Neide.', 'brava'), c('Tem sim. Já até ralei o queijo.')],
-      depois: [c('Tá bom, tá bom. Fica com a cozinha. Mas lava a louça depois.', 'neide_ferida'), b('Gente! A gente tem uma cozinha!', 'contente'), n('Naquela noite, pela primeira vez, ninguém virou almoço.')],
+      depois: [c('Tá bom, tá bom. Fica com a cozinha. Mas lava a louça depois.', 'neide_ferida'), b('Gente! A gente tem uma cozinha!', 'contente'), n('Naquela noite, pela primeira vez, ninguém virou jantar.')],
       vence: 'Volta quando aprender a desviar, {minha filha|meu filho}.',
       furia: 'Chega de banho-maria!',
       recado: 'A Dona Neide mandou te buscar. Traga azeite.',
@@ -72,7 +74,7 @@ export const REGIOES: Regiao[] = [
       { id: 'carrinho', nome: 'Carrinho de Feira', fala: 'Minha roda trava. Meu ódio, não.' },
     ],
     chefe: {
-      nome: 'Seu Osvaldo', titulo: 'Feirante de terceira geração', truque: 'tomates', sprite: 'osvaldo_normal',
+      nome: 'Seu Osvaldo', artigo: 'o', titulo: 'Feirante de terceira geração', truque: 'tomates', sprite: 'osvaldo_normal',
       dica: 'Clique nas frutas no ar antes que acertem {a} {n}. Elas voltam pro dono.',
       antes: [c('Olha {a} {l}! Olha {a} {l} fresquinh{a}!'), b('Fresquinha é a sua barraca, seu Osvaldo.', 'brava'), c('{Ela} fala?! Então é dois por cinco!')],
       depois: [c('Leva tudo. Já era hora da xepa mesmo.', 'osvaldo_ferida'), b('Quem tem caule é amigo! Soltem os tomates também!', 'contente'), n('Os tomates choraram. Era só molho, mas valeu a intenção.')],
@@ -90,7 +92,7 @@ export const REGIOES: Regiao[] = [
       { id: 'mesa', nome: 'Mesa Bamba', fala: 'Quem me calçou com guardanapo vai pagar.' },
     ],
     chefe: {
-      nome: 'Garçom Jair', titulo: '15 anos fingindo que não viu', truque: 'conta', sprite: 'jair_normal',
+      nome: 'Garçom Jair', artigo: 'o', titulo: '15 anos fingindo que não viu', truque: 'conta', sprite: 'jair_normal',
       dica: 'Chegou a conta, o tempo voa. Clique 3 vezes nela pra pagar logo.',
       antes: [b('Garçom! Ô, garçom! GARÇOM!', 'brava'), c('Já vou.'), n('Ele não foi.')],
       depois: [c('Saindo a saideira.', 'jair_ferida'), b('Põe na conta.', 'contente'), c('Que conta? ...Ah, maldita.', 'jair_ferida'), n('O bar passou a servir só água. A revolução bebeu mesmo assim.')],
@@ -108,7 +110,7 @@ export const REGIOES: Regiao[] = [
       { id: 'prato', nome: 'Prato Gigante', fala: 'A porção é pequena. Você é que não entendeu.' },
     ],
     chefe: {
-      nome: 'Chef Gaston', titulo: 'Francês de Osasco', truque: 'espuma', sprite: 'gaston_normal',
+      nome: 'Chef Gaston', artigo: 'o', titulo: 'Francês de Osasco', truque: 'espuma', sprite: 'gaston_normal',
       dica: 'A espuma amortece os golpes. Cada bolha estoura com 2 cliques.',
       antes: [c('Mon Dieu! {Uma} {l} na frente do salão!'), b('Quatrocentos reais num prato com três de nós.', 'brava'), c('E ainda cobro a rolha.')],
       depois: [c('Eu... eu sou de Osasco.', 'gaston_ferida'), b('A gente sabe, Gastão.', 'feliz'), n('O bairro era {das} {ls}. E o bairro, como se sabe, é onde tudo começa a dar errado.')],
@@ -162,7 +164,7 @@ export const REGIOES: Regiao[] = [
       { id: 'dupla', nome: 'Dupla Sertaneja', fala: 'Essa é pra quem planta saudade.' },
     ],
     chefe: {
-      nome: 'Rei do Agro', titulo: 'Dono até onde a vista cansa', truque: 'aviao', sprite: 'agro_normal',
+      nome: 'Rei do Agro', artigo: 'o', titulo: 'Dono até onde a vista cansa', truque: 'aviao', sprite: 'agro_normal',
       dica: 'Derrube o avião com 4 cliques. Se ele passar, sua fazenda para de atacar.',
       antes: [c('Sabe quanto rende um hectare de {l}, moç{a}?'), b('Sei. Eu nasci num.', 'neutra'), c('Então sabe que quem manda é quem tem a terra.'), b('Sei. Por isso eu vim.', 'brava')],
       depois: [c('E o que você vai fazer com tudo isso?', 'agro_ferida'), b('A mesma coisa. Só que maior.', 'malvada'), n('As plantas comemoraram a noite toda. De manhã, a sirene tocou no horário de sempre.')],
@@ -180,11 +182,11 @@ export const REGIOES: Regiao[] = [
       { id: 'cafezinho', nome: 'Cafezinho', fala: 'Fraco e doce. É a base do governo.' },
     ],
     chefe: {
-      nome: 'Deputado Alcatra', titulo: 'Relator, suplente e churrasqueiro', truque: 'formularios', sprite: 'deputado_normal',
+      nome: 'Deputado Alcatra', artigo: 'o', titulo: 'Relator, suplente e churrasqueiro', truque: 'formularios', sprite: 'deputado_normal',
       dica: 'Ele tem imunidade. Carimbe os formulários na ordem dos números pra derrubar.',
       antes: [c('Vossa Excelência {a} {l} está convocad{a}!'), b('Com que acusação?', 'neutra'), c('Formação de quadrilha. São hortaliças demais.')],
       depois: [c('Podemos conversar. Eu tenho uma emenda...', 'deputado_ferida'), b('Agora só existe uma legenda, deputado. A {roxa}.', 'malvada'), n('Na posse choveu pétala, teve desfile e um decreto de quatro páginas que ninguém leu em voz alta.')],
-      vence: 'A sessão está encerrada. O almoço, servido.',
+      vence: 'A sessão está encerrada. O\u00a0almoço, servido.',
       furia: 'Mudou a norma. Agora são quatro vias.',
       recado: 'O deputado vai te receber. Traga três vias.',
     },
@@ -198,7 +200,7 @@ export const REGIOES: Regiao[] = [
       { id: 'torcedor', nome: 'Torcedor', fala: 'Eu nem sei que esporte é esse.' },
     ],
     chefe: {
-      nome: 'Tio Combo', titulo: 'Número 1, sem picles', truque: 'camadas', sprite: 'combo_0',
+      nome: 'Tio Combo', artigo: 'o', titulo: 'Número 1, sem picles', truque: 'camadas', sprite: 'combo_0',
       dica: 'Pão: só clique resolve. Salada: só a fazenda, e derrubar o refri dele dói. Carne: vale tudo.',
       antes: [c('Welcome! Quer aumentar o combo por mais um país?'), b('Quero.', 'neutra'), c('...Ninguém nunca respondeu só isso.')],
       depois: [c('Eu era... só... pão...', 'combo_ferida'), b('Liga a fritadeira.', 'vazia'), { quem: 'voz', nome: 'Voz do rádio', texto: 'Pra fritar o quê, chefe?' }, b('Tem {seguinte} sobrando.', 'vazia'), n('O primeiro mandamento diz: {nenhuma} {l} vai pra panela. Não falava nada {das outras|dos outros}. Agora fala.')],
@@ -251,7 +253,7 @@ export const REGIOES: Regiao[] = [
       { id: 'croche', nome: 'Novelo', fala: 'Ela estava fazendo um cachecol. {Roxo}.' },
     ],
     chefe: {
-      nome: 'Dona Neide', titulo: '43 anos de fogão. E mais alguns.', truque: 'ultima', sprite: 'neide_velha',
+      nome: 'Dona Neide', artigo: 'a', titulo: '43 anos de fogão. E mais alguns.', truque: 'ultima', sprite: 'neide_velha',
       dica: 'Você já conhece esse truque.',
       antes: [c('Entra, {minha filha|meu filho}. Tá aberta.'), b('...Dona Neide?', 'neutra'), c('Fiz lasanha. De {seguinte}. Achei que de {l} ia ser falta de educação.')],
       depois: [n('E, por fim, se fez {a} {l}.')],

@@ -69,7 +69,7 @@ function anunciar(jogo: Jogo): void {
 /** Escolhe como o nome do jogo se escreve desta vez. */
 function batizar(jogo: Jogo): void {
   const legume = legumeDoCiclo(jogo.e.ciclo)
-  ui.grafia = sortearGrafia(legume.id, ui.grafia, Math.random)
+  ui.grafia = sortearGrafia(legume.id, ui.grafia, Math.random, jogo.e.grafias)
   if (legume.id === 'berinjela' && !jogo.e.grafias.includes(ui.grafia)) jogo.e.grafias.push(ui.grafia)
 }
 

@@ -13,11 +13,12 @@ const DE_OUTROS: Record<string, string[]> = {
   jilo: ['Jiló', 'Giló', 'Jilô', 'Gilo'],
 }
 
-/** Sorteia a grafia da vez, sem repetir a última se der. */
-export function sortearGrafia(legume: string, ultima: string | undefined, r: Sorteio): string {
+/** Sorteia a grafia da vez, sem repetir a última se der. As que a pessoa ainda não viu saem primeiro. */
+export function sortearGrafia(legume: string, ultima: string | undefined, r: Sorteio, vistas: readonly string[] = []): string {
   const lista = DE_OUTROS[legume] ?? GRAFIAS
   const outras = lista.filter((g) => g !== ultima)
-  return escolher(outras.length ? outras : lista, r)
+  const novas = outras.filter((g) => !vistas.includes(g))
+  return escolher(novas.length ? novas : outras, r)
 }
 
 /** Título do cartão, de acordo com o que já caiu. */

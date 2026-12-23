@@ -1,5 +1,6 @@
-// As doze construções. A 1ª e a 2ª já vêm; cada chefe derrotado libera a seguinte.
+// As doze construções. As duas primeiras já vêm; cada chefe derrotado libera a seguinte.
 // Custo e produção saíram do simulador (npm run simular). Mexeu aqui, rode de novo.
+import { atoDaRegiao } from './regioes'
 
 export interface Construcao {
   id: string
@@ -7,6 +8,11 @@ export interface Construcao {
   plural: string
   sprite: string
   frase: string
+  /**
+   * O que a frase vira, depois de uma melhoria (o id dela) ou a partir de um ato (o número). Vale a última que já aconteceu.
+   * É a história contada na beirada: quem só quer comprar não perde nada.
+   */
+  viradas?: [string | 2 | 3, string][]
   custo: number
   producao: number
   /** nome e piada de cada nível: 5, 20, 45, 75 e 110 unidades */
@@ -20,6 +26,12 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'mudinha', nome: 'Mudinha', plural: 'Mudinhas', sprite: 'c_mudinha',
     frase: 'Um pezinho de {l} num copo de requeijão.',
+    viradas: [
+      ['mudinha_1', 'Um pezinho de {l} num copo sem requeijão.'],
+      ['mudinha_3', 'Um pezinho de {l} num vaso. Subiu na vida.'],
+      [2, 'Um pezinho de {l} com crachá e horário.'],
+      [3, 'Um pezinho de {l}. Parou de fazer perguntas.'],
+    ],
     custo: 15, producao: 0.2,
     niveis: [
       ['Copo lavado', 'Agora sem o requeijão.'],
@@ -32,6 +44,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'fazendeiro', nome: 'Fazendeiro', plural: 'Fazendeiros', sprite: 'c_fazendeiro',
     frase: 'Acorda às 4h. Ninguém pediu.',
+    viradas: [[2, 'Acorda às 4h. Agora tem sirene.'], [3, 'Acorda às 4h. Já não lembra de ter dormido.']],
     custo: 100, producao: 1,
     niveis: [
       ['Chapéu de palha', '+10 de carisma, +100% de {l}.'],
@@ -44,6 +57,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'barraca', nome: 'Barraca de Feira', plural: 'Barracas de Feira', sprite: 'c_barraca',
     frase: 'Moça bonita não paga, mas também não leva.',
+    viradas: [[2, 'Moça bonita agora paga. Em três vias.'], [3, 'A fila é obrigatória. A compra também.']],
     custo: 7300, producao: 24,
     niveis: [
       ['Grito de feirante', 'Ouvido em três bairros e um sonho.'],
@@ -56,6 +70,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'kombi', nome: 'Kombi da Colheita', plural: 'Kombis da Colheita', sprite: 'c_kombi',
     frase: 'Freio é opinião.',
+    viradas: [[2, 'Freio é opinião. Guarde a sua.'], [3, 'O freio foi abolido. A opinião também.']],
     custo: 1.3e5, producao: 300,
     niveis: [
       ['Motor que pega', 'Na segunda tentativa. Na descida.'],
@@ -68,6 +83,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'boteco', nome: 'Boteco {Roxo}', plural: 'Botecos {Roxos}', sprite: 'c_boteco',
     frase: 'Fiado só amanhã.',
+    viradas: [[2, 'Fiado só pra quem bate palma.'], [3, 'Só serve água. O brinde é obrigatório.']],
     custo: 1.2e6, producao: 2000,
     niveis: [
       ['Torresmo vegano', 'É {l}. Tudo é {l}.'],
@@ -80,6 +96,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'estufa', nome: 'Estufa Gourmet', plural: 'Estufas Gourmet', sprite: 'c_estufa',
     frase: 'Aqui {a} {l} cresce ouvindo jazz.',
+    viradas: [[2, 'Aqui {a} {l} cresce ouvindo discurso.'], [3, 'Aqui {a} {l} cresce ouvindo o hino. De pé.']],
     custo: 1.8e7, producao: 24000,
     niveis: [
       ['Adubo artesanal', 'É o mesmo. A embalagem é preta.'],
@@ -92,6 +109,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'robo', nome: 'Planta Robotizada', plural: 'Plantas Robotizadas', sprite: 'c_robo',
     frase: 'Metade planta, metade máquina, 100% sem férias.',
+    viradas: [[3, 'Metade planta, metade máquina. A metade planta não fala mais.']],
     custo: 1.9e8, producao: 2.1e5,
     niveis: [
       ['Óleo vegetal', 'Ela acha de mau gosto.'],
@@ -104,6 +122,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'tv', nome: 'TV {L}', plural: 'TVs {L}', sprite: 'c_tv',
     frase: 'Passa {l} 24 horas. De madrugada, reprise.',
+    viradas: [[3, 'Passa {l} 24 horas. O botão de desligar era opcional.']],
     custo: 3.5e9, producao: 3.3e6,
     niveis: [
       ['Novela das nove', 'A vilã é um garfo.'],
@@ -116,12 +135,13 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'predio', nome: 'Latifúndio Vertical', plural: 'Latifúndios Verticais', sprite: 'c_predio',
     frase: '80 andares de {l} e um porteiro, o Wanderley.',
+    viradas: [[3, '80 andares de {l}. O Wanderley não desce desde a posse.']],
     custo: 1.3e11, producao: 1e8,
     niveis: [
       ['Elevador de serviço', '{As} {ls} vão no social.'],
       ['Assembleia geral', 'Durou nove horas. A pauta era a garagem.'],
       ['Cobertura com piscina', '{L} não nada. É status.'],
-      ['Puxadinho no 81º', 'A prefeitura agora é nossa.'],
+      ['Puxadinho no andar 81', 'A prefeitura agora é nossa.'],
       ['Promoção do Wanderley', 'Agora são dois Wanderleys. Ninguém pergunta como.'],
     ],
   },
@@ -164,6 +184,13 @@ export const CONSTRUCOES: Construcao[] = [
 ]
 
 export const QTD_CONSTRUCOES = CONSTRUCOES.length
+
+/** O que a banca diz de uma construção, no ponto da história em que a pessoa está. */
+export function fraseDa(c: Construcao, regioes: number, melhorias: readonly string[]): string {
+  let frase = c.frase
+  for (const [quando, texto] of c.viradas ?? []) if (typeof quando === 'number' ? atoDaRegiao(regioes) >= quando : melhorias.includes(quando)) frase = texto
+  return frase
+}
 
 /** Quantas regiões precisam ter caído pra construção `i` aparecer na loja. */
 export const regiaoPraLiberar = (i: number): number => Math.max(0, i - 1)

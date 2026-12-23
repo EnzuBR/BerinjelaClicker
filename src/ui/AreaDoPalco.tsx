@@ -1,7 +1,7 @@
 // O palco e tudo que flutua por cima dele: placar, missão, bônus, letreiro, batalha e avisos.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { DOURADA, Palco } from '../cena/palco'
-import { nomeDoInimigo } from '../dados/historia'
+import { chefeNaFrase, nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { MISSAO_PLACA, missaoAtual } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
@@ -143,7 +143,7 @@ function LutaTopo() {
     <>
       <div class="luta-topo" ref={ref}>
         <p class="luta-nome"><strong>{nome}</strong><span>{curto(l.hp)}</span></p>
-        <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência de ${nome}`} />
+        <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência: ${nome}`} />
         {!l.fim && <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>}
       </div>
       {veto && <div class="proposta" role="status"><strong>Em votação</strong><p>{fala(PROPOSTAS[l.proposta].texto)}</p><Barra k={1 - veto.idade / TEMPO_VOTO} /></div>}
@@ -183,7 +183,6 @@ function Desfecho() {
   const e = jogo.e
   const d = jogo.veredito()
   const da = d === 'moleza' || d === 'parelho'
-  const proximo = nomeDoInimigo(e.regioes, e.etapa, e.ciclo)
   const ler = (parado: boolean) => (ev: PointerEvent): void => { if (ev.pointerType === 'mouse') r.parado = parado }
   return (
     <section class="desfecho" aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={ler(true)} onPointerLeave={ler(false)}>
@@ -198,7 +197,7 @@ function Desfecho() {
           <li><Sprite nome="i_gema" escala={2} /><span>+{curto(r.gemas)}</span></li>
         </ul>
       )}
-      <Botao foco tipo={da ? 'forte' : 'claro'} aoClicar={() => jogo.lutar()}>{!r.venceu ? 'Tentar de novo' : e.etapa >= 3 ? `Encarar ${proximo}` : `Próximo: ${proximo}`}</Botao>
+      <Botao foco tipo={da ? 'forte' : 'claro'} aoClicar={() => jogo.lutar()}>{!r.venceu ? 'Tentar de novo' : e.etapa >= 3 ? `Encarar ${chefeNaFrase(e.regioes, e.ciclo)}` : `Próximo: ${nomeDoInimigo(e.regioes, e.etapa, e.ciclo)}`}</Botao>
       <button type="button" class="fechar" aria-label="Voltar pra horta" title="Voltar pra horta" onClick={() => jogo.fecharResultado()}><Sprite nome="i_xis" escala={2} /></button>
     </section>
   )

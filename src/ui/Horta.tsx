@@ -1,7 +1,7 @@
 // A banca: melhorias em cartaz de oferta e construções na prateleira.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
-import { nomeDoChefe } from '../dados/historia'
+import { CONSTRUCOES, fraseDa, regiaoPraLiberar } from '../dados/construcoes'
+import { chefeNaFrase } from '../dados/historia'
 import { missaoAtual } from '../dados/missoes'
 import * as eco from '../jogo/economia'
 import { curto, de, duracao } from '../jogo/numeros'
@@ -115,7 +115,7 @@ export function Horta() {
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
                   <span class="item-faz">{tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
-                  <span class="item-frase">{fala(c.frase)}</span>
+                  <span class="item-frase">{fala(fraseDa(c, e.regioes, e.melhorias))}</span>
                 </span>
                 <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
                 <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />
@@ -128,7 +128,7 @@ export function Horta() {
             <span class="item-arte"><Sprite nome={trancada.sprite} escala={trancada.sprite === 'c_predio' ? 1.5 : 2} apagado /></span>
             <span class="item-texto">
               <span class="item-nome">Encomenda a caminho</span>
-              <span class="item-faz">Chega depois que você derrotar {nomeDoChefe(regiaoPraLiberar(liberadas.length) - 1, e.ciclo)}.</span>
+              <span class="item-faz">Chega depois que você derrotar {chefeNaFrase(regiaoPraLiberar(liberadas.length) - 1, e.ciclo)}.</span>
             </span>
           </li>
         )}

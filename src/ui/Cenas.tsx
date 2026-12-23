@@ -6,7 +6,7 @@ import { digitoDaRegiao } from '../cena/mapa'
 import * as quadrinhos from '../cena/quadrinhos'
 import type { Ilustracao } from '../cena/quadrinhos'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
-import { abertura, ATOS, CAPAS, FIM, FIM_EM_PAZ, JORNAL, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
+import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
@@ -196,7 +196,7 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
           <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(berinjelas)}</span></li>
           <li><Sprite nome="i_gema" escala={2} /><span>+{curto(gemas)} gemas</span></li>
           {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
-          {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{s.nome}</strong></span></li>}
+          {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
         </ul>
         <Botao foco aoClicar={avancar}>Ver o jornal</Botao>
       </div>
@@ -223,7 +223,7 @@ function Jornal({ regiao }: { regiao: number }) {
         <h3>{fala(capa.manchete)}</h3>
         <p class="jornal-linha">{fala(capa.linha)}</p>
         <div class="jornal-corpo">
-          <canvas ref={foto} width={LARGURA_FOTO} height={ALTURA_FOTO} role="img" aria-label={`Foto: ${legumeDoCiclo(e.ciclo).nome} ao lado de ${nomeDoChefe(regiao, e.ciclo)}`} />
+          <canvas ref={foto} width={LARGURA_FOTO} height={ALTURA_FOTO} role="img" aria-label={`Foto: ${legumeDoCiclo(e.ciclo).nome} e ${chefeNaFrase(regiao, e.ciclo)}`} />
           <p>{fala(capa.texto)}</p>
           <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
         </div>

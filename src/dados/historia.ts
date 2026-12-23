@@ -26,7 +26,7 @@ export function abertura(ciclo: number): Quadro[] {
 export const ATOS: Record<1 | 2 | 3, { titulo: string; nome: string; texto: string }> = {
   1: { titulo: 'Ato 1', nome: 'O Bairro', texto: 'Toda grande revolução começa pequena. Esta começou na gaveta de legumes.' },
   2: { titulo: 'Ato 2', nome: 'O Brasil', texto: 'No capítulo anterior, {uma} {l} tomou uma rua. Neste, {ela} contrata um assessor.' },
-  3: { titulo: 'Ato 3', nome: 'O Mundo', texto: 'O narrador deste documentário foi substituído. Boa noite.' },
+  3: { titulo: 'Ato 3', nome: 'O Mundo', texto: 'O narrador deste documentário foi substituído. Boa\u00a0noite.' },
 }
 
 // ------------------------------------------------------------------ jornal: uma capa por região
@@ -77,13 +77,13 @@ export const CAPAS: Capa[] = [
   {
     manchete: 'Terra é devolvida a quem nela nasce',
     linha: 'Quem nela nasce volta ao trabalho às 5h',
-    texto: 'A festa da vitória durou a noite inteira, conforme o artigo 3º. As plantas ganharam bandeirinhas e um turno a mais.',
+    texto: 'A festa da vitória durou a noite inteira, conforme o artigo 3. As plantas ganharam bandeirinhas e um turno a mais.',
     classificado: 'DOA-SE sirene antiga. Já temos uma mais alta.',
   },
   {
     manchete: '{N} toma posse de tudo que faltava',
     linha: 'Oposição não foi encontrada para comentar. Nem depois',
-    texto: 'O decreto nº 1 tem quatro páginas. A reportagem leu as quatro e está muito feliz. A reportagem está muito feliz.',
+    texto: 'O decreto número 1 tem quatro páginas. A reportagem leu as quatro e está muito feliz. A reportagem está muito feliz.',
     classificado: 'NÃO HÁ classificados hoje. Está tudo classificado.',
   },
   {
@@ -188,6 +188,13 @@ export function nomeDoChefe(regiao: number, ciclo: number): string {
   return `${nome} ${fim.charAt(0).toUpperCase()}${fim.slice(1)}`
 }
 
+/** O mesmo nome no meio de uma frase: "a Dona Neide", "os Três Jurados", "Kléber Fit". */
+export function chefeNaFrase(regiao: number, ciclo: number): string {
+  const nome = nomeDoChefe(regiao, ciclo)
+  const { artigo } = REGIOES[regiao].chefe
+  return artigo ? `${artigo} ${nome}` : nome.replace(/^Os /, 'os ')
+}
+
 export const nomeDoInimigo = (regiao: number, etapa: number, ciclo: number): string =>
   etapa >= 3 ? nomeDoChefe(regiao, ciclo) : falar(REGIOES[regiao].inimigos[etapa].nome, ciclo)
 
@@ -242,12 +249,12 @@ export interface Tela {
 export const FIM: Tela[] = [
   { cena: 'globo', segundos: 6, texto: 'E, por fim, se fez {a} {l}...' },
   { cena: 'jantar', segundos: 7, texto: 'Naquela noite, pela primeira vez, {a} {n} jantou à mesa.' },
-  { cena: 'jantar', segundos: 7, texto: 'Tinha {prato}. Estava uma delícia.' },
+  { cena: 'jantar', segundos: 7, texto: 'Tinha lasanha de {seguinte}. Estava uma delícia.' },
   { cena: 'jantar', segundos: 7, texto: '{A} {n} nem reparou que o prato estava olhando.' },
 ]
 /** Quando a pessoa para de clicar e deixa a panela esfriar. */
 export const FIM_EM_PAZ: Tela[] = [
-  { cena: 'mesa', segundos: 7, texto: 'Ninguém bateu em ninguém. A lasanha deu pra duas.' },
+  { cena: 'mesa', segundos: 7, texto: 'Ninguém bateu mais em ninguém. A lasanha deu pra duas.' },
   { cena: 'mesa', segundos: 7, texto: '{A} {n} contou da gaveta de legumes. A Dona Neide contou dos 43 anos de fogão.' },
   { cena: 'mesa', segundos: 7, texto: 'Por uma noite, o mundo ficou sem ninguém mandando. Quase não deu pra notar a diferença.' },
   { cena: 'jantar', segundos: 7, texto: 'Só {a_seguinte} da lasanha, no fundo da travessa, ouviu tudo. E anotou.' },

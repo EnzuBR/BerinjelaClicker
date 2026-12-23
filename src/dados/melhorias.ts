@@ -104,7 +104,7 @@ const gerais: Melhoria[] = [
   { id: 'adubo_de_ouro', nome: 'Adubo de Ouro', faz: 'Efeitos dourados duram 50% mais', piada: 'É glitter. Mas não conta pra ninguém.', icone: 'dourada', custo: 1.3e8, efeito: { tipo: 'douradaDuracao', vezes: 1.5 }, exige: { regioes: 5 } },
   { id: 'sorte_de_feirante', nome: 'Sorte de Feirante', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Achou uma nota de dez no bolso do avental.', icone: 'dourada', custo: 9.9e10, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 7 } },
 
-  { id: 'golpe_baixo', nome: 'Golpe Baixo', faz: '6% de chance de clique crítico (vale 7)', piada: 'Mirou no joelho. Acertou na história.', icone: 'i_espada', custo: 75000, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 2 } },
+  { id: 'golpe_baixo', nome: 'Golpe Baixo', faz: '6% de chance de clique crítico, que vale por 7', piada: 'Mirou no joelho. Acertou na história.', icone: 'i_espada', custo: 75000, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 2 } },
   { id: 'grito_de_guerra', nome: 'Grito de Guerra', faz: 'A fazenda ataca 25% mais forte', piada: 'É só "AAAAA". Funciona.', icone: 'i_espada', custo: 8.1e5, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 3 } },
   { id: 'casca_grossa', nome: 'Casca Grossa', faz: 'Atordoamentos duram metade', piada: 'Já ouviu coisa pior no recreio.', icone: 'i_coracao', custo: 1.1e7, efeito: { tipo: 'cascaGrossa' }, exige: { regioes: 4 } },
   { id: 'acrescimos', nome: 'Acréscimos', faz: 'Mais 5 segundos em toda batalha', piada: 'O juiz é nosso primo.', icone: 'i_ampulheta', custo: 2e9, efeito: { tipo: 'tempoLuta', soma: 5 }, exige: { regioes: 6 } },
@@ -126,7 +126,7 @@ const deSinergia: Melhoria[] = [
   sinergia('sin_kombi', 'Kombi na feira', 'Para em cima da calçada e chama de logística.', 3, 2, 0.02, 3, 1.5e6),
   sinergia('sin_remoto', 'Fazendeiro remoto', 'Acorda às 4h pra reunião.', 6, 1, 0.015, 6, 4.8e9),
   sinergia('sin_tv', 'Boteco com TV', 'Tá passando o jogo. O {da} {l}.', 7, 4, 0.02, 7, 1.8e11),
-  sinergia('sin_andar', 'Estufa no 12º andar', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 5.6e12),
+  sinergia('sin_andar', 'Estufa no andar 12', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 5.6e12),
   sinergia('sin_nota', 'Nota Fiscal {Roxa}', 'A barraca agora tem CNPJ e saudade.', 9, 2, 0.015, 9, 2.2e14),
   sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 9.2e15),
 ]
