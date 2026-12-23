@@ -1,5 +1,6 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
 import { CONSTRUCOES } from '../dados/construcoes'
+import { ehNatal, FATIAS } from '../dados/datas'
 import { versaoDaPlaca, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { MISSAO_PLACA } from '../dados/missoes'
@@ -9,6 +10,7 @@ import { viu, type Estado } from '../jogo/estado'
 import type { Dourada, Visita } from '../jogo/motor'
 import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
+import { Fogos } from './fogos'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
 import { letreiro } from './texto'
 import { BAYER, type Visao } from './visao'
@@ -31,9 +33,17 @@ const PE_INIMIGO = 39
 /** o que ela tem do lado: o melhor lanche que já levou pro turno */
 const LANCHE = [['turno_1', 'i_marmita'], ['turno_2', 'i_garrafa'], ['turno_3', 'i_lanterna'], ['turno_4', 'i_radinho']]
 
-export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | { pingo: number }
+/** as lâmpadas do pisca-pisca, acesas e apagadas, e onde elas ficam no telhado do celeiro (do meio da base) */
+const ACESAS = ['#ff5a6e', '#ffe36b', '#7ee06a', '#6fc3ff']
+const APAGADAS = ['#7c2a44', '#8a6c2c', '#38703e', '#34588a']
+const TELHADO = [[-19, -26], [-16, -32], [-13, -37], [-7, -41], [0, -44], [7, -41], [13, -37], [16, -32], [19, -26]]
+/** de um mourão da cerca ao outro */
+const VAO = 14
+
+export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | 'panetone' | { pingo: number }
 
 export class Fazenda {
+  readonly fogos = new Fogos()
   private batida = 9
   private batidas = 0
   private semClicar = 0
@@ -48,6 +58,8 @@ export class Fazenda {
   private vaga: { de: Dourada; x: number; y: number } | null = null
   /** último toque no canto onde a visita para */
   private toqueNela = -9
+  /** última mordida no panetone */
+  private mordida = -9
 
   constructor() {
     quandoPintar(() => this.nuvens.clear())
@@ -76,10 +88,10 @@ export class Fazenda {
   }
 
   // ---------------------------------------------------------------- onde fica cada coisa
-  private lugar(id: string, hw: number): [number, number] {
+  lugar(id: string, hw: number): [number, number] {
     const f: Record<string, [number, number]> = {
       predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
-      planeta: [0.42, 0], raposa: [0.3, 178], visita: [-0.64, 167],
+      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [-0.64, 167],
     }
     const [fx, y] = f[id]
     return [Math.round(fx * hw), y]
@@ -112,6 +124,13 @@ export class Fazenda {
       const o = this.ondeDourada(d, v)
       if (Math.hypot(o.x - x, o.y - y) < 20) return 'dourada'
     }
+    const [px, py] = this.lugar('panetone', hw)
+    if (jogo.panetone !== null && Math.abs(x - px) < 12 && y > py - 20) {
+      // quem está martelando ali não engole tudo de uma vez, e no papel vazio continua colhendo
+      if (v.t - this.mordida < (jogo.panetone < FATIAS ? 0.6 : 4)) return 'heroi'
+      this.mordida = v.t
+      return 'panetone'
+    }
     const [vx, vy] = this.lugar('visita', hw)
     if (Math.abs(x - vx) < 23 && y > vy - 60) {
       // quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá de propósito
@@ -136,8 +155,13 @@ export class Fazenda {
     this.semClicar += dt
     this.falaResta -= dt
     this.raposaAcordada -= dt
+    const natal = ehNatal(v.hoje)
+    const { panetone } = jogo
 
+    this.fogos.passar(v)
+    this.fogos.desenhar(g)
     this.ceu(v, ato, tem)
+    if (natal) this.varal(v, ato)
 
     // fundo pra frente, por ordem de profundidade
     const fila: [number, () => void][] = []
@@ -158,6 +182,7 @@ export class Fazenda {
     por(cy, () => {
       sombra(g, cx, cy, 40)
       noChao(g, `celeiro_${ato}`, cx, cy)
+      if (natal) TELHADO.forEach(([dx, dy], i) => this.lampada(v, ato, i, cx + dx, cy + dy))
       if (this.placaNova(e)) noMeio(g, 'i_alerta', cx, cy - 50 + (Math.floor(t * 3) % 2))
     })
 
@@ -173,18 +198,25 @@ export class Fazenda {
     this.kombis(v, tem('kombi'), por)
 
     const [rx, ry] = this.lugar('raposa', hw)
+    const [px, py] = this.lugar('panetone', hw)
     const lanche = temRaposa(e) ? LANCHE.findLast(([id]) => e.melhorias.includes(id))?.[1] : undefined
     const vasos = Math.min(Math.floor(hw / 10), tem('mudinha') ? 1 + Math.floor(tem('mudinha') / 7) : 0)
     for (let i = 0; i < vasos; i++) {
       const lado = i % 2 ? 1 : -1
       const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
-      if (Math.abs(x) > hw + 6 || (lanche && Math.abs(x - rx - 22) < 14)) continue
+      if (Math.abs(x) > hw + 6 || (lanche && Math.abs(x - rx - 22) < 14) || (panetone !== null && Math.abs(x - px) < 15)) continue
       const y = 178 + (i % 3 === 2 ? 1 : 0)
       por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
     }
     if (lanche) por(ry, () => noChao(g, lanche, rx + 22, ry))
+    if (panetone !== null) {
+      por(py, () => noChao(g, `panetone_${panetone}`, px, py))
+      if (panetone < FATIAS && !v.calmo && Math.random() < dt * 0.9) part.soltar('p_brilho', px + (Math.random() - 0.5) * 22, py - 6 - Math.random() * 14, 1, 'sobe', { total: 0.6 })
+    }
     if (temRaposa(e)) por(ry + 1, () => {
-      noChao(g, this.raposaAcordada > 0 ? 'raposa_acorda' : 'raposa_dorme', rx, ry)
+      const pose = this.raposaAcordada > 0 ? 'raposa_acorda' : 'raposa_dorme'
+      noChao(g, pose, rx, ry)
+      if (natal) desenhar(g, 'i_gorro', rx - QUADROS[pose][6] / 2 + 2, ry - QUADROS[pose][7] - (this.raposaAcordada > 0 ? 5 : 0))
       if (this.raposaAcordada <= 0 && !v.calmo) {
         const k = (t * 0.4) % 1
         if (k < 0.7) noMeio(g, 'p_z', rx + 12 + k * 6, ry - 18 - k * 14)
@@ -205,6 +237,24 @@ export class Fazenda {
     if (visita) this.convite(v, visita)
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
     part.palavras(g)
+  }
+
+  /** Uma lâmpada do pisca-pisca. No terceiro ato todas são da cor de quem manda. */
+  private lampada({ g, t, calmo }: Visao, ato: number, i: number, x: number, y: number): void {
+    const apagada = !calmo && (i + Math.floor(t * 2)) % 3 === 0
+    if (ato === 3) g.fillStyle = `rgb(${rampaDoPoder()[apagada ? 0 : 3]})`
+    else g.fillStyle = (apagada ? APAGADAS : ACESAS)[i % 4]
+    g.fillRect(x, y, 2, 2)
+  }
+
+  /** O fio vai de mourão em mourão, com a barriga de sempre. */
+  private varal(v: Visao, ato: number): void {
+    const { g, hw } = v
+    const fio = (k: number): number => 99 + Math.round(4 * (1 - ((k - VAO / 2) / (VAO / 2)) ** 2))
+    g.fillStyle = '#2f2740'
+    const de = Math.floor(-hw / VAO) - 1
+    for (let x = de * VAO; x < hw; x++) g.fillRect(x, fio((((x - 9) % VAO) + VAO) % VAO), 1, 1)
+    for (let m = de; m * VAO < hw; m++) for (let j = 0; j < 3; j++) this.lampada(v, ato, (m - de) * 3 + j, m * VAO + 12 + j * 4, fio(3 + j * 4) + 1)
   }
 
   private quadroDaVisita(e: Estado, q: Visita): string {
@@ -269,7 +319,7 @@ export class Fazenda {
     for (let i = 0; i < 3; i++) {
       const largura = hw * 2 + 60
       const x = ((acaso(i + 7) * largura + t * (2 + i * 1.3)) % largura) - hw - 30
-      const nuvem = this.nuvem(i, ato)
+      const nuvem = this.nuvem(i, v.escuro ? 0 : ato)
       g.drawImage(nuvem, Math.round(x - nuvem.width / 2), Math.round(topo + 12 + i * 11 + (ato === 3 ? 4 : 0) - nuvem.height / 2))
     }
     const orbita = Math.min(3, tem('satelite') ? 1 + Math.floor(tem('satelite') / 12) : 0)
@@ -281,7 +331,7 @@ export class Fazenda {
     }
   }
 
-  /** As nuvens pegam a luz do ato: brancas de dia, rosadas no fim da tarde, na cor de quem manda de noite. */
+  /** As nuvens pegam a luz do ato: brancas de dia, rosadas no fim da tarde, na cor de quem manda de noite. 0 é a noite da virada. */
   private nuvem(i: number, ato: number): Tela {
     const chave = `${i}|${ato}`
     let t = this.nuvens.get(chave)
@@ -289,10 +339,10 @@ export class Fazenda {
     const q = quadroSolto(`nuvem_${i}`)
     const [c, g] = novaTela(q.width, q.height)
     g.drawImage(q, 0, 0)
-    if (ato > 1) {
+    if (ato !== 1) {
       g.globalCompositeOperation = 'source-atop'
       const [r, v, b] = rampaDoPoder()[0]
-      g.fillStyle = ato === 2 ? 'rgba(255,168,136,.55)' : `rgba(${r},${v},${b},.78)`
+      g.fillStyle = ato === 2 ? 'rgba(255,168,136,.55)' : ato === 3 ? `rgba(${r},${v},${b},.78)` : 'rgba(44,48,112,.82)'
       g.fillRect(0, 0, c.width, c.height)
     }
     t = c

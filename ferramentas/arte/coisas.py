@@ -266,6 +266,38 @@ def raposa(acordada=False):
     return t
 
 
+def panetone(comidas=0):
+    """Panetone de berinjela. Cada fatia que sai mostra mais do miolo; na ultima sobra o papel."""
+    t = Tela(24, 22)
+    papel = ["#5f3020", "#8a4a2a", "#b87038", "#dc9c58"]
+    corte = [22, 17, 12, 7, 0][comidas]
+    if corte:
+        t.peca(np.maximum(t.elipse(12, 8.6, 9.8, 6.6), t.Y - 11), ["#7a3a18", "#a85a22", "#cf8a3a", "#eab865"], brilho="#ffe6a8", corte_brilho=0.9)
+        for x, y, c in ((6, 6, "#6352ad"), (9, 4, "#a689f2"), (14, 5, "#6352ad"), (17, 7, "#8a6bdb"), (11, 7, "#4aa75f"), (15, 8, "#d8394a"), (5, 8, "#d8394a"), (12, 3, "#d8394a"), (18, 5, "#4aa75f")):
+            t.ret(x, y, 2 if c != "#4aa75f" else 1, 1, c)
+        t.peca(t.poligono([(2.5, 10), (21.5, 10), (19.5, 20), (4.5, 20)]), papel, volume=0.5)
+        for x in range(5, 20, 3):  # pregas da forma
+            t.ret(x, 11, 1, 8, "#8a4a2a")
+        t.ret(3, 14, 18, 2, "#d8394a"), t.ret(3, 14, 18, 1, "#f46a5c")
+        if not comidas:  # o laco vai embora com a primeira fatia
+            t.carimbo(8, 12, ["RR...RR", "RrRRRrR", ".RR.RR.", ".R...R."], {"R": "#ffe36b", "r": "#c07f1e"})
+    if 0 < comidas < 4:
+        t.apagar(corte, 0, t.w, t.h)
+        # a faca passou: o miolo aparece de lado, com o mesmo perfil do pao
+        topo = 8.6 - 6.6 * np.sqrt(max(0, 1 - ((corte - 12) / 9.8) ** 2))
+        perfil = uniao(t.elipse(corte, topo + 7, 3.4, 7), t.caixa(corte - 3.4, topo + 6, corte + 3.4, 24, 0.5))
+        t.peca(np.maximum(perfil, t.Y - 19), ["#dca04c", "#f7d58a", "#ffe9b0", "#fff6d8"], volume=0.5)
+        for x, y, c in ((-1, 5, "#6352ad"), (1, 8, "#d8394a"), (-2, 11, "#8a6bdb"), (1, 14, "#6352ad")):
+            if topo + y < 18:
+                t.px(corte + x, int(topo + y), c)
+    # o pratinho de papel fica ate o fim, com as migalhas de quem ja comeu
+    t.ret(0, 19, 24, 3, CONTORNO), t.ret(1, 20, 22, 1, "#fff6ea"), t.ret(3, 21, 18, 1, "#c3a98c")
+    for x, y, c in ((22, 18, "#eab865"), (19, 18, "#ffe9b0"), (15, 18, "#eab865"), (11, 18, "#8a6bdb"), (8, 18, "#ffe9b0"), (4, 18, "#eab865")):
+        if comidas and x > corte + (3 if corte else 0):
+            t.px(x, y, c)
+    return t
+
+
 def nuvem(n):
     t = Tela(40, 18)
     bolas = [((9, 12, 7, 5), (18, 8, 9, 7), (28, 11, 9, 6)), ((8, 12, 6, 4), (17, 10, 8, 6), (25, 12, 6, 4)), ((12, 11, 10, 6), (24, 9, 9, 7), (32, 12, 6, 4))][n]
@@ -533,6 +565,7 @@ ICONES = {
                  {"B": "#3f78c8", "L": "#b8e0ff", "D": "#2c4a8c", "R": "#ff2f57", "Y": "#fff6b8"}),
     "radinho": (["...........G.", "..........G..", ".........G...", "MMMMMMMMMMMMM", "MWWWWWMYYYYYM", "MWKKKWMYYRYYM", "MWKKKWMMMMMMM", "MWKKKWMKMKMKM", "MWWWWWMMMMMMM", "DDDDDDDDDDDDD"],
                 {"M": "#b57a52", "W": "#dca772", "K": "#3a2230", "Y": "#ffe36b", "R": "#ff2f57", "D": "#8a5742", "G": "#c4d3e2"}),
+    "gorro": (["....RRRR....", "..RRRRRRRR..", ".RRRRRRDRRR.", ".RRRRRD..WWW", "WWWWWWWW.WWW", "WWWWWWWW.WWW", ".wwwwww....."], {"R": "#d8394a", "D": "#9c2340", "W": "#ffffff", "w": "#c3cadb"}),
     "folha": (["....VVVV", "..VVVVVC", ".VVVVVCV", ".VVVVCVV", "VVVVCVV.", "VVVCVVV.", ".VCVVV..", ".C......", "C......."], {"V": "#7cc25a", "C": "#2f7a5c"}),
 }
 
@@ -573,6 +606,9 @@ PARTICULAS = {
     "rodela_2": ([".GGG.", "GYYYG", "GYWYG", "GYYYG", ".GGG."], {"G": "#97b856", "Y": "#f4fcc8", "W": "#ffffff"}),
     "rodela_3": ([".GGG.", "GYYYG", "GYWYG", "GYYYG", ".GGG."], {"G": "#d0581c", "Y": "#ffdc8c", "W": "#fff4d0"}),
     "poeira": (["TT", "TT"], {"T": "#c9a07a"}),
+    "presente_0": (["Y...Y", ".YYY.", "RRYRR", "YYYYY", "RRYRR"], {"R": "#d8394a", "Y": "#ffe36b"}),
+    "presente_1": (["R...R", ".RRR.", "GGRGG", "RRRRR", "GGRGG"], {"R": "#ff5a6a", "G": "#4aa75f"}),
+    "farelo": ([".A.", "AAA", ".A."], {"A": "#eab865"}),
     "faisca": (["Y.", ".Y", "Y."], {"Y": "#ffe36b"}),
 }
 
@@ -609,6 +645,8 @@ def coisas():
         "i_berinjela": icone_berinjela(), "i_gema": icone_gema(), "i_semente": icone_semente(),
         "i_clique": icone_clique(), "i_superclique": icone_superclique(), "i_pesticida": icone_pesticida(),
     }
+    for n in range(5):
+        q[f"panetone_{n}"] = panetone(n)
     for i, a in enumerate((0, 90, 180, 270)):
         q[f"projetil_{i}"] = projetil(a)
     abob = ["#1f4a2c", "#2c6b38", "#3f8c45", "#5aa84e", "#7cc25a", "#a9dc6e"]

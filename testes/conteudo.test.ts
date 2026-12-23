@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
 import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
 import { CONSTRUCOES } from '../src/dados/construcoes'
+import { FALAS_DO_PANETONE, falaDoPanetone, FATIAS, VOTOS } from '../src/dados/datas'
 import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
@@ -72,7 +73,7 @@ describe('portas trancadas', () => {
 
 describe('textos', () => {
   const tudo = textos([
-    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
+    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
     historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE,
     Array.from({ length: 13 }, (_, r) => patente(r)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
@@ -106,11 +107,26 @@ describe('textos', () => {
   })
   it('sempre existe notícia nova pra dar, em qualquer ponto da história', () => {
     const r = sorteador(4)
-    for (let regioes = 0; regioes <= 12; regioes++) {
+    for (const hoje of [new Date(2026, 5, 1), new Date(2026, 11, 24), new Date(2026, 11, 28), new Date(2026, 11, 31), new Date(2027, 0, 1)]) for (let regioes = 0; regioes <= 12; regioes++) {
       const e = { ...novoEstado(), regioes }
       const recentes: string[] = []
-      for (let i = 0; i < 15; i++) recentes.push(proximaNoticia(e, recentes, r))
+      for (let i = 0; i < 15; i++) recentes.push(proximaNoticia(e, recentes, r, hoje))
       expect(new Set(recentes).size).toBe(15)
+    }
+  })
+  it('notícia de fim de ano só sai no fim do ano', () => {
+    const e = { ...novoEstado(), regioes: 9, melhorias: ['raposa'] }
+    const cabem = (...d: [number, number, number]): string[] => NOTICIAS.filter((n) => n.quando?.(e, new Date(...d)) ?? true).map((n) => n.texto)
+    const normal = new Set(cabem(2026, 5, 1))
+    for (const t of normal) expect(t).not.toMatch(/natal|noel|panetone|ano novo/i)
+    for (const dia of [[2026, 11, 1], [2026, 11, 25], [2026, 11, 28], [2026, 11, 31], [2027, 0, 1]] as [number, number, number][]) {
+      expect(cabem(...dia).filter((t) => !normal.has(t)).length, dia.join('/')).toBeGreaterThanOrEqual(3)
+    }
+    expect(cabem(2027, 0, 2)).toHaveLength(normal.size)
+  })
+  it('cada fatia do panetone tem o que dizer, em qualquer dia', () => {
+    for (let dia = 1; dia <= 25; dia++) for (let f = 1; f <= FATIAS; f++) for (const tem of [true, false]) {
+      expect(falaDoPanetone(f, true, false, tem, new Date(2026, 11, dia)), `${dia}/${f}`).toBeTruthy()
     }
   })
   it('as grafias batem com a conquista e não se repetem em seguida', () => {
@@ -148,6 +164,8 @@ describe('sprites', () => {
     MELHORIAS.forEach((m) => existe(m.icone))
     GENES.forEach((g) => existe(g.icone))
     CONQUISTAS.forEach((c) => existe(c.icone))
+    existe('i_gorro')
+    for (let i = 0; i <= FATIAS; i++) existe(`panetone_${i}`)
   })
   it('todo inimigo e chefe existe, com a pose de derrota', () => {
     for (const g of REGIOES) {

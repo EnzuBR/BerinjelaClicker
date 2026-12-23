@@ -48,6 +48,11 @@ function anunciar(jogo: Jogo): void {
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
       case 'raposa': if (ev.ganhou) avisar({ tipo: 'sistema', titulo: SKIN.get('raposa')!.nome, texto: 'Skin nova em Achados. Ela nem viu você levando.', icone: 'i_camiseta' }); break
+      case 'panetone':
+        if (ev.ganhou) avisar({ tipo: 'sistema', titulo: fala(SKIN.get('noel')!.nome), texto: 'Skin nova em Achados. Não inclui ar-condicionado.', icone: 'i_camiseta' })
+        else if (ev.valor) ui.dito = `Fatia de panetone: mais ${curto(ev.valor)}.`
+        break
+      case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
       case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return

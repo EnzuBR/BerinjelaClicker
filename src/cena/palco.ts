@@ -1,4 +1,5 @@
 // O canvas do jogo: escala em pixel inteiro, câmera, toque, tremor, troca de cena e filtros.
+import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
 import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
@@ -57,6 +58,9 @@ export class Palco {
   private tremor = 0
   private fundo: Tela | null = null
   private fundoDe = ''
+  private escuro = false
+  /** último número da contagem regressiva do ano */
+  private contado = 0
   private iris = 9
   private proximaFala = 60
   /** o bilhete de quem voltou está na tela, e a raposa ainda não foi deitar */
@@ -105,7 +109,7 @@ export class Palco {
     this.part.hw = hw
     const topo = ALTURA_CENA - this.h + this.folga
     const livre = topo + (this.jogo.luta ? Math.ceil(this.barras / this.px) : this.placar)
-    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo }
+    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
   }
 
   // ---------------------------------------------------------------- toque
@@ -130,6 +134,7 @@ export class Palco {
     else if (o === 'visita') jogo.lutar()
     else if (o === 'placa') jogo.lerPlaca()
     else if (o === 'raposa') jogo.cutucarRaposa()
+    else if (o === 'panetone') jogo.comerPanetone()
     else if (o === 'heroi') jogo.clicar(x, y)
     else jogo.pegarPingo(o.pingo)
   }
@@ -150,6 +155,8 @@ export class Palco {
         const x = ev.x ?? (Math.random() - 0.5) * 30
         const y = ev.y ?? 118
         fazenda.cutucar()
+        // na noite da virada, quem clica no céu solta um rojão
+        if (y < 100 && noiteDaVirada(v.hoje)) fazenda.fogos.lancar(x, y)
         const n = ev.critico ? 6 : Math.random() < 0.5 ? 2 : 1
         for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
         if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
@@ -201,6 +208,20 @@ export class Palco {
         else part.soltar('p_z', v.hw * 0.3 + 8, 158, 2, 'sobe')
         break
       }
+      case 'panetone': {
+        const [x, y] = fazenda.lugar('panetone', v.hw)
+        fazenda.dizer(falarAqui(falaDoPanetone(ev.fatias, ev.valor > 0, ev.ganhou, e.skins.includes('noel'), v.hoje)))
+        if (!ev.valor) break
+        part.numero(`+${curto(ev.valor)}`, x, y - 26, '#ffe36b', 1.1)
+        part.soltar('p_farelo', x, y - 12, 7)
+        if (ev.ganhou) for (const p of ['p_presente_0', 'p_presente_1', 'p_estrela']) part.soltar(p, x, y - 10, 4)
+        break
+      }
+      case 'anoNovo':
+        fazenda.dizer('', 0)
+        fazenda.fogos.festa()
+        part.manchete(`Feliz ${ev.ano}!`, Math.max(v.livre + 5, 78), { total: 5, sub: falarAqui(VOTOS) })
+        break
       case 'cena':
         // quem chega antes de o turno acabar ainda pega ela de pé
         if (this.rendendo && !jogo.cena) fazenda.acordarRaposa(4)
@@ -234,6 +255,14 @@ export class Palco {
     return `fazenda_${atoDaRegiao(jogo.e.regioes)}`
   }
 
+  /** Os últimos dez segundos do ano, em letra grande, pra quem está na fazenda. */
+  private contar(v: Visao): void {
+    const s = Math.ceil(faltaPraVirar(v.hoje))
+    if (s > 10 || s === this.contado || v.jogo.noTitulo) return
+    this.contado = s
+    v.part.manchete(String(s), Math.max(v.livre + 5, 78), { total: 0.95 })
+  }
+
   quadro(dt: number): void {
     this.t += dt
     if (this.folga && !this.jogo.noTitulo) {
@@ -247,7 +276,13 @@ export class Palco {
       this.fundoDe = nome
       this.fundo = null
     }
-    this.fundo ??= montarFundo(nome, w, h, this.folga)
+    // no terceiro ato já é sempre noite
+    const escuro = /^fazenda_[12]$/.test(nome) && noiteDaVirada(new Date(jogo.agora()))
+    if (escuro !== this.escuro) {
+      this.escuro = escuro
+      this.fundo = null
+    }
+    this.fundo ??= montarFundo(nome, w, h, this.folga, escuro)
     this.tremor = Math.max(0, this.tremor - dt * 4)
     const f = this.tremor
     const dx = f ? Math.round((Math.random() * 2 - 1) * 2.4 * f) : 0
@@ -261,7 +296,10 @@ export class Palco {
     const c = jogo.cena
     if (c?.tipo === 'dialogo') this.batalha.conversar(v, c.regiao, c.falas, this.passoFala, jogo.e.regioes > c.regiao)
     else if (jogo.luta) this.batalha.pintar(v)
-    else this.fazenda.pintar(v)
+    else {
+      this.contar(v)
+      this.fazenda.pintar(v)
+    }
     g.setTransform(1, 0, 0, 1, 0, 0)
 
     const filtro = skinAtual(jogo.e.skin).filtro

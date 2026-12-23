@@ -2,11 +2,13 @@
 import type { Estado } from '../jogo/estado'
 import type { Sorteio } from '../jogo/numeros'
 import { CONSTRUCOES } from './construcoes'
+import { diaDe, ehAnoNovo, ehNatal, ehRessaca, vesperaDaVirada } from './datas'
+import { PORTAS } from './missoes'
 import { atoDaRegiao } from './regioes'
 
 export interface Noticia {
   texto: string
-  quando?: (e: Estado) => boolean
+  quando?: (e: Estado, hoje: Date) => boolean
   peso?: number
 }
 
@@ -18,6 +20,7 @@ const tem = (id: string, n = 1) => {
 const caiu = (r: number) => (e: Estado): boolean => e.regioes > r
 const lista = (quando: Noticia['quando'], textos: string[], peso?: number): Noticia[] => textos.map((texto) => ({ texto, quando, peso }))
 const no = (id: string, n: number, texto: string): Noticia => ({ texto, quando: tem(id, n) })
+const em = (...dias: ((d: Date) => boolean)[]) => (_: Estado, hoje: Date): boolean => dias.some((f) => f(hoje))
 
 /** As primeiras manchetes, em ordem, enquanto a pessoa aprende a jogar. */
 export const ESTREIA = [
@@ -177,6 +180,45 @@ export const NOTICIAS: Noticia[] = [
     'Dona Neide compra uma frigideira nova. "Essa dura uns ciclos."',
   ]),
   { texto: 'Emoji de berinjela é declarado símbolo nacional. Jovens riem. Ninguém explica.', quando: (e) => e.ciclo === 1 && e.regioes >= 4 },
+  // ------------------------------------------------ fim de ano
+  { texto: 'Panetone de {l} aparece na porta da horta. Ninguém assinou o cartão.', quando: (e, hoje) => ehNatal(hoje) && PORTAS.skins.aberta(e) && e.panetone?.dia !== diaDe(hoje), peso: 12 },
+  ...lista(em(ehNatal), [
+    'Peru pede asilo na horta. Horta pergunta o que ele sabe fazer.',
+    'Uva-passa sai no indulto de Natal e é vista perto do arroz.',
+    'Papai Noel é parado na blitz. As renas estavam sem placa.',
+    'Amigo secreto do condomínio deixa de ser secreto e de ser amigo.',
+    'Tio do pavê aquece a voz desde novembro.',
+    'Rabanada diz que é só pão dormido com autoestima.',
+    'Pisca-pisca desce do armário com mais nós do que fio.',
+    'Brócolis é contratado como árvore de Natal. Pediu pra sentar.',
+    'Farofa confirma presença em todas as ceias da cidade, na mesma hora.',
+    'Criança pede bicicleta, paz e que {a} {n} pare de olhar pela janela.',
+  ], 3),
+  ...lista((e, hoje) => ehNatal(hoje) && atoDaRegiao(e.regioes) === 3, [
+    'Papai Noel passa a ser {roxo} por decreto. Sempre foi, corrige o decreto.',
+    'Sai a lista de quem se comportou este ano: {a} {n}.',
+    'Noite feliz é confirmada pras 20h. Presença obrigatória.',
+  ], 5),
+  ...lista(em(ehRessaca), [
+    'Panetone encalhado sai por um real. Ninguém confessa quem comprou doze.',
+    'Ceia entra no quarto dia como almoço, janta e marmita.',
+    'Semana entre o Natal e o ano novo não existe, confirma o calendário.',
+  ], 5),
+  ...lista(em(vesperaDaVirada, ehAnoNovo), [
+    'Moradores pulam sete ondas na caixa-d\'água. Síndico pula junto, de raiva.',
+    'Lentilha é convidada de honra e chega se achando.',
+    'Vidente prevê doze meses pro ano novo.',
+    'Retrospectiva do ano tem {uma} {l} em todas as cenas.',
+  ], 6),
+  ...lista(em(vesperaDaVirada), [
+    'Dedo promete clicar menos no ano que vem e aproveita hoje.',
+    'Roupa branca some das lojas. Molho de tomate agradece.',
+  ], 6),
+  ...lista(em(ehAnoNovo), [
+    'Academia lota no primeiro dia do ano. Estava fechada.',
+    'Primeiro bebê do ano nasce e já reclama dos fogos.',
+  ], 6),
+  { texto: 'Fogos estouram a noite toda. Raposa não ficou sabendo.', quando: (e, hoje) => ehAnoNovo(hoje) && e.melhorias.includes('raposa'), peso: 6 },
   // ------------------------------------------------ participações especiais (raras, e funcionam pra quem não conhece ninguém)
   ...lista(undefined, [
     'Sid anota a revolução num iPad de 2012 com a tela trincada. "É o que tem", diz.',
@@ -201,10 +243,10 @@ export const NOTICIAS: Noticia[] = [
 ]
 
 /** Sorteia a próxima, fugindo das que acabaram de passar. */
-export function proximaNoticia(e: Estado, recentes: readonly string[], r: Sorteio): string {
+export function proximaNoticia(e: Estado, recentes: readonly string[], r: Sorteio, hoje: Date): string {
   const estreia = ESTREIA[recentes.length]
   if (estreia && e.ciclo === 1 && e.contadores.cliques < 60 && e.regioes === 0) return estreia
-  const cabem = NOTICIAS.filter((n) => !recentes.includes(n.texto) && (n.quando?.(e) ?? true))
+  const cabem = NOTICIAS.filter((n) => !recentes.includes(n.texto) && (n.quando?.(e, hoje) ?? true))
   const soma = cabem.reduce((s, n) => s + (n.peso ?? 1), 0)
   let alvo = r() * soma
   for (const n of cabem) {

@@ -1,16 +1,17 @@
 // O provador: escolhe embaixo, experimenta em cima.
 import { useState } from 'preact/hooks'
+import { ehNatal } from '../dados/datas'
 import { missaoAtual } from '../dados/missoes'
 import { daPraLevar, GRUPOS, SKIN, SKINS, type Skin } from '../dados/skins'
 import { curto } from '../jogo/numeros'
 import { Botao, Retrato, soltar, Sprite } from './pecas'
 import { app, fala, useTique } from './vivo'
 
-/** Os legumes de ciclos futuros e o achado secreto não aparecem antes da hora. */
+/** Os legumes de ciclos futuros não aparecem antes da hora, nem a de Natal em agosto. */
 function aparece(s: Skin, ciclo: number, tem: string[]): boolean {
   if (tem.includes(s.id)) return true
   if (s.grupo === 'legumes') return ciclo >= 2
-  return true
+  return s.epoca !== 'natal' || ehNatal(new Date(app.jogo.agora()))
 }
 
 export function Skins() {

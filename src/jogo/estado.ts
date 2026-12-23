@@ -89,6 +89,8 @@ export interface Estado {
   grafias: string[]
   /** melhorias de clique do ciclo passado (o gene Memória de Planta devolve) */
   lembranca: string[]
+  /** o panetone do dia: de que dia ele é (datas.ts) e quantas fatias já foram */
+  panetone: { dia: number; fatias: number } | null
   /** segundos jogados neste ciclo */
   tempoCiclo: number
   /** segundos jogados quando cada região caiu, no melhor ciclo */
@@ -126,7 +128,7 @@ export function novoEstado(agora = 0): Estado {
     skins: ['beri'], skin: 'beri',
     bonus: [], proximaDourada: DOURADA_VEM.primeira,
     contadores: novosContadores(),
-    vistos: [], grafias: [], lembranca: [],
+    vistos: [], grafias: [], lembranca: [], panetone: null,
     tempoCiclo: 0,
     recordes: Array.from({ length: 12 }, () => null),
     salvoEm: agora,

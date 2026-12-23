@@ -56,11 +56,37 @@ function corDoTopo(c: Tela): string | null {
 /** Altura do pedaço de chão que se repete quando a cena precisa de mais chão. */
 const SULCO = 15
 
+/** até onde vai o céu das fazendas de dia */
+const HORIZONTE = 88
+/** Apaga o sol de um cenário pronto: céu quase preto, com estrela onde não tem nuvem, e o chão só mais escuro. */
+function anoitecer(t: Tela, g: Pincel, y: number): void {
+  const ceu = Math.max(0, y + HORIZONTE)
+  g.globalCompositeOperation = 'multiply'
+  g.fillStyle = '#343a80'
+  g.fillRect(0, 0, t.width, ceu)
+  g.fillStyle = '#6468ac'
+  g.fillRect(0, ceu, t.width, t.height - ceu)
+  // o laranja do fim da tarde vira lama quando escurece: um pouco de azul por cima resolve
+  g.globalCompositeOperation = 'screen'
+  g.fillStyle = '#0a0e34'
+  g.fillRect(0, 0, t.width, ceu)
+  g.globalCompositeOperation = 'source-over'
+  if (!ceu) return
+  const d = g.getImageData(0, 0, t.width, ceu).data
+  for (let i = 0; i < (t.width * ceu) / 130; i++) {
+    const [a, b] = [Math.sin(i * 91.7 + 3) * 9173.31, Math.sin(i * 47.3 + 8) * 6151.7].map((v) => v - Math.floor(v))
+    const [sx, sy] = [Math.floor(a * t.width), Math.floor(b * b * ceu)]
+    if (d[(sy * t.width + sx) * 4] > 44) continue
+    g.fillStyle = i % 3 ? '#8f94d8' : '#fff6d8'
+    g.fillRect(sx, sy, 1, 1)
+  }
+}
+
 /**
  * O cenário continua em espelho nas telas largas e estica o céu nas telas altas.
  * `folga` sobe a cena e completa com chão embaixo.
  */
-export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela {
+export function montarFundo(nome: string, w: number, h: number, folga = 0, escuro = false): Tela {
   const c = cenario(nome)
   const [t, g] = novaTela(w, h)
   const x = Math.floor(w / 2) - c.width / 2
@@ -86,5 +112,6 @@ export function montarFundo(nome: string, w: number, h: number, folga = 0): Tela
     } else g.drawImage(t, 0, y, w, 1, 0, 0, w, y)
   }
   for (let yy = h - folga; yy < h; yy += SULCO) g.drawImage(t, 0, h - folga - SULCO, w, SULCO, 0, yy, w, SULCO)
+  if (escuro) anoitecer(t, g, y)
   return t
 }

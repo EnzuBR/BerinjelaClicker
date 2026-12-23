@@ -49,7 +49,7 @@ export type Efeito =
   | 'comprar' | 'melhoria' | 'skin' | 'gene' | 'semSaldo' | 'aba' | 'pagina' | 'abrir' | 'fechar' | 'critico' | 'missao' | 'pingo' | 'bonusFim' | 'placa' | 'raposa'
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
-  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'ponto' | 'agora' | 'furia'
+  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'ponto' | 'agora' | 'furia' | 'fogo'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -421,6 +421,8 @@ export class Som {
       case 'tempoAcabando': t({ onda: 'square', f: 1040, dura: 0.035, volume: 0.07 }); break
       case 'silencio': t({ onda: 'sine', f: 392, ate: 196, dura: 1.2, volume: 0.13, corpo: 0.1 }); break
       case 'tecla': r({ dura: 0.014, volume: 0.09, tipo: 'bandpass', f: ac(2100, 2900), q: 2 }); break
+      // de longe: o estouro abafado e o chiado de quem cai
+      case 'fogo': { const v = ac(0.5, 1); t({ onda: 'sine', f: ac(90, 130), ate: 40, dura: 0.22, volume: 0.2 * v }); r({ dura: 0.16, volume: 0.13 * v, tipo: 'lowpass', f: 1500, ate: 220 }); r({ dura: 0.5, volume: 0.03 * v, f: 5200, quando: 0.18, ataque: 0.12 }); break }
     }
   }
 }

@@ -94,7 +94,7 @@ function Letreiro() {
   const passar = (): { texto: string; n: number; narrador: boolean } => {
     const nota = ui.notas.shift()
     if (nota) return { texto: nota, n: Math.random(), narrador: true }
-    const crua = proximaNoticia(app.jogo.e, recentes.current, Math.random)
+    const crua = proximaNoticia(app.jogo.e, recentes.current, Math.random, new Date(app.jogo.agora()))
     recentes.current = [...recentes.current, crua].slice(-14)
     return { texto: fala(crua), n: recentes.current.length + Math.random(), narrador: false }
   }

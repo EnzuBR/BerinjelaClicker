@@ -322,10 +322,30 @@ def raposa():
     return t, f
 
 
+def noel():
+    t, f = Tela(W, H), Tela(W, H)
+    # saco de presente nas costas, com o caule de alguem saindo
+    t.peca(t.capsula(9, 20, 8, 15, 1.5, 0.8), "verde")
+    t.peca(t.elipse(9.5, 34, 8.2, 9), "madeira", volume=1.0)
+    t.peca(t.elipse(10.5, 23.5, 4.4, 2.6), "madeira", volume=0.7)
+    t.ret(7, 26, 8, 1, "#ffe36b"), t.ret(7, 27, 8, 1, "#c98a22")
+    # casaco de la, cinto e barra
+    vestir(f, 30, 41, "vermelho")
+    vestir(f, 30, 32, "branco")
+    vestir(f, 36, 38, "preto")
+    f.ret(22, 36, 4, 2, "#ffe36b"), f.ret(23, 36, 2, 1, "#231c35")
+    vestir(f, 40, 42, "branco")
+    # gorro caido pro lado, com o pompom
+    f.peca(f.poligono([(14, 18), (19, 7), (29, 3.5), (38, 8), (41, 14), (37, 15), (33, 11), (36, 18)]), "vermelho", volume=0.8)
+    f.peca(f.elipse(39.5, 16, 3.2), "branco", volume=0.7)
+    f.peca(f.caixa(12.5, 16.4, 37.5, 21, 2.2), "branco", volume=0.6)
+    return t, f
+
+
 FANTASIAS = {
     "cangaceira": cangaceira, "junina": junina, "carnaval": carnaval, "torcedora": torcedora, "praia": praia,
     "general": general, "imperatriz": imperatriz, "astronauta": astronauta, "mecha": mecha, "sombria": sombria,
-    "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa,
+    "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa, "noel": noel,
 }
 
 

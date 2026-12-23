@@ -75,6 +75,15 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma barra de rolagem na beirada mostra que a página continua, porque o celular esconde a dele. Já foi uma seta no pé da página, e ela parecia apontar pra aba Skins.
 - O botão de seguir nunca fica abaixo da dobra. Ele mora no pé da cena, que não sai da tela, e o que for alto demais passa por baixo.
 
+## Datas
+
+Vale o relógio do aparelho, e tudo que depende de data mora em `src/dados/datas.ts`.
+
+- De 1 a 25 de dezembro a cerca e o celeiro ganham pisca-pisca, a raposa dorme de gorro e todo dia aparece um panetone na frente da horta. São quatro fatias, cada uma rende uns 45 segundos de produção, e no fundo do primeiro panetone tem a skin de Natal. Ele chega junto com a aba das skins, porque antes disso o brinde não teria onde morar.
+- Na noite do dia 31 escurece, sobem fogos, os dez últimos segundos aparecem em letra grande e o ano vira na tela. Clicar no céu solta um rojão. Quem só abre o jogo no dia 1 também recebe o "Feliz ano novo".
+
+Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta no ano que vem.
+
 ## O replantio
 
 Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.

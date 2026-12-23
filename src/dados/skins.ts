@@ -30,6 +30,8 @@ export interface Skin {
   som: SomClique
   reacao: Reacao
   falas: string[]
+  /** fora dela, quem não tem nem fica sabendo que existe */
+  epoca?: 'natal'
 }
 
 export const GRUPOS: { id: GrupoSkin; nome: string }[] = [
@@ -167,6 +169,11 @@ export const SKINS: Skin[] = [
     id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Alguém dorme toda vez que você joga', frase: 'Ela só queria dormir desde 2023.',
     fantasia: 'raposa', rosto: 'contente', particulas: ['p_folha_0', 'p_folha_1', 'p_z'], voo: 'flutua', som: 'ganido', reacao: 'pula',
     falas: ['zzz...', 'Cinco minutinhos.', 'Raposo Studios apresenta: uma soneca.', 'Quem me acordou?', 'Eu fiz o logo sozinha.'],
+  },
+  {
+    id: 'noel', nome: '{N} Noel', grupo: 'secretas', preco: null, como: 'Tem coisa no fundo do panetone', epoca: 'natal', frase: 'Casaco de lã, trinta e oito graus.',
+    fantasia: 'noel', particulas: ['p_presente_0', 'p_presente_1', 'p_estrela'], voo: 'salto', som: 'sino', reacao: 'pula',
+    falas: ['Ho ho ho. Com sotaque de horta.', 'Carvão eu só dou pra quem faz churrasco.', 'Tô suando desde outubro.', 'A chaminé era de um restaurante. Saí correndo.', 'Uva-passa? Retiro o presente.'],
   },
 ]
 

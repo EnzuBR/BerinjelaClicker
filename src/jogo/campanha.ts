@@ -89,6 +89,7 @@ export function replantar(e: Estado): Estado {
   n.contadores = { ...e.contadores }
   n.vistos = e.vistos.filter((v) => !v.startsWith('ciclo:'))
   n.grafias = [...e.grafias]
+  n.panetone = e.panetone
   n.recordes = [...e.recordes]
   n.colhidasSempre = e.colhidasSempre
   n.ritmo = e.ritmo

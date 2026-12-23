@@ -70,6 +70,11 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       }
       case 'lutaDecidida': if (ev.resultado !== 'paz' && jogo.luta?.truque !== 'ultima') som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
       case 'raposa': som.efeito('raposa'); break
+      case 'panetone': som.efeito(ev.ganhou ? 'skin' : ev.valor ? 'garfada' : 'mole'); break
+      case 'anoNovo':
+        som.vinheta('regiao')
+        for (let i = 0; i < 14; i++) window.setTimeout(() => som.efeito('fogo'), 700 + i * 420 + Math.random() * 300)
+        break
       case 'cena': {
         const c = jogo.cena
         if (c?.tipo === 'jornal') som.vinheta('plantao')

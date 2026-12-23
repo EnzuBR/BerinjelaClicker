@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FATIAS } from '../src/dados/datas'
 import { MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
@@ -486,6 +487,76 @@ describe('motor', () => {
   })
 })
 
+describe('datas', () => {
+  const dezembro = (dia: number, hora = 15): number => new Date(2026, 11, dia, hora).getTime()
+  const comSkins = (): Estado => ({ ...novoEstado(), missao: MISSAO_SKIN })
+
+  it('o panetone chega com a aba das skins, e só até o dia 25', () => {
+    const quanto = (quando: number, e = comSkins()): number | null => novo(e, () => quando).j.panetone
+    expect(quanto(dezembro(1, 0))).toBe(0)
+    expect(quanto(dezembro(25, 23))).toBe(0)
+    expect(quanto(dezembro(26, 0))).toBeNull()
+    expect(quanto(MEIO_DIA)).toBeNull()
+    expect(quanto(dezembro(24), novoEstado())).toBeNull()
+    const { j, ev } = novo(comSkins())
+    j.comerPanetone()
+    expect(ev).toEqual([])
+  })
+
+  it('cada fatia rende, no fundo do primeiro tem um gorro, e amanhã tem outro inteiro', () => {
+    let hoje = dezembro(23)
+    const { j, ev } = novo(comSkins(), () => hoje)
+    const fatias = (): EventoJogo[] => ev.filter((x) => x.tipo === 'panetone')
+    j.e.construcoes[0] = 100
+    for (let i = 1; i <= FATIAS; i++) {
+      const antes = j.e.berinjelas
+      j.comerPanetone()
+      expect(j.panetone).toBe(i)
+      expect(j.e.berinjelas).toBeGreaterThan(antes)
+      expect(fatias().at(-1)).toMatchObject({ fatias: i, ganhou: i === FATIAS })
+    }
+    expect(j.e.skins).toContain('noel')
+    const cheia = j.e.berinjelas
+    j.comerPanetone()
+    expect(fatias().at(-1)).toMatchObject({ fatias: FATIAS, valor: 0, ganhou: false })
+    expect(j.e.berinjelas).toBe(cheia)
+
+    hoje = dezembro(24, 0)
+    expect(j.panetone).toBe(0)
+    for (let i = 0; i < FATIAS; i++) j.comerPanetone()
+    expect(j.e.skins.filter((s) => s === 'noel')).toHaveLength(1)
+    // o papel vazio continua lá depois de fechar o jogo e de replantar
+    const guardado = decodificar(codificar(j.e))!
+    expect(novo(guardado, () => hoje).j.panetone).toBe(FATIAS)
+    for (let i = 0; i < 48; i++) vencerBatalha(guardado)
+    expect(novo(replantar(guardado), () => hoje).j.panetone).toBe(FATIAS)
+  })
+
+  it('no teclado o panetone também se come, sem engolir a tecla depois que acaba', () => {
+    const { j, ev } = novo(comSkins(), () => dezembro(24))
+    for (let i = 0; i < FATIAS + 3; i++) j.clicarAlvo()
+    expect(ev.filter((x) => x.tipo === 'panetone')).toHaveLength(FATIAS)
+  })
+
+  it('o ano vira uma vez só, e quem está no meio da briga vê quando sai', () => {
+    let hoje = new Date(2026, 11, 31, 23, 59, 58).getTime()
+    const { j, ev } = novo(novoEstado(), () => hoje)
+    const viradas = (): EventoJogo[] => ev.filter((x) => x.tipo === 'anoNovo')
+    passar(j, 1)
+    j.lutar()
+    hoje += 3000
+    passar(j, 1)
+    expect(viradas()).toEqual([])
+    j.fugir()
+    passar(j, 3)
+    expect(viradas()).toEqual([{ tipo: 'anoNovo', ano: 2027 }])
+    // reabriu o jogo no mesmo dia: já foi
+    const outro = novo(decodificar(codificar(j.e))!, () => hoje + 3600_000)
+    passar(outro.j, 2)
+    expect(outro.ev.filter((x) => x.tipo === 'anoNovo')).toEqual([])
+  })
+})
+
 describe('campanha e replantio', () => {
   const fimDeJogo = (): Estado => {
     const e = novoEstado()
@@ -641,8 +712,10 @@ describe('salvar', () => {
   it('conserta save editado na mão', () => {
     const e = higienizar({
       versao: 1, berinjelas: 'muitas', gemas: -5, regioes: 99, etapa: -2, construcoes: [3, 'x', null, 1e99], skin: 'inexistente', melhorias: ['click_1', 'click_1', 'hack', 7],
-      bonus: [{ tipo: 'safra', resta: 1e9, total: 1 }], conquistas: ['c1', 'nada'], recordes: 'oi', opcoes: { musica: 40 },
+      bonus: [{ tipo: 'safra', resta: 1e9, total: 1 }], conquistas: ['c1', 'nada'], recordes: 'oi', opcoes: { musica: 40 }, panetone: { dia: 20261224, fatias: 900 },
     })!
+    expect(e.panetone).toEqual({ dia: 20261224, fatias: FATIAS })
+    expect(higienizar({ versao: 1, panetone: 'todo' })?.panetone).toBeNull()
     expect(e.berinjelas).toBe(0)
     expect(e.gemas).toBe(0)
     expect(e.regioes).toBe(12)

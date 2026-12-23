@@ -1,6 +1,7 @@
 // Salvar, carregar, exportar e importar. Tudo que entra passa por `higienizar`: save velho, torto ou
 // editado na mão não pode derrubar o jogo.
 import { CONQUISTA } from '../dados/conquistas'
+import { FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
@@ -61,6 +62,7 @@ export function higienizar(bruto: unknown): Estado | null {
   for (const k of Object.keys(novosContadores()) as (keyof Estado['contadores'])[]) e.contadores[k] = numero(contas[k])
   e.vistos = textos(bruto.vistos)
   e.grafias = textos(bruto.grafias)
+  if (ehObjeto(bruto.panetone)) e.panetone = { dia: inteiro(bruto.panetone.dia), fatias: inteiro(bruto.panetone.fatias, 0, 0, FATIAS) }
   e.tempoCiclo = numero(bruto.tempoCiclo)
   const marcas = Array.isArray(bruto.recordes) ? bruto.recordes : []
   e.recordes = e.recordes.map((_, i) => (typeof marcas[i] === 'number' && Number.isFinite(marcas[i]) && marcas[i] > 0 ? marcas[i] : null))

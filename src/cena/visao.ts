@@ -18,6 +18,10 @@ export interface Visao {
   part: Particulas
   /** quem pediu menos movimento */
   calmo: boolean
+  /** o dia no relógio da pessoa */
+  hoje: Date
+  /** a fazenda está no escuro, na noite da virada */
+  escuro: boolean
 }
 
 /** Matriz de Bayer 4x4, em 0..1: serve pra todo pontilhado. */

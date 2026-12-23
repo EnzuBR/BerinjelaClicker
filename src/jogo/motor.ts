@@ -1,6 +1,7 @@
 // O jogo em si: junta estado, relógio, batalha, dourada, missões e a fila de cenas.
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
 import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
+import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
@@ -90,6 +91,9 @@ export type EventoJogo =
   | { tipo: 'skin'; id: string }
   /** `vez`: quantas vezes já mexeram com ela. `ganhou`: foi agora que a skin dela saiu */
   | { tipo: 'raposa'; vez: number; acordou: boolean; ganhou: boolean }
+  /** `fatias`: quantas já foram hoje. `valor` 0: só tinha o papel */
+  | { tipo: 'panetone'; fatias: number; valor: number; ganhou: boolean }
+  | { tipo: 'anoNovo'; ano: number }
   | { tipo: 'cena' }
   | { tipo: 'replantou'; ciclo: number }
 
@@ -232,11 +236,13 @@ export class Jogo {
         this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: m.premio })
       }
     }
+    const hoje = new Date(this.agora())
+    if (ehAnoNovo(hoje) && this.olhando && !this.cena && !this.luta && marcarVisto(e, `ano:${hoje.getFullYear()}`)) this.avisar({ tipo: 'anoNovo', ano: hoje.getFullYear() })
     this.esperaConquista -= dt
     if (this.esperaConquista > 0) return
     this.esperaConquista = 1
     for (const c of CONQUISTAS) if (c.quando && !e.conquistas.includes(c.id) && c.quando(e)) this.conceder(c.id)
-    const hora = new Date(this.agora()).getHours()
+    const hora = hoje.getHours()
     if (hora === 3 || hora === 4) this.conceder('madrugada')
     if (this.luta || this.cena) return
     const recado = RECADOS.find((k) => !viu(e, `recado:${k.id}`) && k.quando(e))
@@ -284,6 +290,7 @@ export class Jogo {
       if (this.dourada) this.pegarDourada()
       else if (pingo) this.pegarPingo(pingo.id)
       else if (this.e.missao === MISSAO_PLACA) this.lerPlaca()
+      else if ((this.panetone ?? FATIAS) < FATIAS) this.comerPanetone()
       return
     }
     if (this.luta.fim) return
@@ -604,6 +611,29 @@ export class Jogo {
     const ganhou = acordou && !e.skins.includes('raposa')
     if (ganhou) e.skins.push('raposa')
     this.avisar({ tipo: 'raposa', vez, acordou, ganhou })
+  }
+
+  /** Quantas fatias do panetone de hoje já foram, ou nada fora da época. Ele chega junto com a aba das skins, onde mora o brinde. */
+  get panetone(): number | null {
+    const hoje = new Date(this.agora())
+    if (!ehNatal(hoje) || !PORTAS.skins.aberta(this.e)) return null
+    const p = this.e.panetone
+    return p?.dia === diaDe(hoje) ? p.fatias : 0
+  }
+
+  comerPanetone(): void {
+    const ja = this.panetone
+    if (ja === null || this.cena || this.luta || this.noTitulo) return
+    if (ja >= FATIAS) return this.avisar({ tipo: 'panetone', fatias: FATIAS, valor: 0, ganhou: false })
+    const e = this.e
+    const fatias = ja + 1
+    e.panetone = { dia: diaDe(new Date(this.agora())), fatias }
+    const f = eco.forca(e)
+    const valor = Math.ceil(eco.producaoBase(e, f) * 45 + eco.valorClique(e, f) * 10)
+    eco.colher(e, valor)
+    const ganhou = fatias === FATIAS && !e.skins.includes('noel')
+    if (ganhou) e.skins.push('noel')
+    this.avisar({ tipo: 'panetone', fatias, valor, ganhou })
   }
 
   compartilhou(): void {
