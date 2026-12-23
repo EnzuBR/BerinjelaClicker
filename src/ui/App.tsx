@@ -12,6 +12,7 @@ import { Botao, Cadeado, soltar, Sprite } from './pecas'
 import { Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
+import { voltarUm } from './volta'
 import { app, baterNaPorta, irPara, mudar, ui, useTique, type Aba } from './vivo'
 
 interface Secao {
@@ -99,7 +100,7 @@ function Conteudo() {
   useLayoutEffect(medir)
   return (
     <>
-      <div class="conteudo" key={pagina} ref={ref} onScroll={medir}>
+      <div class="conteudo" key={pagina} ref={ref} tabIndex={-1} onScroll={medir}>
         {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
       </div>
       <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>
@@ -120,15 +121,23 @@ function useTeclado(): void {
     const tecla = (ev: KeyboardEvent): void => {
       const { jogo } = app
       const alvo = ev.target as HTMLElement
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || alvo.closest('input, textarea, select')) return
-      if (jogo.noTitulo || jogo.cena) return
-      if (ev.key === 'Escape') jogo.fecharResultado()
-      else if (ev.key === ' ') {
-        if (alvo.closest('button, a')) return
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || jogo.noTitulo || ui.outraAba) return
+      if (ev.key === 'Escape') {
+        // no meio da briga quem foge é o botão. Sem nada aberto, solta a banca e o espaço volta a ser da horta
+        if (!(jogo.luta && !jogo.luta.fim) && !voltarUm()) alvo.blur()
+        return
+      }
+      if (jogo.cena || alvo.closest('textarea')) return
+      if (ev.key === ' ') {
+        if (alvo.closest('button, a, input')) return
         ev.preventDefault()
         if (!ev.repeat) jogo.clicar()
       } else if (ev.key === 'x' || ev.key === 'X') { if (!ev.repeat) jogo.clicarAlvo() } else if (ev.key === 'm' || ev.key === 'M') alternarMudo()
-      else if (ev.key >= '1' && ev.key <= '5') entrar(ABAS[Number(ev.key) - 1])
+      else if (ev.key >= '1' && ev.key <= '5') {
+        entrar(ABAS[Number(ev.key) - 1])
+        // o foco vai junto: quem abre as skins pelo 3 já está nelas
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.conteudo')?.focus({ preventScroll: true }))
+      }
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)

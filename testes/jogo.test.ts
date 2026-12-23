@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MISSAO_GUERRA, MISSOES } from '../src/dados/missoes'
+import { MISSAO_GUERRA, MISSAO_PLACA, MISSOES } from '../src/dados/missoes'
 import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
@@ -89,6 +89,28 @@ describe('motor', () => {
     passar(j, 13)
     expect(j.dourada).toBeNull()
     expect(j.e.contadores.douradasPerdidas).toBe(1)
+  })
+
+  it('quem joga só no teclado também pega a dourada, os pingos e lê a placa que a missão pede', () => {
+    const { j, ev } = novo()
+    j.e.proximaDourada = 0.01
+    passar(j, 0.1)
+    expect(j.dourada).not.toBeNull()
+    j.clicarAlvo()
+    expect(j.dourada).toBeNull()
+    expect(j.e.contadores.douradas).toBe(1)
+    j.pingos = [{ id: 7, x: 0, y: -30, vy: 1 }, { id: 8, x: 0, y: 90, vy: 1 }, { id: 9, x: 0, y: 120, vy: 1 }]
+    j.clicarAlvo()
+    j.clicarAlvo()
+    // o que ainda nem entrou na tela não conta
+    j.clicarAlvo()
+    expect(ev.filter((x) => x.tipo === 'pingo')).toHaveLength(2)
+    expect(j.pingos.map((p) => p.id)).toEqual([7])
+    expect(j.cena).toBeUndefined()
+    j.pingos = []
+    j.e.missao = MISSAO_PLACA
+    j.clicarAlvo()
+    expect(j.cena?.tipo).toBe('placa')
   })
 
   it('vence a escaramuça, vê o chefe, conquista a região e ganha a capa do jornal', () => {

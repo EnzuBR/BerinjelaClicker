@@ -28,7 +28,7 @@
 .resposta p { width: min(272px, 100% - 16px); margin-left: clamp(8px, (var(--aba) + 0.5) * 20% - 136px, 100% - 280px); padding: 4px 12px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #231c35; background-clip: padding-box; color: #fff6dc; text-align: center; text-wrap: balance; }
 .resposta::after { content: ''; position: absolute; left: calc((var(--aba) + 0.5) * 20% - 14px); bottom: calc(100% - 4px); width: 28px; height: 16px; background: #231c35; clip-path: polygon(0 100%, 0 75%, 4px 75%, 4px 50%, 8px 50%, 8px 25%, 12px 25%, 12px 0, 16px 0, 16px 25%, 20px 25%, 20px 50%, 24px 50%, 24px 75%, 100% 75%, 100% 100%); }
 
-.conteudo { grid-area: conteudo; overflow-y: auto; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); }
+.conteudo { grid-area: conteudo; overflow-y: auto; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); outline: none; }
 /* a barra de rolagem do jogo: o celular esconde a dele, e aí ninguém sabe que a página continua. Fica na beirada, longe das abas */
 .rolagem { grid-area: conteudo; justify-self: end; z-index: 1; width: 8px; margin: 4px 0; background: color-mix(in srgb, var(--letra) 14%, transparent); pointer-events: none; }
 .rolagem i { display: block; background: var(--marca); }

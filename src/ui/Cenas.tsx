@@ -122,6 +122,8 @@ function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
   const f = cena.falas[i]
   const e = app.jogo.e
   const d = useDigitar(fala(f.texto), 44, VOZ[f.quem])
+  // quem veio pelo teclado ainda está com o foco no "Lutar", atrás da conversa
+  useEffect(() => { (document.activeElement as HTMLElement | null)?.blur() }, [])
   if (app.palco) app.palco.passoFala = i
   const ir = (): void => {
     if (!d.pronto) d.apressar()

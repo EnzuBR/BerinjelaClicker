@@ -21,6 +21,7 @@ const ter = (id: string, qtd: number, premio: number, texto: string): Missao => 
 const comprar = (id: string, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
 const derrotar = (regiao: number, texto: string): Missao => ({ texto, premio: 500, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
 const cliques = (n: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: n, quanto: (e) => e.contadores.cliques })
+const placa: Missao = { texto: 'Leia a placa do celeiro, na fazenda', premio: 300, alvo: 1, quanto: (e) => (e.vistos.some((v) => v.startsWith('placa')) ? 1 : 0) }
 
 export const MISSOES: Missao[] = [
   cliques(10, 100, 'Clique {na} {n} 10 vezes'),
@@ -41,7 +42,7 @@ export const MISSOES: Missao[] = [
   cliques(1000, 300, 'Dê 1.000 cliques'),
   { texto: 'Produza 1.000 por segundo', premio: 300, alvo: 1000, quanto: (e) => producaoBase(e) },
   derrotar(2, 'Derrote o Garçom Jair'),
-  { texto: 'Leia a placa do celeiro, na fazenda', premio: 300, alvo: 1, quanto: (e) => (e.vistos.some((v) => v.startsWith('placa')) ? 1 : 0) },
+  placa,
   ter('boteco', 5, 300, 'Abra 5 Botecos {Roxos}'),
   comprar('super_2', 300, 'Compre o Super Click Turbo'),
   derrotar(3, 'Derrote o Chef Gaston'),
@@ -68,6 +69,7 @@ export const MISSOES: Missao[] = [
 /** A missão que apresenta as batalhas: até ela, ninguém sabe que existe guerra. */
 export const MISSAO_GUERRA = MISSOES.findIndex((m) => m.aba === 'batalha')
 export const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
+export const MISSAO_PLACA = MISSOES.indexOf(placa)
 
 export interface Porta {
   aberta: (e: Estado) => boolean

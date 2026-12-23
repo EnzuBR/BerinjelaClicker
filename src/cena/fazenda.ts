@@ -2,6 +2,7 @@
 import { CONSTRUCOES } from '../dados/construcoes'
 import { versaoDaPlaca, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
+import { MISSAO_PLACA } from '../dados/missoes'
 import { atoDaRegiao, type Rosto } from '../dados/regioes'
 import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
@@ -251,7 +252,7 @@ export class Fazenda {
   /** A placa mudou e a pessoa ainda não releu? (ou nunca leu, quando a missão pede) */
   private placaNova(e: Estado): boolean {
     const versao = versaoDaPlaca(e.regioes)
-    return !viu(e, `placa:${versao}`) && (e.missao === 18 || (versao > 0 && e.vistos.some((k) => k.startsWith('placa:'))))
+    return !viu(e, `placa:${versao}`) && (e.missao === MISSAO_PLACA || (versao > 0 && e.vistos.some((k) => k.startsWith('placa:'))))
   }
 
   private ceu(v: Visao, ato: number, tem: (id: string) => number): void {

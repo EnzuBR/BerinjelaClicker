@@ -4,7 +4,7 @@ import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, missaoAtual, MISSAO_GUERRA, PORTAS } from '../dados/missoes'
+import { basePraMissao, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
@@ -274,9 +274,17 @@ export class Jogo {
     this.avisar({ tipo: 'colheu', valor, critico, x, y })
   }
 
-  /** Acerta o alvo mais urgente da batalha (atalho de teclado). */
+  /** Atalho de teclado: acerta o alvo mais urgente da briga e, na fazenda, o que só o dedo alcançaria. */
   clicarAlvo(): void {
-    if (!this.luta || this.luta.fim || this.cena) return
+    if (this.cena || this.noTitulo) return
+    if (!this.luta) {
+      const pingo = this.pingos.filter((p) => p.y > 40).sort((a, b) => b.y - a.y)[0]
+      if (this.dourada) this.pegarDourada()
+      else if (pingo) this.pegarPingo(pingo.id)
+      else if (this.e.missao === MISSAO_PLACA) this.lerPlaca()
+      return
+    }
+    if (this.luta.fim) return
     const alvo = alvoUrgente(this.luta)
     if (!alvo) return
     this.e.contadores.cliques++

@@ -256,8 +256,9 @@ function Opcoes() {
       <h3>Teclado</h3>
       <dl class="teclas">
         <div><dt><kbd>Espaço</kbd></dt><dd>clica, colhe e bate</dd></div>
-        <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez na batalha</dd></div>
+        <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez, na briga e na horta</dd></div>
         <div><dt><kbd>1</kbd> a <kbd>5</kbd></dt><dd>trocam de aba</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>fecha e volta</dd></div>
         <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
       </dl>
 

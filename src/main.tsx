@@ -22,6 +22,7 @@ import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
 import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
+import { vigiarVoltar } from './ui/volta'
 
 /** Traduz o que o jogo anuncia em aviso na tela. O que dá pra mostrar no lugar onde aconteceu não vira aviso. */
 function anunciar(jogo: Jogo): void {
@@ -101,6 +102,7 @@ async function iniciar(): Promise<void> {
   raiz.replaceChildren() // o Preact 11 monta ao lado do que já existe: sem isto o aviso de carregando fica escondido embaixo
   render(<App />, raiz)
   vigiarAbas()
+  vigiarVoltar()
 
   // o navegador só deixa tocar som depois do primeiro gesto, e com o dedo o gesto é soltar
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) {
