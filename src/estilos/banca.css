@@ -102,8 +102,9 @@
 .etapas li { min-width: 32px; padding: 0 8px 4px; text-align: center; background: color-mix(in srgb, var(--cartaz-letra) 18%, var(--cartaz)); }
 .etapas .feita { background: var(--verde); color: #fff; }
 .etapas .atual { background: var(--marca); color: #fff; }
-.proxima-dados { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
+.proxima-dados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .proxima-dados dt { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); }
+.proxima-dados .desafio dd { color: var(--cartaz-titulo); }
 .veredito { grid-column: 1 / -1; padding: 4px 12px 8px; background: #231c35; color: #fff6dc; }
 .veredito strong { margin-right: 8px; }
 .veredito-moleza strong { color: #7fe89a; }
@@ -195,9 +196,14 @@
 .diario { display: grid; gap: 16px; }
 .passar { display: flex; align-items: center; justify-content: space-between; }
 
+.edicao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 8px 0; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
+.edicao canvas { border: 4px solid #231c35; }
+.edicao strong, .edicao small { display: block; }
+.edicao small { margin-top: 4px; color: var(--letra-fraca); }
+@media (hover: hover) { .edicao:hover { background: var(--parede-viva); } }
+
 .cartao { display: grid; justify-items: center; gap: 16px; }
 .cartao canvas { width: min(378px, 100%); height: auto; border: 4px solid #231c35; image-rendering: auto; }
-.cartao p { text-align: center; color: var(--letra-fraca); }
 
 .numeros div, .teclas div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
 .numeros dd { text-align: right; color: var(--marca); }

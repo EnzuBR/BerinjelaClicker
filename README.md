@@ -14,6 +14,8 @@ A história tem três atos e um final (dois, na verdade). Leva de seis a doze ho
 |---|---|
 | ![Batalha contra o Rei do Agro, com o mapa do Brasil do lado](docs/ato2.png) | ![A fazenda no terceiro ato, de noite, com satélites e a lua sorrindo](docs/ato3.png) |
 
+Cada chefe que cai sai na capa do jornal, e a capa sai do jogo como imagem, pronta pro grupo. O link que vai junto leva o seu tempo, pra quem receber tentar bater.
+
 As 24 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
 
 O jogo salva sozinho no navegador. Pra levar a horta pra outro aparelho, é só copiar o código do save na aba Mais.
@@ -48,7 +50,7 @@ Todo push na `main` passa pelos testes e vai pro ar.
 |---|---|
 | `src/dados` | chefes, falas, preços, skins, missões e notícias. Quase todo o conteúdo se mexe por aqui |
 | `src/jogo` | as regras, sem tela e sem som. Os testes e o robô usam as mesmas |
-| `src/cena` | o palco em canvas: fazenda, batalhas, mapa e o cartão pra mandar no grupo |
+| `src/cena` | o palco em canvas: fazenda, batalhas, mapa e as imagens pra mandar no grupo |
 | `src/ui` | a banca, as abas e as cenas, em Preact |
 | `src/som` | a trilha em MML e os efeitos, sintetizados na hora. Não tem arquivo de áudio |
 | `ferramentas` | o gerador da arte e o robô que mede o ritmo |

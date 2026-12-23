@@ -542,6 +542,7 @@ ICONES = {
     "cesta": (["...B..B...", "..B....B..", ".B......B.", "BBBBBBBBBB", "BDBDBDBDBB", ".BDBDBDBB.", ".BBDBDBDB.", "..BBBBBB.."], {"B": "#dca772", "D": "#8a5742"}),
     "globo": (["...VVVV...", ".VVAAAVVV.", ".VAAAVVVA.", "VVVAAVVAAA", "AVVVAAAVVA", "AAVVAAAVVA", "AAAVAAAAVA", ".AAVVAAAA.", ".AAAVVAAA.", "...AAAA..."], {"V": "#7cc25a", "A": "#3f9fe0"}),
     "jornal": (["WWWWWWWWWW.", "WKKKKKKKKWG", "WWWWWWWWWWG", "WGGGWKKKKWG", "WGGGWWWWWWG", "WGGGWKKKKWG", "WWWWWWWWWWG", "WKKKKKKKKWG", "WWWWWWWWWWG"], {"W": "#ffffff", "K": "#4c4d66", "G": "#a9b0c2"}),
+    "foto": (["WWWWWWWWWW", "WAAAAAYYAW", "WAAAAAYYAW", "WAABBAAAAW", "WABBBBAAAW", "WABBBBGGGW", "WGGGGGGGGW", "WWWWWWWWWW", "WWWWWWWWWW"], {"W": "#ffffff", "A": "#6fb0ee", "Y": "#ffe36b", "B": "#8a6bdb", "G": "#7cc25a"}),
     "controles": ([".YY.......", "GYYGGGGGGG", ".YY.......", "......YY..", "GGGGGGYYGG", "......YY..", "...YY.....", "GGGYYGGGGG", "...YY....."], {"G": "#dfe5ee", "Y": "#f0b429"}),
     "lua": (["...WWYY...", "..WYYO....", ".WYYO.....", "WYYO...S..", "WYYO..SSS.", "WYYY...S..", "YYYYO.....", ".YYYYOO.YO", "..YYYYYYO.", "...OYYOO.."], {"Y": "#ffe36b", "W": "#fffbd0", "O": "#f0b429", "S": "#ffffff"}),
     "mais": (["...GG...", ".GGGGGG.", ".GG..GG.", "GG....GG", "GG....GG", ".GG..GG.", ".GGGGGG.", "...GG..."], {"G": "#dfe5ee"}),

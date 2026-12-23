@@ -195,6 +195,10 @@ export function chefeNaFrase(regiao: number, ciclo: number): string {
   return artigo ? `${artigo} ${nome}` : nome.replace(/^Os /, 'os ')
 }
 
+/** Embaixo da foto da capa. */
+export const legendaDaFoto = (regiao: number, ciclo: number, tempo: number): string =>
+  `${nomeDoChefe(regiao, ciclo)} em ${tempo === 1 ? 'seu único segundo' : `seus ${tempo} segundos`} de resistência.`
+
 export const nomeDoInimigo = (regiao: number, etapa: number, ciclo: number): string =>
   etapa >= 3 ? nomeDoChefe(regiao, ciclo) : falar(REGIOES[regiao].inimigos[etapa].nome, ciclo)
 

@@ -65,6 +65,15 @@ export function vencerBatalha(e: Estado): Avanco {
   return { premio, regiao, skin: ganhou, antes: recorde ? marca : null, fim: e.regioes >= QTD_REGIOES }
 }
 
+/** Anota em quantos segundos o chefe caiu e acerta as contas com quem mandou o link. Desafio perdido continua valendo pra próxima. */
+export function cronometrar(e: Estado, regiao: number, durou: number): { tempo: number; desafio: number | null } {
+  const tempo = Math.max(1, Math.round(durou))
+  e.tempos[regiao] = Math.min(tempo, e.tempos[regiao] ?? Infinity)
+  const deles = e.desafio?.regiao === regiao ? e.desafio.segundos : null
+  if (deles !== null && tempo < deles) e.desafio = null
+  return { tempo, desafio: deles }
+}
+
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
 export const COLHEITA_REFERENCIA = 1e19
 
@@ -94,6 +103,8 @@ export function replantar(e: Estado): Estado {
   n.grafias = [...e.grafias]
   n.panetone = e.panetone
   n.recordes = [...e.recordes]
+  n.tempos = [...e.tempos]
+  n.desafio = e.desafio
   n.colhidasSempre = e.colhidasSempre
   n.ritmo = e.ritmo
   n.opcoes = { ...e.opcoes }

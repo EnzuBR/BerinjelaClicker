@@ -1,0 +1,66 @@
+// A capa da Folha numa imagem de 1080x1350, pra mandar no grupo: a manchete que a pessoa acabou de render e o tempo pra alguém bater.
+import { ENDERECO, enderecoCom } from '../dados/desafio'
+import { CAPAS, JORNAL, legendaDaFoto } from '../dados/historia'
+import { falar } from '../dados/legumes'
+import { atoDaRegiao } from '../dados/regioes'
+import type { Estado } from '../jogo/estado'
+import { marca, novaTela, type Tela } from './atlas'
+import { fotoDoJornal } from './foto'
+import { caber, escrever, quebrar } from './imagem'
+
+const W = 1080
+const H = 1350
+/** margem do papel */
+const M = 60
+const COLUNA = W - 2 * M
+/** quanto cada pixel da foto mede na imagem */
+const P = 6
+/** altura da tarja do pé, onde mora o desafio */
+const TARJA = 180
+
+export function montarCapa(regiao: number, tempo: number | null, e: Estado): Tela {
+  const ato = atoDaRegiao(regiao)
+  const { manchete, linha } = CAPAS[regiao]
+  const { nome, lema } = JORNAL[ato]
+  const fala = (s: string): string => falar(s, e.ciclo)
+  const papel = ato === 3 ? '#dccdf0' : '#f0e8d6'
+  const tinta = ato === 3 ? '#1d1033' : '#231c28'
+  const cor = ato === 3 ? marca()[0] : ato === 2 ? '#a01528' : tinta
+  const [t, g] = novaTela(W, H)
+  const caixa = (c: string, x: number, y: number, w: number, h: number): void => {
+    g.fillStyle = c
+    g.fillRect(x, y, w, h)
+  }
+  caixa(papel, 0, 0, W, H)
+
+  g.font = '132px "Jacquard 12"'
+  g.textAlign = 'center'
+  g.fillStyle = ato === 3 ? cor : tinta
+  g.fillText(fala(nome), W / 2, 152)
+  escrever(g, lema, M, 212, 40, tinta, 'left')
+  escrever(g, `Edição ${regiao + 1}`, W - M, 212, 40, tinta, 'right')
+  caixa(tinta, M, 232, COLUNA, 6)
+  caixa(tinta, M, 244, COLUNA, 6)
+
+  // a manchete no maior tamanho que não come a altura da foto
+  let y = 258
+  const corpo = [200, 190, 180, 170, 160, 150, 140, 130, 120, 110].find((c) => quebrar(g, fala(manchete), c, COLUNA).length * c <= 320) ?? 100
+  for (const l of quebrar(g, fala(manchete), corpo, COLUNA)) escrever(g, l, M, (y += corpo * 0.8), corpo, cor, 'left')
+  y += corpo * 0.2
+  for (const l of quebrar(g, fala(linha), 50, COLUNA)) escrever(g, l, M, (y += 46), 50, '#5a4d50', 'left')
+  y = Math.round(y + 24)
+
+  // a foto fica com a altura que sobrou
+  const legenda = tempo === null ? '' : legendaDaFoto(regiao, e.ciclo, tempo)
+  const fundo = H - TARJA - (legenda ? 72 : 30)
+  const foto = fotoDoJornal(regiao, e, COLUNA / P, Math.floor((fundo - y) / P))
+  g.drawImage(foto, M, y, foto.width * P, foto.height * P)
+  if (legenda) escrever(g, legenda, M, H - TARJA - 28, 40, tinta, 'left')
+
+  caixa('#231c35', 0, H - TARJA, W, TARJA)
+  const grito = tempo === null ? 'E você, já derrubou quem?' : `Quem faz em menos de ${tempo}s?`
+  escrever(g, grito, W / 2, H - 92, caber(g, grito, COLUNA, [100, 90, 80, 70]), '#ffe14d')
+  const onde = (tempo === null ? ENDERECO : enderecoCom({ regiao, segundos: tempo })).replace('https://', '')
+  escrever(g, onde, W / 2, H - 34, caber(g, onde, COLUNA, [50, 40]), '#fff6dc')
+  return t
+}

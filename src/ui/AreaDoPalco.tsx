@@ -141,12 +141,15 @@ function LutaTopo() {
   const nome = nomeDoInimigo(l.regiao, l.etapa, jogo.e.ciclo)
   const veto = l.alvos.find((a) => a.tipo === 'veto')
   const aperto = l.correndo && l.tempo <= 8
+  // meio segundo a menos: é o que falta pro tempo arredondado ainda ficar abaixo do outro
+  const { desafio } = jogo.e
+  const resta = l.chefe && desafio?.regiao === l.regiao ? Math.ceil(desafio.segundos - 0.5 - l.decorrido) : 0
   return (
     <>
       <div class="luta-topo" ref={ref}>
         <p class="luta-nome"><strong>{nome}</strong><span>{curto(l.hp)}</span></p>
         <Barra tom="barra-vida" k={l.hp / l.hpMax} rotulo={`Resistência: ${nome}`} />
-        {!l.fim && <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" /></p>}
+        {!l.fim && <p class={aperto ? 'luta-tempo luta-aperto' : 'luta-tempo'}><Sprite nome="i_ampulheta" escala={2} /><span>{Math.ceil(l.tempo)}s</span><Barra tom="barra-tempo" k={l.tempo / l.tempoMax} rotulo="Tempo" />{resta > 0 && <span class="luta-desafio"><Sprite nome="i_espada" escala={1} /><span>Desafio</span> {resta}s</span>}</p>}
       </div>
       {veto && <div class="proposta" role="status"><strong>Em votação</strong><p>{fala(PROPOSTAS[l.proposta].texto)}</p><Barra k={1 - veto.idade / TEMPO_VOTO} /></div>}
     </>

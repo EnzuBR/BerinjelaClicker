@@ -1,4 +1,5 @@
 // O jogo tem uns quatrocentos textos e duzentos sprites. Aqui se garante que nenhum aponta pro vazio.
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
 import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
@@ -193,6 +194,12 @@ describe('sprites', () => {
     CONQUISTAS.forEach((c) => existe(c.icone))
     existe('i_gorro')
     for (let i = 0; i <= FATIAS; i++) existe(`panetone_${i}`)
+  })
+  it('todo ícone que a tela pede pelo nome existe', () => {
+    const telas = readdirSync('src/ui').map((f) => readFileSync(`src/ui/${f}`, 'utf8')).join()
+    const pedidos = new Set(telas.match(/(?<=')i_[a-z_0-9]+(?=')|(?<=nome=")[a-z_0-9]+(?=")/g))
+    expect(pedidos.size).toBeGreaterThan(20)
+    pedidos.forEach(existe)
   })
   it('todo inimigo e chefe existe, com a pose de derrota', () => {
     for (const g of REGIOES) {

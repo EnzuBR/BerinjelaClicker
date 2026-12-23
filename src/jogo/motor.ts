@@ -10,7 +10,7 @@ import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
 import * as eco from './economia'
-import { DOURADA_VEM, marcarVisto, viu, type Estado, type TipoBonus } from './estado'
+import { DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
 import { armas, palpite, type Dificuldade } from './palpite'
@@ -40,10 +40,12 @@ export interface Visita {
 export type Cena =
   | { tipo: 'abertura' }
   | { tipo: 'ato'; ato: 1 | 2 | 3 }
-  | { tipo: 'dialogo'; falas: Fala[]; regiao: number; depois?: () => void }
-  /** `antes`: o recorde que acabou de cair, em segundos */
-  | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number; antes: number | null }
-  | { tipo: 'jornal'; regiao: number }
+  /** `viraNa`: quem relê vê a conversa de antes e a de depois da briga, uma atrás da outra. É a primeira fala da segunda */
+  | { tipo: 'dialogo'; falas: Fala[]; regiao: number; viraNa?: number; depois?: () => void }
+  /** `antes`: o recorde que acabou de cair. `tempo`: quanto o chefe durou. `desafio`: o tempo que veio no link. Tudo em segundos */
+  | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number; antes: number | null; tempo: number | null; desafio: number | null }
+  /** `arquivo`: saiu do álbum, pra reler */
+  | { tipo: 'jornal'; regiao: number; tempo: number | null; desafio: number | null; arquivo?: boolean }
   | { tipo: 'placa' }
   /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso */
   | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number }
@@ -528,7 +530,7 @@ export class Jogo {
       e.contadores.finais++
       if (paz) e.contadores.pazes++
     }
-    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, antes: a.antes, paz, vistas: 0 }
+    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, antes: a.antes, ...campanha.cronometrar(e, a.regiao, l.decorrido), paz, vistas: 0 }
     this.avisar({ tipo: 'lutaFechou' })
     if (a.regiao === null) return
     if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
@@ -541,12 +543,12 @@ export class Jogo {
     const e = this.e
     const h = e.historia
     if (!h) return
-    const { regiao, paz } = h
+    const { regiao, paz, tempo, desafio } = h
     const falas: Fala[] = paz ? ULTIMA.paz.map((texto) => ({ quem: 'chefe', texto })) : dialogo(regiao, 'depois', e.ciclo)
     const cenas: Cena[] = [{ tipo: 'dialogo', falas, regiao }]
     if (regiao >= QTD_REGIOES - 1) cenas.push({ tipo: 'final', paz })
     else {
-      cenas.push({ tipo: 'conquista', regiao, skin: h.skin, berinjelas: h.berinjelas, gemas: h.gemas, antes: h.antes }, { tipo: 'jornal', regiao })
+      cenas.push({ tipo: 'conquista', regiao, skin: h.skin, berinjelas: h.berinjelas, gemas: h.gemas, antes: h.antes, tempo, desafio }, { tipo: 'jornal', regiao, tempo, desafio })
       const ato = atoDaRegiao(regiao + 1)
       if (ato !== atoDaRegiao(regiao)) cenas.push({ tipo: 'ato', ato })
     }
@@ -662,6 +664,23 @@ export class Jogo {
 
   compartilhou(): void {
     this.e.contadores.compartilhou++
+  }
+
+  /** A pessoa chegou pelo link de alguém. Quem já fez melhor não tem o que bater. */
+  desafiar(d: Desafio): void {
+    if ((this.e.tempos[d.regiao] ?? Infinity) >= d.segundos) this.e.desafio = d
+  }
+
+  /** Abre de novo uma edição da Folha que já saiu. */
+  abrirEdicao(regiao: number): void {
+    this.mostrar({ tipo: 'jornal', regiao, tempo: this.e.tempos[regiao], desafio: null, arquivo: true })
+  }
+
+  /** A conversa inteira com um chefe que já caiu, no lugar do que estiver aberto. */
+  reverConversa(regiao: number): void {
+    const antes = dialogo(regiao, 'antes', this.e.ciclo)
+    this.fila.push({ tipo: 'dialogo', falas: [...antes, ...dialogo(regiao, 'depois', this.e.ciclo)], regiao, viraNa: antes.length })
+    this.avancarCena()
   }
 
   /** A pessoa abriu o jogo de novo: acerta as contas com a raposa e continua o que ficou pela metade. */

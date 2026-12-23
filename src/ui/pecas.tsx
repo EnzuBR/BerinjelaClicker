@@ -2,7 +2,9 @@
 import type { ButtonHTMLAttributes, ComponentChildren, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { alturaDoAtlas, larguraDoAtlas, QUADROS } from '../cena/atlas'
+import { ALTURA_FOTO, fotoDoJornal, LARGURA_FOTO } from '../cena/foto'
 import { heroi, LADO } from '../cena/heroi'
+import type { ResultadoEnvio } from '../cena/imagem'
 import { ALTURA_CENA, medirTela, mirar } from '../cena/janela'
 import type { Folha, Ilustracao } from '../cena/quadrinhos'
 import type { Rosto } from '../dados/regioes'
@@ -49,6 +51,14 @@ export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: st
   return <canvas ref={ref} class="retrato" width={LADO} height={LADO} style={{ width: `${LADO * escala}px`, height: `${LADO * escala}px` }} aria-hidden="true" />
 }
 
+/** A foto da capa de uma edição da Folha. */
+export function Foto({ regiao, largura = LARGURA_FOTO, altura = ALTURA_FOTO, rotulo }: { regiao: number; largura?: number; altura?: number; rotulo?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const e = app.jogo.e
+  useEffect(() => { ref.current!.getContext('2d')!.drawImage(fotoDoJornal(regiao, e, largura, altura), 0, 0) }, [regiao, e.skin, e.ciclo])
+  return <canvas ref={ref} width={largura} height={altura} role="img" aria-label={rotulo} aria-hidden={rotulo ? undefined : true} />
+}
+
 type BotaoProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'class'> & {
   class?: string
   tipo?: 'forte' | 'claro' | 'perigo'
@@ -66,6 +76,28 @@ export function Botao({ tipo = 'forte', aoClicar, desligado = false, foco = fals
     <button {...resto} ref={ref} type="button" class={`botao botao-${tipo} ${c}`} aria-disabled={desligado} onClick={(ev) => { soltar(ev); if (!desligado) aoClicar(); else app.som.efeito('semSaldo') }}>
       {children}
     </button>
+  )
+}
+
+const RESPOSTA: Record<ResultadoEnvio, string> = { enviado: 'Mandado', copiado: 'Baixou, e o link tá copiado', baixado: 'Baixou', cancelado: '' }
+
+/** O botão que manda uma imagem. A resposta sai nele mesmo: com uma cena aberta, aviso só apareceria depois de ela fechar. */
+export function MandarNoGrupo({ tipo, enviar }: { tipo?: 'forte' | 'claro'; enviar: () => Promise<ResultadoEnvio> }) {
+  const [foi, setFoi] = useState('')
+  const relogio = useRef(0)
+  const mandar = async (): Promise<void> => {
+    const r = await enviar()
+    if (r === 'cancelado') return
+    app.jogo.compartilhou()
+    setFoi(RESPOSTA[r])
+    window.clearTimeout(relogio.current)
+    relogio.current = window.setTimeout(() => setFoi(''), 4000)
+  }
+  return (
+    <>
+      <Botao tipo={tipo} aoClicar={() => void mandar()}>{foi || 'Mandar no grupo'}</Botao>
+      <span class="so-leitor" role="status">{foi}</span>
+    </>
   )
 }
 
@@ -91,8 +123,10 @@ export function useRolagem(): { rolo: RefObject<HTMLDivElement | null>; trilho: 
   const rolo = useRef<HTMLDivElement>(null)
   const trilho = useRef<HTMLDivElement>(null)
   const medir = (): void => {
-    const c = rolo.current!
-    const t = trilho.current!
+    const c = rolo.current
+    const t = trilho.current
+    // o navegador ainda entrega a última rolagem de uma tela que acabou de sair
+    if (!c || !t) return
     const sobra = c.scrollHeight - c.clientHeight
     t.hidden = sobra < 8 || c.offsetWidth > c.clientWidth
     if (t.hidden) return

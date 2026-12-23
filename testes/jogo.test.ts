@@ -274,9 +274,9 @@ describe('motor', () => {
     it('história torta no salvamento é ignorada', () => {
       const e = { ...novoEstado(), regioes: 3 }
       const h = { regiao: 2, skin: 'inexistente', berinjelas: 5, gemas: 'x', paz: 1, vistas: -4 }
-      expect(higienizar({ ...e, historia: h })?.historia).toEqual({ regiao: 2, skin: null, berinjelas: 5, gemas: 0, antes: null, paz: false, vistas: 0 })
+      expect(higienizar({ ...e, historia: h })?.historia).toEqual({ regiao: 2, skin: null, berinjelas: 5, gemas: 0, antes: null, tempo: null, desafio: null, paz: false, vistas: 0 })
       for (const historia of [{ ...h, regiao: 1 }, { ...h, regiao: 'a' }, 'oi', null, undefined]) expect(higienizar({ ...e, historia })?.historia).toBeNull()
-      const { j } = reabrir({ ...e, historia: { regiao: 2, skin: null, berinjelas: 1, gemas: 1, antes: null, paz: false, vistas: 9 } })
+      const { j } = reabrir({ ...e, historia: { regiao: 2, skin: null, berinjelas: 1, gemas: 1, antes: null, tempo: null, desafio: null, paz: false, vistas: 9 } })
       expect(j.cena).toBeUndefined()
       expect(j.e.historia).toBeNull()
     })

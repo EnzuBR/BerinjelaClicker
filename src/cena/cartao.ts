@@ -5,10 +5,10 @@ import { atoDaRegiao, NOME_ATO, REGIOES } from '../dados/regioes'
 import { producaoBase, temRaposa } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, de, duracao } from '../jogo/numeros'
-import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
+import { cenario, noChao, novaTela, type Tela } from './atlas'
 import { filtrar, heroi, MEIO, PE, skinAtual } from './heroi'
+import { caber, escrever } from './imagem'
 
-export const ENDERECO = 'https://enzubr.github.io/BerinjelaClicker/'
 /** tamanho em pixels do jogo, e quanto cada um mede na imagem */
 const W = 108
 const H = 135
@@ -19,29 +19,6 @@ const TOPO = 76
 const CARTAZ = 84
 const TINTA = '#231c35'
 const VERMELHO = '#c81e3a'
-
-const letra = (tamanho: number): string => `${tamanho}px "Jersey 10"`
-
-/** Escreve direto na imagem grande: a letra já é feita de quadradinhos e não perde nenhum. O y é o pé da letra. */
-function escrever(g: Pincel, s: string, x: number, y: number, tamanho: number, cor: string, alinha: CanvasTextAlign = 'center', contorno = 0): void {
-  g.font = letra(tamanho)
-  g.textAlign = alinha
-  if (contorno) {
-    g.strokeStyle = TINTA
-    g.lineJoin = 'miter'
-    // a folga fecha o risquinho de céu que sobraria no miolo do C e entre as letras
-    g.lineWidth = contorno * 2 + 4
-    g.strokeText(s, x, y)
-    g.strokeText(s, x, y + contorno)
-  }
-  g.fillStyle = cor
-  g.fillText(s, x, y)
-}
-
-/** O maior tamanho que cabe na largura. */
-function caber(g: Pincel, s: string, largura: number, tamanhos: number[]): number {
-  return tamanhos.find((t) => { g.font = letra(t); return g.measureText(s).width <= largura }) ?? tamanhos[tamanhos.length - 1]
-}
 
 /** A fazenda do ato, com a protagonista do jeito que ela está vestida. Skin que pinta o mundo pinta aqui também. */
 function cenaDoCartao(e: Estado, ato: number): Tela {
@@ -101,41 +78,4 @@ export function montarCartao(e: Estado, grafia: string): Tela {
   caixa(TINTA, 0, H - 7, W, 7)
   escrever(g, 'enzubr.github.io/BerinjelaClicker', (W * P) / 2, (H - 2) * P, 50, '#ffe14d')
   return t
-}
-
-export function textoDoCartao(e: Estado, grafia: string): string {
-  const quanto = e.regioes >= REGIOES.length ? 'O mundo já é meu' : `${e.regioes} de ${REGIOES.length} regiões tomadas`
-  return `${falar(patente(e.regioes), e.ciclo)} no ${grafia} Clicker. ${quanto}. Duvido você chegar aqui.`
-}
-
-/** `baixado`: a imagem foi, mas o navegador não deixou copiar o texto */
-export type ResultadoEnvio = 'enviado' | 'copiado' | 'baixado' | 'cancelado'
-
-/** No celular abre o "compartilhar". No computador baixa a imagem e copia o texto, porque a janela do Windows não ajuda ninguém. */
-export async function mandarNoGrupo(e: Estado, grafia: string): Promise<ResultadoEnvio> {
-  const tela = montarCartao(e, grafia)
-  const texto = `${textoDoCartao(e, grafia)} ${ENDERECO}`
-  const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/png'))
-  if (!blob) return 'cancelado'
-  const arquivo = new File([blob], 'revolucao.png', { type: 'image/png' })
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [arquivo] })) {
-    try {
-      await navigator.share({ files: [arquivo], text: texto })
-      return 'enviado'
-    } catch (erro) {
-      if (erro instanceof DOMException && erro.name === 'AbortError') return 'cancelado'
-    }
-  }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = arquivo.name
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  try {
-    await navigator.clipboard.writeText(texto)
-    return 'copiado'
-  } catch {
-    return 'baixado'
-  }
 }

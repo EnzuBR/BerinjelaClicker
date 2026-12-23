@@ -30,6 +30,12 @@ export interface Contadores {
   tempo: number
 }
 
+/** O tempo de outra pessoa, que chegou pelo link (dados/desafio.ts) e espera alguém bater. */
+export interface Desafio {
+  regiao: number
+  segundos: number
+}
+
 /** O que contar da última região tomada. Fica salvo até a pessoa ver tudo: quem fecha no meio continua de onde parou. */
 export interface Historia {
   regiao: number
@@ -38,6 +44,10 @@ export interface Historia {
   gemas: number
   /** foi recorde: em quantos segundos ela tinha caído no ciclo mais rápido até então */
   antes: number | null
+  /** quantos segundos o chefe durou */
+  tempo: number | null
+  /** e em quantos quem mandou o link derrubou o mesmo chefe */
+  desafio: number | null
   /** a última briga acabou sem golpe final */
   paz: boolean
   /** quantas cenas dela já passaram */
@@ -97,6 +107,9 @@ export interface Estado {
   tempoCiclo: number
   /** segundos jogados quando cada região caiu, no melhor ciclo */
   recordes: (number | null)[]
+  /** segundos de briga até cada chefe cair, na vez mais rápida */
+  tempos: (number | null)[]
+  desafio: Desafio | null
   salvoEm: number
   /** cliques por segundo no meio da briga, medidos nas escaramuças: é com eles que o veredito é feito */
   ritmo: number
@@ -133,6 +146,8 @@ export function novoEstado(agora = 0): Estado {
     vistos: [], grafias: [], lembranca: [], panetone: null,
     tempoCiclo: 0,
     recordes: Array.from({ length: 12 }, () => null),
+    tempos: Array.from({ length: 12 }, () => null),
+    desafio: null,
     salvoEm: agora,
     ritmo: RITMO,
     opcoes: { ...OPCOES_PADRAO },

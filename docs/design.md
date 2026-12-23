@@ -85,6 +85,16 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 - Palco em cima e banca embaixo vale pra tela em pé até 899 px de largura e pra janela até 799. A condição mora em `emPe` (`src/cena/janela.ts`), e o `palco.css` repete a mesma. Celular deitado fica com o palco de um lado e a banca do outro.
 - Tela pequena perde primeiro o enfeite, depois a frase de apoio, e nunca o número nem o botão.
 
+## O que vai pro grupo
+
+O jogo não tem servidor nem ranking. Quem espalha é a pessoa, com uma imagem e um link.
+
+- Cada região que cai vira uma edição da Folha, e a capa sai como imagem de 1080 por 1350, com a foto da briga e o tempo do chefe na legenda. O cartão da revolução é a outra imagem, com os números da partida.
+- O link leva o desafio: `?gaston=31` quer dizer que alguém derrubou o Gaston em 31 segundos. Quem abre é provocado na capa, vê o tempo na ficha da briga e no relógio da luta, e o jornal responde por ele. O tempo só para de valer quando é batido, e atravessa o replantio. A regra e as frases moram em `src/dados/desafio.ts`.
+- Só vão no link o nome do chefe e os segundos. A última cozinha fica de fora, porque contaria o fim pra quem nem começou.
+- As edições ficam guardadas na aba Mais, com a conversa de cada chefe pra reler.
+- O botão responde nele mesmo ("Mandado", "Baixou, e o link tá copiado"), porque aviso não aparece enquanto tem cena aberta. No celular abre o compartilhar do aparelho, no computador baixa a imagem e copia o texto.
+
 ## Datas
 
 Vale o relógio do aparelho, e tudo que depende de data mora em `src/dados/datas.ts`.

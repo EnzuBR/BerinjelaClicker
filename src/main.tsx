@@ -10,6 +10,7 @@ import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
 import { DOURADA } from './cena/palco'
 import { CONQUISTA } from './dados/conquistas'
+import { lerDesafio } from './dados/desafio'
 import { nomeDoInimigo } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
@@ -95,6 +96,8 @@ async function iniciar(): Promise<void> {
   app.jogo = jogo
   app.som = som
   app.palco = null
+  ui.desafio = lerDesafio(location.search)
+  if (ui.desafio) jogo.desafiar(ui.desafio)
   app.salvar = () => {
     if (ui.outraAba) return false
     const ok = salvar(jogo.e, Date.now())

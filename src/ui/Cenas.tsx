@@ -1,21 +1,23 @@
 // Tudo que para o jogo pra contar história: abertura, conversas, conquista, jornal, placa, final e replantio.
 import type { ComponentChildren, RefObject } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { ALTURA_FOTO, fotoDoJornal, LARGURA_FOTO } from '../cena/foto'
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { montarCapa } from '../cena/capa'
+import { mandar } from '../cena/imagem'
 import { digitoDaRegiao } from '../cena/mapa'
 import * as quadrinhos from '../cena/quadrinhos'
 import type { Ilustracao } from '../cena/quadrinhos'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
-import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
+import { textoDaCapa } from '../dados/desafio'
+import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, legendaDaFoto, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import { sementesDoReplantio } from '../jogo/campanha'
 import type { Cena } from '../jogo/motor'
 import { curto, de, duracao } from '../jogo/numeros'
-import { Banco, Creditos, enviarCartao } from './Mais'
+import { Banco, Creditos } from './Mais'
 import { Mapa } from './Mundo'
-import { Botao, calmo, Digitado, Ilustra, Retrato, Sprite, useAvancar, useDigitar, useRolagem } from './pecas'
+import { Botao, calmo, Digitado, Foto, Ilustra, MandarNoGrupo, Retrato, Sprite, useAvancar, useDigitar, useRolagem } from './pecas'
 import { app, fala, useTique } from './vivo'
 
 const avancar = (): void => app.jogo.avancarCena()
@@ -39,7 +41,7 @@ export function CenaAtual() {
     case 'ato': return <Ato key={k} ato={c.ato} />
     case 'dialogo': return <Dialogo key={k} cena={c} />
     case 'conquista': return <Conquista key={k} cena={c} />
-    case 'jornal': return <Jornal key={k} regiao={c.regiao} />
+    case 'jornal': return <Jornal key={k} cena={c} />
     case 'placa': return <Placa key={k} />
     case 'ausencia': return <Ausencia key={k} cena={c} />
     case 'semVigia': return <SemVigia key={k} />
@@ -185,7 +187,7 @@ const GRITO = ['A cozinha é nossa!', 'A feira é nossa!', 'O boteco é nosso!',
 const inteira = (s: number): string => duracao(s).replace(' ', '\u00a0')
 
 function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
-  const { regiao, skin, berinjelas, gemas, antes } = cena
+  const { regiao, skin, berinjelas, gemas, antes, tempo, desafio } = cena
   const ato = atoDaRegiao(regiao)
   const nova = CONSTRUCOES.find((_, i) => regiaoPraLiberar(i) === regiao + 1 && i > 1)
   const s = skin ? SKIN.get(skin) : null
@@ -201,6 +203,7 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
           {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
           {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
           {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{inteira(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {inteira(antes)}.</span></li>}
+          {tempo !== null && desafio !== null && <li class="ganho-largo"><Sprite nome="i_espada" escala={2} /><span>Desafio {tempo < desafio ? 'vencido' : tempo > desafio ? 'perdido' : 'empatado'}: <strong>{tempo}s</strong>, contra {desafio}s.</span></li>}
         </ul>
         <Botao foco aoClicar={avancar}>Ver o jornal</Botao>
       </div>
@@ -209,13 +212,12 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
 }
 
 // ------------------------------------------------------------------ jornal
-function Jornal({ regiao }: { regiao: number }) {
+function Jornal({ cena }: { cena: Extract<Cena, { tipo: 'jornal' }> }) {
+  const { regiao, tempo, desafio, arquivo } = cena
   const capa = CAPAS[regiao]
   const ato = atoDaRegiao(regiao)
   const j = JORNAL[ato]
   const e = app.jogo.e
-  const foto = useRef<HTMLCanvasElement>(null)
-  useEffect(() => { foto.current!.getContext('2d')!.drawImage(fotoDoJornal(regiao, e), 0, 0) }, [regiao])
   useAvancar(avancar)
   return (
     <Cortina rotulo="Jornal" classe="banca-de-jornal">
@@ -227,13 +229,17 @@ function Jornal({ regiao }: { regiao: number }) {
         <h3>{fala(capa.manchete)}</h3>
         <p class="jornal-linha">{fala(capa.linha)}</p>
         <div class="jornal-corpo">
-          <canvas ref={foto} width={LARGURA_FOTO} height={ALTURA_FOTO} role="img" aria-label={`Foto: ${legumeDoCiclo(e.ciclo).nome} e ${chefeNaFrase(regiao, e.ciclo)}`} />
+          <figure>
+            <Foto regiao={regiao} rotulo={`Foto: ${legumeDoCiclo(e.ciclo).nome} e ${chefeNaFrase(regiao, e.ciclo)}`} />
+            {tempo !== null && <figcaption>{legendaDaFoto(regiao, e.ciclo, tempo)}</figcaption>}
+          </figure>
           <p>{fala(capa.texto)}</p>
           <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
         </div>
+        {arquivo && <button type="button" class="jornal-rever" onClick={() => app.jogo.reverConversa(regiao)}>Rever a conversa</button>}
         <footer class="pe">
-          <Botao foco aoClicar={avancar}>Fechar o jornal</Botao>
-          <Botao tipo="claro" aoClicar={() => void enviarCartao()}>Mandar no grupo</Botao>
+          <Botao foco aoClicar={avancar}>Fechar</Botao>
+          <MandarNoGrupo tipo="claro" enviar={() => mandar(montarCapa(regiao, tempo, e), textoDaCapa(regiao, e.ciclo, tempo, desafio), `folha-edicao-${regiao + 1}`)} />
         </footer>
       </article>
     </Cortina>

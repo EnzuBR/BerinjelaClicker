@@ -1,17 +1,19 @@
-// A gaveta: banco genético, diário, cartão, números, opções e créditos.
+// A gaveta: banco genético, diário, jornais, cartão, números, opções e créditos.
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { mandarNoGrupo, montarCartao } from '../cena/cartao'
+import { montarCartao } from '../cena/cartao'
+import { mandar } from '../cena/imagem'
+import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, lerDiario, nomeDoChefe, paginaNova, paginasDoDiario } from '../dados/historia'
+import { CAPAS, CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, JORNAL, lerDiario, nomeDoChefe, paginaNova, paginasDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
-import { QTD_REGIOES } from '../dados/regioes'
+import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import * as eco from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
-import { Botao, Cadeado, escalaDe, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, escalaDe, Foto, MandarNoGrupo, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
@@ -19,6 +21,7 @@ export function Mais() {
   switch (ui.pagina) {
     case 'banco': return <Folha titulo="Banco Genético"><Banco /></Folha>
     case 'diario': return <Folha titulo={fala('Diário {da} {n}')}><Diario /></Folha>
+    case 'jornais': return <Folha titulo={nomeDaFolha()}><Jornais /></Folha>
     case 'cartao': return <Folha titulo="Cartão da revolução"><Cartao /></Folha>
     case 'numeros': return <Folha titulo="Números"><Numeros /></Folha>
     case 'opcoes': return <Folha titulo="Opções"><Opcoes /></Folha>
@@ -42,12 +45,14 @@ function Menu() {
   const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
   const itens: [Pagina, string, string, string][] = [
     ['diario', 'i_folha', fala('Diário {da} {n}'), paginaNova(e) ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
-    ['cartao', 'i_jornal', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
+    ['cartao', 'i_foto', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
     ['opcoes', 'i_controles', 'Opções', 'Som, tela e salvamento'],
     ['creditos', 'i_estrela', 'Créditos', 'Quem fez e quem dormiu'],
   ]
   const [batida, setBatida] = useState(0)
+  const jornais = edicoes(e)
+  if (jornais) itens.splice(1, 0, ['jornais', 'i_jornal', nomeDaFolha(), jornais > 1 ? `${jornais} edições guardadas` : 'A primeira edição'])
   const aberto = PORTAS.banco.aberta(e)
   if (aberto) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
   return (
@@ -127,15 +132,29 @@ function Diario() {
   )
 }
 
-// ------------------------------------------------------------------ cartão
-export async function enviarCartao(): Promise<void> {
-  const r = await mandarNoGrupo(app.jogo.e, ui.grafia)
-  if (r === 'cancelado') return
-  app.jogo.compartilhou()
-  if (r === 'enviado') return
-  avisar({ tipo: 'sistema', titulo: 'Cartão baixado', texto: r === 'copiado' ? 'O texto com o link já está copiado. É só colar no grupo.' : 'O link do jogo está escrito nele. É só mandar no grupo.', icone: 'i_jornal' })
+// ------------------------------------------------------------------ jornais
+/** Uma por região tomada neste ciclo. A última cozinha não saiu em jornal nenhum. */
+const edicoes = (e: Estado): number => Math.min(e.regioes, CAPAS.length)
+const nomeDaFolha = (): string => fala(JORNAL[atoDaRegiao(edicoes(app.jogo.e) - 1)].nome)
+
+function Jornais() {
+  const { jogo } = app
+  const e = jogo.e
+  return (
+    <ul class="edicoes">
+      {CAPAS.slice(0, edicoes(e)).map((capa, r) => (
+        <li key={r}>
+          <button type="button" class="edicao" onClick={(ev) => { soltar(ev); jogo.abrirEdicao(r) }}>
+            <Foto regiao={r} largura={100} altura={72} />
+            <span><strong>{fala(capa.manchete)}</strong><small>Edição {r + 1}. {nomeDoChefe(r, e.ciclo)}{e.tempos[r] !== null && ` em ${e.tempos[r]}s`}</small></span>
+          </button>
+        </li>
+      )).reverse()}
+    </ul>
+  )
 }
 
+// ------------------------------------------------------------------ cartão
 function Cartao() {
   const ref = useRef<HTMLCanvasElement>(null)
   const e = app.jogo.e
@@ -148,9 +167,8 @@ function Cartao() {
   }, [e.regioes, e.skin, e.ciclo])
   return (
     <div class="cartao">
-      <Botao aoClicar={() => void enviarCartao()}>Mandar no grupo</Botao>
+      <MandarNoGrupo enviar={() => mandar(ref.current!, textoDoCartao(e), 'revolucao')} />
       <canvas ref={ref} role="img" aria-label="Prévia do cartão com a sua skin, as regiões tomadas e a produção" />
-      <p>No celular abre o compartilhar. No computador baixa a imagem e copia o link.</p>
     </div>
   )
 }

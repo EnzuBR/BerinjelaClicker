@@ -2,6 +2,7 @@
 // editado na mão não pode derrubar o jogo.
 import { CONQUISTA } from '../dados/conquistas'
 import { FATIAS } from '../dados/datas'
+import { valeDesafio } from '../dados/desafio'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
@@ -14,13 +15,16 @@ const numero = (v: unknown, padrao = 0, min = 0, max = 1e300): number => (typeof
 const inteiro = (v: unknown, padrao = 0, min = 0, max = 1e9): number => Math.floor(numero(v, padrao, min, max))
 const textos = (v: unknown, vale: (s: string) => boolean = () => true): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && s.length < 80 && vale(s)))] : []
+/** Um número por região, ou nada. */
+const marcas = (v: unknown): (number | null)[] => Array.from({ length: 12 }, (_, i) => (Array.isArray(v) && numero(v[i])) || null)
 
 /** Só a última região tomada pode ter história por contar. */
 function historiaPendente(v: unknown, regioes: number): Historia | null {
   if (!ehObjeto(v) || !regioes || v.regiao !== regioes - 1) return null
   return {
     regiao: v.regiao, skin: typeof v.skin === 'string' && SKIN.has(v.skin) ? v.skin : null,
-    berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), antes: numero(v.antes) || null, paz: v.paz === true, vistas: inteiro(v.vistas),
+    berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), antes: numero(v.antes) || null,
+    tempo: inteiro(v.tempo) || null, desafio: inteiro(v.desafio) || null, paz: v.paz === true, vistas: inteiro(v.vistas),
   }
 }
 
@@ -64,8 +68,10 @@ export function higienizar(bruto: unknown): Estado | null {
   e.grafias = textos(bruto.grafias)
   if (ehObjeto(bruto.panetone)) e.panetone = { dia: inteiro(bruto.panetone.dia), fatias: inteiro(bruto.panetone.fatias, 0, 0, FATIAS) }
   e.tempoCiclo = numero(bruto.tempoCiclo)
-  const marcas = Array.isArray(bruto.recordes) ? bruto.recordes : []
-  e.recordes = e.recordes.map((_, i) => (typeof marcas[i] === 'number' && Number.isFinite(marcas[i]) && marcas[i] > 0 ? marcas[i] : null))
+  e.recordes = marcas(bruto.recordes)
+  e.tempos = marcas(bruto.tempos)
+  const { regiao, segundos } = ehObjeto(bruto.desafio) ? bruto.desafio : {}
+  if (valeDesafio(regiao, segundos)) e.desafio = { regiao: Number(regiao), segundos: Number(segundos) }
   e.salvoEm = numero(bruto.salvoEm)
   e.ritmo = numero(bruto.ritmo, RITMO, 3, 12)
   const op = ehObjeto(bruto.opcoes) ? bruto.opcoes : {}

@@ -322,7 +322,12 @@ export class Palco {
     const c = jogo.cena
     const filtro = skinAtual(jogo.e.skin).filtro
     const naHorta = c?.tipo !== 'dialogo' && !jogo.luta
-    if (c?.tipo === 'dialogo') this.batalha.conversar(v, c.regiao, c.falas, this.passoFala, jogo.e.regioes > c.regiao)
+    if (c?.tipo === 'dialogo') {
+      const { falas, regiao, viraNa } = c
+      const virou = viraNa === undefined ? jogo.e.regioes > regiao : this.passoFala >= viraNa
+      const de = virou && viraNa ? viraNa : 0
+      this.batalha.conversar(v, regiao, falas.slice(de), this.passoFala - de, virou)
+    }
     else if (jogo.luta) this.batalha.pintar(v)
     else {
       this.contar(v)

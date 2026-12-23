@@ -117,7 +117,7 @@ a, button { text-underline-offset: 4px; text-decoration-skip-ink: none; }
 /* o jogo dá foco sozinho a alguns botões, e o anel só interessa a quem está no teclado (main.tsx diz qual é) */
 :root:not([data-entrada='tecla']) :is(button, a):focus-visible { outline-color: transparent; }
 /* o que encosta na borda da caixa mostra o foco por dentro */
-:is(.item, .gaveta, .aba, .letreiro, .gene, .cabide):focus-visible { outline-offset: -4px; }
+:is(.item, .gaveta, .aba, .letreiro, .gene, .cabide, .edicao):focus-visible { outline-offset: -4px; }
 
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .invisivel { visibility: hidden; }

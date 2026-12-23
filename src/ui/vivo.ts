@@ -3,12 +3,13 @@ import { useEffect, useReducer } from 'preact/hooks'
 import { emPe } from '../cena/janela'
 import type { Palco } from '../cena/palco'
 import { falar } from '../dados/legumes'
+import type { Desafio } from '../jogo/estado'
 import type { Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
 
 export type Aba = 'horta' | 'batalha' | 'skins' | 'trofeus' | 'mais'
-export type Pagina = 'menu' | 'banco' | 'diario' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
+export type Pagina = 'menu' | 'banco' | 'diario' | 'jornais' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
 
 export interface Aviso {
   id: number
@@ -54,6 +55,8 @@ interface Interface {
   notas: string[]
   /** o que a tela mostra só com desenho, pra leitor de tela */
   dito: string
+  /** o que veio no link de quem mandou a pessoa pra cá, pra capa contar */
+  desafio: Desafio | null
   /** na capa, a janela de trazer a partida de outro aparelho está aberta */
   trazendo: boolean
   /** outra aba do navegador assumiu a partida */
@@ -64,7 +67,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', trazendo: false, outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', desafio: null, trazendo: false, outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }

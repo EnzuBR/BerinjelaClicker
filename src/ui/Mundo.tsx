@@ -2,9 +2,9 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { ALTURA_MAPA, LARGURA_MAPA, pintarMapa, type VistaMapa } from '../cena/mapa'
 import { nomeDoChefe } from '../dados/historia'
-import { atoDaRegiao, NOME_ATO, QTD_REGIOES, REGIOES } from '../dados/regioes'
+import { atoDaRegiao, NOME_ATO, QTD_REGIOES, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { recompensaBatalha, sementesDoReplantio, vidaInimigo } from '../jogo/campanha'
-import { temGene } from '../jogo/economia'
+import { forca, temGene } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
 import type { Dificuldade } from '../jogo/palpite'
@@ -64,6 +64,8 @@ function Proxima({ e }: { e: Estado }) {
       </div>
       <dl class="proxima-dados">
         <div><dt>Resistência</dt><dd>{curto(vidaInimigo(e, e.regioes, e.etapa))}</dd></div>
+        <div><dt>Tempo</dt><dd>{(chefe ? g.tempo : TEMPO_ESCARAMUCA) + forca(e).tempoLuta}s</dd></div>
+        {chefe && e.desafio?.regiao === e.regioes && <div class="desafio"><dt>Desafio</dt><dd>{e.desafio.segundos}s</dd></div>}
         <div><dt>Prêmio</dt><dd>{curto(premio.berinjelas)} <Sprite nome="i_berinjela" escala={1} /></dd></div>
         <div><dt>Gemas</dt><dd>{curto(premio.gemas)} <Sprite nome="i_gema" escala={1} /></dd></div>
       </dl>
