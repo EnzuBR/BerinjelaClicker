@@ -7,11 +7,12 @@ import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
 import { MELHORIAS } from '../src/dados/melhorias'
-import { MISSOES, MISSOES_SEM_FIM } from '../src/dados/missoes'
+import { MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM } from '../src/dados/missoes'
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import { SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
+import { recompensaBatalha } from '../src/jogo/campanha'
 import { novoEstado } from '../src/jogo/estado'
 import { sorteador } from '../src/jogo/numeros'
 
@@ -35,6 +36,12 @@ describe('missões', () => {
     for (const m of pedidos) expect(banca.has(m.item!), m.texto).toBe(true)
     // quem manda comprar uma melhoria usa o nome que está no cartaz
     for (const m of pedidos.filter((o) => MELHORIAS.some((x) => x.id === o.item))) expect(m.texto).toContain(banca.get(m.item!)!.nome)
+  })
+  it('quem recebe a missão da skin já juntou gema pra mais barata, e só pra ela', () => {
+    const juntou = MISSOES.slice(0, MISSAO_SKIN).reduce((a, m) => a + m.premio, 0) + recompensaBatalha(novoEstado(), 0, 0).gemas
+    const [primeira, segunda] = SKINS.flatMap((s) => (s.preco ? [s.preco] : [])).sort((a, b) => a - b)
+    expect(juntou).toBeGreaterThanOrEqual(primeira)
+    expect(juntou).toBeLessThan(segunda)
   })
 })
 

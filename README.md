@@ -37,7 +37,7 @@ npm run dev
 |---|---|
 | `npm test` | confere as regras, os textos e o ritmo da campanha |
 | `npm run build` | gera o site em `dist/` |
-| `npm run simular` | um robô joga a campanha inteira e mostra a que horas cada região cai |
+| `npm run simular` | um robô joga a campanha inteira e mostra a que horas cada região cai e cada skin fica ao alcance |
 | `npm run arte` | redesenha toda a pixel art (precisa de Python 3.10 ou mais novo, com Pillow e numpy) |
 
 Todo push na `main` passa pelos testes e vai pro ar.

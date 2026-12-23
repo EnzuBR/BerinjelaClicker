@@ -25,7 +25,7 @@ export function recompensaBatalha(e: Estado, regiao: number, etapa: number): Pre
   const base = producaoBase(e)
   return {
     berinjelas: Math.ceil(Math.max(20 * (regiao + 1), base * (chefe ? 240 : 60))),
-    gemas: chefe ? 1000 + regiao * 100 : 150 + regiao * 10,
+    gemas: chefe ? 1000 + regiao * 100 : 100 + regiao * 10,
   }
 }
 

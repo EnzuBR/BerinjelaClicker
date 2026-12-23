@@ -37,8 +37,8 @@ describe('motor', () => {
     passar(j, 1)
     expect(j.e.contadores.cliques).toBe(10)
     expect(j.e.missao).toBe(1)
-    expect(j.e.gemas).toBeGreaterThanOrEqual(1000)
-    expect(ev.find((x) => x.tipo === 'missao')).toMatchObject({ numero: 1, premio: 1000 })
+    expect(j.e.gemas).toBe(MISSOES[0].premio)
+    expect(ev.find((x) => x.tipo === 'missao')).toMatchObject({ numero: 1, premio: MISSOES[0].premio })
   })
 
   it('no começo o narrador só interrompe uma vez, o resto ele fala no letreiro', () => {

@@ -1,10 +1,10 @@
 // O jogo em si: junta estado, relógio, batalha, dourada, missões e a fila de cenas.
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
-import { CONQUISTA, CONQUISTAS, PREMIO_CONQUISTA } from '../dados/conquistas'
+import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, guerraAberta, missaoAtual, MISSAO_GUERRA, PREMIO_MISSAO } from '../dados/missoes'
+import { basePraMissao, guerraAberta, missaoAtual, MISSAO_GUERRA } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
@@ -200,11 +200,11 @@ export class Jogo {
       if (m.feito >= m.alvo) {
         e.missao++
         e.missaoBase = basePraMissao(e)
-        e.gemas += PREMIO_MISSAO
+        e.gemas += m.premio
         this.esperaMissao = 1.6
         // uma coisa de cada vez: a visita espera o cartão da missão comemorar
         this.sossego = Math.max(this.sossego, 1.8)
-        this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: PREMIO_MISSAO })
+        this.avisar({ tipo: 'missao', numero: m.numero, texto: m.texto, premio: m.premio })
       }
     }
     this.esperaConquista -= dt
@@ -225,7 +225,6 @@ export class Jogo {
     const e = this.e
     if (e.conquistas.includes(id) || !CONQUISTA.has(id)) return
     e.conquistas.push(id)
-    e.gemas += PREMIO_CONQUISTA
     this.avisar({ tipo: 'conquista', id })
   }
 

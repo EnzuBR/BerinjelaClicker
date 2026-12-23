@@ -1,9 +1,10 @@
 // Um jogador de mentira, usado pelo simulador e pelos testes de ritmo. Não entra no pacote do site.
-import { CONQUISTAS, PREMIO_CONQUISTA } from '../dados/conquistas'
+import { CONQUISTAS } from '../dados/conquistas'
 import { CONSTRUCOES, CRESCIMENTO, NIVEIS_EM } from '../dados/construcoes'
 import { MELHORIA, MELHORIAS } from '../dados/melhorias'
-import { missaoAtual, MISSOES, PREMIO_MISSAO } from '../dados/missoes'
+import { basePraMissao, missaoAtual, MISSOES } from '../dados/missoes'
 import { REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
+import { SKINS } from '../dados/skins'
 import { recompensaBatalha, vidaInimigo } from './campanha'
 import * as eco from './economia'
 import { DOURADA_VEM, novoEstado, type Estado } from './estado'
@@ -52,7 +53,8 @@ export interface Resultado {
   /** maior tempo sem nada pra comprar */
   maiorEspera1h: number
   maiorEsperaDepois: number
-  gemas: number
+  /** cada vez que entrou gema: o instante e quanto */
+  gemas: [number, number][]
   derrotas: number
 }
 
@@ -89,7 +91,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
   let ultimaCompra = 0
   let maior1h = 0
   let maiorDepois = 0
-  let gemas = 0
+  const gemas: [number, number][] = []
   let derrotas = 0
   let proximaTentativa = 0
   let apanhou = false
@@ -141,6 +143,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     if (ativo()) {
       const c = naHorta * dt
       e.contadores.cliques += c
+      e.contadores.criticos += c * f.critico
       e.cliquesCiclo += c
       eco.colher(e, eco.valorClique(e, f) * c * (1 + f.critico * 6))
     }
@@ -162,15 +165,15 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       const m = missaoAtual(e)
       const texto = MISSOES[e.missao]?.texto ?? ''
       const feita = m.feito >= m.alvo || /skin|placa/.test(texto)
-      if (!feita || e.missao >= MISSOES.length) break
+      if (!feita) break
       e.missao++
-      gemas += PREMIO_MISSAO
+      e.missaoBase = basePraMissao(e)
+      gemas.push([t, m.premio])
     }
     if (Math.floor(t) % 5 === 0) for (const q of CONQUISTAS) {
       if (!vistas.has(q.id) && q.quando?.(e)) {
         vistas.add(q.id)
         e.conquistas.push(q.id)
-        gemas += PREMIO_CONQUISTA
       }
     }
     // compras
@@ -207,7 +210,7 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
         eco.colher(e, eco.producaoBase(e) * gasto)
         const p = recompensaBatalha(e, e.regioes, e.etapa)
         eco.colher(e, p.berinjelas)
-        gemas += p.gemas
+        gemas.push([t, p.gemas])
         e.contadores.vitorias++
         if (e.etapa >= 3) {
           marcos.push({ tempo: t, producao: eco.producaoBase(e), clique: a.clique, construcoes: [...e.construcoes] })
@@ -219,6 +222,22 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     }
   }
   return { estado: e, regioes: marcos, compras, maiorEspera1h: maior1h, maiorEsperaDepois: maiorDepois, gemas, derrotas }
+}
+
+const LOJA = SKINS.flatMap((x) => (x.preco ? [x.preco] : [])).sort((a, b) => a - b)
+
+/** A que horas cada skin da loja fica ao alcance de quem compra sempre a mais barata que falta. */
+export function guardaRoupa(gemas: [number, number][]): number[] {
+  const horas: number[] = []
+  let caixa = 0
+  for (const [t, n] of gemas) {
+    caixa += n
+    while (horas.length < LOJA.length && caixa >= LOJA[horas.length]) {
+      caixa -= LOJA[horas.length]
+      horas.push(t)
+    }
+  }
+  return horas
 }
 
 /** Segundos de renda que cada melhoria deve custar quando a região dela cai. */

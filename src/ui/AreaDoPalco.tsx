@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { DOURADA, Palco } from '../cena/palco'
 import { nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { missaoAtual, PREMIO_MISSAO } from '../dados/missoes'
+import { missaoAtual } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
 import { PROPOSTAS, REGIOES } from '../dados/regioes'
 import { producao } from '../jogo/economia'
@@ -65,7 +65,7 @@ function Missao() {
   const miolo = (
     <>
       <span class="missao-n">Missão {m.numero}</span>
-      <span class="missao-premio">{curto(PREMIO_MISSAO)} <Sprite nome="i_gema" escala={1} /></span>
+      <span class="missao-premio">{curto(m.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{fala(m.texto)}</span>
       {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
       {m.alvo > 1 && <span class="missao-conta">{curto(m.feito)}/{curto(m.alvo)}</span>}

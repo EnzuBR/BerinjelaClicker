@@ -1,10 +1,12 @@
-// As missões, em fila, uma por vez, como na v1. Cada uma paga 1.000 gemas.
+// As missões, em fila, uma por vez, como na v1. As que se resolvem sozinhas pagam pouco; chefe paga bem.
 import { producaoBase } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { CONSTRUCOES } from './construcoes'
 
 export interface Missao {
   texto: string
+  /** em gemas */
+  premio: number
   alvo: number
   quanto: (e: Estado) => number
   /** onde a pessoa resolve isso (a interface destaca a aba) */
@@ -13,60 +15,58 @@ export interface Missao {
   item?: string
 }
 
-export const PREMIO_MISSAO = 1000
-
 const indice = (id: string): number => CONSTRUCOES.findIndex((c) => c.id === id)
-const ter = (id: string, qtd: number, texto: string): Missao => ({ texto, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta', item: id })
-const comprar = (id: string, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
-const derrotar = (regiao: number, texto: string): Missao => ({ texto, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
-const cliques = (n: number, texto: string): Missao => ({ texto, alvo: n, quanto: (e) => e.contadores.cliques })
+const ter = (id: string, qtd: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta', item: id })
+const comprar = (id: string, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
+const derrotar = (regiao: number, texto: string): Missao => ({ texto, premio: 500, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
+const cliques = (n: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: n, quanto: (e) => e.contadores.cliques })
 
 export const MISSOES: Missao[] = [
-  cliques(10, 'Clique {na} {n} 10 vezes'),
-  ter('mudinha', 1, 'Compre uma Mudinha'),
-  comprar('click_1', 'Compre a melhoria Click'),
-  ter('mudinha', 5, 'Tenha 5 Mudinhas'),
-  ter('fazendeiro', 1, 'Contrate um Fazendeiro'),
-  { texto: 'Vença o Garfo', alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'batalha' },
-  comprar('raposa', 'Contrate a Raposa de guarda'),
-  { texto: 'Gaste suas gemas numa skin nova', alvo: 1, quanto: (e) => e.skins.length - 1, aba: 'skins' },
+  cliques(10, 100, 'Clique {na} {n} 10 vezes'),
+  ter('mudinha', 1, 100, 'Compre uma Mudinha'),
+  comprar('click_1', 100, 'Compre a melhoria Click'),
+  ter('mudinha', 5, 100, 'Tenha 5 Mudinhas'),
+  ter('fazendeiro', 1, 100, 'Contrate um Fazendeiro'),
+  { texto: 'Vença o Garfo', premio: 500, alvo: 1, quanto: (e) => (e.regioes > 0 || e.etapa > 0 ? 1 : 0), aba: 'batalha' },
+  comprar('raposa', 500, 'Contrate a Raposa de guarda'),
+  { texto: 'Gaste suas gemas numa skin nova', premio: 200, alvo: 1, quanto: (e) => e.skins.length - 1, aba: 'skins' },
   derrotar(0, 'Derrote a Dona Neide'),
-  ter('barraca', 1, 'Monte uma Barraca de Feira'),
-  comprar('pesticida_1', 'Compre os Pesticidas'),
-  { texto: 'Pegue {uma} {l} {dourada}', alvo: 1, quanto: (e) => e.contadores.douradas },
-  ter('fazendeiro', 15, 'Tenha 15 Fazendeiros'),
+  ter('barraca', 1, 300, 'Monte uma Barraca de Feira'),
+  comprar('pesticida_1', 300, 'Compre os Pesticidas'),
+  { texto: 'Pegue {uma} {l} {dourada}', premio: 300, alvo: 1, quanto: (e) => e.contadores.douradas },
+  ter('fazendeiro', 15, 300, 'Tenha 15 Fazendeiros'),
   derrotar(1, 'Derrote o Seu Osvaldo'),
-  ter('kombi', 5, 'Tenha 5 Kombis da Colheita'),
-  cliques(1000, 'Dê 1.000 cliques'),
-  { texto: 'Produza 1.000 por segundo', alvo: 1000, quanto: (e) => producaoBase(e) },
+  ter('kombi', 5, 300, 'Tenha 5 Kombis da Colheita'),
+  cliques(1000, 300, 'Dê 1.000 cliques'),
+  { texto: 'Produza 1.000 por segundo', premio: 300, alvo: 1000, quanto: (e) => producaoBase(e) },
   derrotar(2, 'Derrote o Garçom Jair'),
-  { texto: 'Leia a placa do celeiro, na fazenda', alvo: 1, quanto: (e) => (e.vistos.some((v) => v.startsWith('placa')) ? 1 : 0) },
-  ter('boteco', 5, 'Abra 5 Botecos {Roxos}'),
-  comprar('super_2', 'Compre o Super Click Turbo'),
+  { texto: 'Leia a placa do celeiro, na fazenda', premio: 300, alvo: 1, quanto: (e) => (e.vistos.some((v) => v.startsWith('placa')) ? 1 : 0) },
+  ter('boteco', 5, 300, 'Abra 5 Botecos {Roxos}'),
+  comprar('super_2', 300, 'Compre o Super Click Turbo'),
   derrotar(3, 'Derrote o Chef Gaston'),
-  ter('barraca', 30, 'Tenha 30 Barracas de Feira'),
-  ter('estufa', 5, 'Construa 5 Estufas Gourmet'),
+  ter('barraca', 30, 300, 'Tenha 30 Barracas de Feira'),
+  ter('estufa', 5, 300, 'Construa 5 Estufas Gourmet'),
   derrotar(4, 'Derrote Kléber Fit'),
-  ter('robo', 5, 'Ligue 5 Plantas Robotizadas'),
-  cliques(5000, 'Dê 5.000 cliques'),
+  ter('robo', 5, 400, 'Ligue 5 Plantas Robotizadas'),
+  cliques(5000, 400, 'Dê 5.000 cliques'),
   derrotar(5, 'Derrote os Três Jurados'),
-  ter('tv', 5, 'Coloque 5 TVs {L} no ar'),
-  { texto: 'Pegue 25 {ls} {douradas}', alvo: 25, quanto: (e) => e.contadores.douradas },
+  ter('tv', 5, 400, 'Coloque 5 TVs {L} no ar'),
+  { texto: 'Pegue 25 {ls} {douradas}', premio: 400, alvo: 25, quanto: (e) => e.contadores.douradas },
   derrotar(6, 'Derrote o Rei do Agro'),
-  ter('predio', 5, 'Erga 5 Latifúndios Verticais'),
+  ter('predio', 5, 400, 'Erga 5 Latifúndios Verticais'),
   derrotar(7, 'Derrote o Deputado Alcatra'),
-  ter('ministerio', 5, 'Inaugure 5 Ministérios'),
+  ter('ministerio', 5, 500, 'Inaugure 5 Ministérios'),
   derrotar(8, 'Derrote o Tio Combo'),
-  ter('satelite', 5, 'Lance 5 Satélites'),
+  ter('satelite', 5, 500, 'Lance 5 Satélites'),
   derrotar(9, 'Derrote La Nonna'),
-  ter('planeta', 5, 'Tenha 5 Planetas {L}'),
+  ter('planeta', 5, 500, 'Tenha 5 Planetas {L}'),
   derrotar(10, 'Derrote Madame Fouet'),
   derrotar(11, 'Volte pra onde tudo começou'),
 ]
 
 /** A missão que apresenta as batalhas: até ela, ninguém sabe que existe guerra. */
 export const MISSAO_GUERRA = MISSOES.findIndex((m) => m.aba === 'batalha')
-const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
+export const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
 
 // Cada parte do jogo entra na conversa quando a história chega nela. Quem acabou de abrir tem uma coisa só pra olhar.
 export const guerraAberta = (e: Estado): boolean => e.missao >= MISSAO_GUERRA || e.contadores.batalhas > 0 || e.regioes > 0 || e.ciclo > 1
@@ -74,6 +74,7 @@ export const provadorAberto = (e: Estado): boolean => e.missao >= MISSAO_SKIN ||
 export const estanteAberta = (e: Estado): boolean => e.regioes > 0 || e.ciclo > 1
 
 /** Depois da fila, o serviço não acaba nunca. */
+export const PREMIO_SEM_FIM = 500
 export const MISSOES_SEM_FIM: { texto: string; alvo: number; contador: (e: Estado) => number }[] = [
   { texto: 'Dê mais 2.000 cliques', alvo: 2000, contador: (e) => e.contadores.cliques },
   { texto: 'Pegue mais 8 {ls} {douradas}', alvo: 8, contador: (e) => e.contadores.douradas },
@@ -84,6 +85,7 @@ export const MISSOES_SEM_FIM: { texto: string; alvo: number; contador: (e: Estad
 export interface MissaoAtual {
   numero: number
   texto: string
+  premio: number
   alvo: number
   feito: number
   aba?: Missao['aba']
@@ -94,10 +96,10 @@ export function missaoAtual(e: Estado): MissaoAtual {
   const i = e.missao
   if (i < MISSOES.length) {
     const m = MISSOES[i]
-    return { numero: i + 1, texto: m.texto, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.quanto(e))), aba: m.aba, item: m.item }
+    return { numero: i + 1, texto: m.texto, premio: m.premio, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.quanto(e))), aba: m.aba, item: m.item }
   }
   const m = MISSOES_SEM_FIM[(i - MISSOES.length) % MISSOES_SEM_FIM.length]
-  return { numero: i + 1, texto: m.texto, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.contador(e) - e.missaoBase)) }
+  return { numero: i + 1, texto: m.texto, premio: PREMIO_SEM_FIM, alvo: m.alvo, feito: Math.min(m.alvo, Math.max(0, m.contador(e) - e.missaoBase)) }
 }
 
 /** Prepara o contador de partida da missão que acabou de entrar. */

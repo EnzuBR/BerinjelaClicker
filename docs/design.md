@@ -31,6 +31,7 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Melhoria que a pessoa ainda não pode pagar mostra a etiqueta enchendo. Já foi um relógio, e parecia que a melhoria estava trancada até ele zerar.
 - Bônus dourado na batalha ajuda, mas vale bem menos que na horta: chefe não pode depender de sorte.
 - Skin nunca mexe em número.
+- Gema só serve pra comprar skin. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
 Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de quatro horas e meia a oito horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de catorze. Gente de verdade demora um pouco mais.
 

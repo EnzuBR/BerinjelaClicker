@@ -60,7 +60,7 @@ export const SKINS: Skin[] = [
   },
   // ------------------------------------------------ Brasil
   {
-    id: 'praia', nome: 'Vendedora de Mate', grupo: 'brasil', preco: 2500, frase: 'Mate, limão e sublevação.',
+    id: 'praia', nome: 'Vendedora de Mate', grupo: 'brasil', preco: 1500, frase: 'Mate, limão e sublevação.',
     fantasia: 'praia', particulas: ['p_gota', 'p_sol'], voo: 'queda', som: 'onda', reacao: 'danca',
     falas: ['Olha o maaate!', 'Biscoito, só amanhã.', 'Tá quente ou é a revolução?', 'Passa protetor na casca.', 'Vai um gole?'],
   },

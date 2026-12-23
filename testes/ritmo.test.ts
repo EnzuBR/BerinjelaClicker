@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { GENES } from '../src/dados/genetica'
 import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
 import type { Estado } from '../src/jogo/estado'
-import { simularCampanha } from '../src/jogo/robo'
+import { guardaRoupa, simularCampanha } from '../src/jogo/robo'
 
 const HORA = 3600
 
@@ -39,6 +39,16 @@ describe('ritmo da campanha', () => {
     const fera = simularCampanha({ semente: 7, naHorta: 7, perfil: { cps: 9, reacao: 0.28, mira: 0.15, pontaria: 0.95 } })
     expect(fera.regioes[0].tempo).toBeGreaterThan(6 * 60)
     expect(fera.estado.tempoCiclo).toBeGreaterThan(3.5 * HORA)
+  })
+  it('a primeira skin vem logo, a segunda só lá pelo primeiro chefe, e a loja não acaba na primeira campanha', () => {
+    for (const p of partidas) {
+      const horas = guardaRoupa(p.gemas)
+      expect(horas[0]).toBeLessThan(6 * 60)
+      expect(horas[1]).toBeGreaterThan(9 * 60)
+      expect(horas.filter((t) => t < HORA).length).toBeLessThanOrEqual(4)
+      expect(horas.length).toBeGreaterThanOrEqual(7)
+      expect(horas.length).toBeLessThanOrEqual(9)
+    }
   })
   it('ninguém fica olhando pra tela sem ter o que comprar', () => {
     for (const p of partidas) {

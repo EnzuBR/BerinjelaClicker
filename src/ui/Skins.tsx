@@ -34,7 +34,7 @@ export function Skins() {
           {minha ? <Botao aoClicar={usar} desligado={e.skin === s.id}>{e.skin === s.id ? 'Vestida' : 'Vestir'}</Botao>
             : s.preco ? <Botao aoClicar={usar} desligado={e.gemas < s.preco}>Comprar por {curto(s.preco)} <Sprite nome="i_gema" escala={1} /></Botao>
               : <p class="provador-como">{s.como}</p>}
-          {!minha && s.preco && e.gemas < s.preco ? <p class="provador-como">Faltam {curto(s.preco - e.gemas)} gemas. Missão e chefe pagam bem.</p> : null}
+          {!minha && s.preco && e.gemas < s.preco ? <p class="provador-como">Faltam {curto(s.preco - e.gemas)} gemas. Quem paga bem é chefe.</p> : null}
         </div>
       </section>
       <p class="provador-nota">Skin muda a cara, o som, as falas e as partículas. Os números continuam iguais.</p>

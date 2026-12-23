@@ -1,4 +1,4 @@
-// Conquistas. Cada uma rende +1% de produção pra sempre, e algumas gemas.
+// Conquistas. Cada uma rende +1% de produção pra sempre.
 import { producaoBase } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { CONSTRUCOES } from './construcoes'
@@ -14,8 +14,6 @@ export interface Conquista {
   /** condição verificada sozinha; sem ela, o jogo entrega na hora certa */
   quando?: (e: Estado) => boolean
 }
-
-export const PREMIO_CONQUISTA = 200
 
 const unidades = (id: string, n: number) => {
   const i = CONSTRUCOES.findIndex((c) => c.id === id)

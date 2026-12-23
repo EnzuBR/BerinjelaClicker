@@ -10,7 +10,7 @@ import { MELHORIAS } from '../src/dados/melhorias'
 import { REGIOES } from '../src/dados/regioes'
 import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
 import { curto, duracao } from '../src/jogo/numeros'
-import { ALVOS_MIN, calibrar, simularCampanha, type Resultado } from '../src/jogo/robo'
+import { ALVOS_MIN, calibrar, guardaRoupa, simularCampanha, type Resultado } from '../src/jogo/robo'
 
 const quer = (nome: string): boolean => process.argv.includes(nome)
 const n = (v: number): string => (v < 1e5 ? String(v) : v.toExponential().replace('e+', 'e'))
@@ -60,7 +60,8 @@ function mostrar(r: Resultado): void {
   const e = r.estado
   console.log(`fim: ${duracao(e.tempoCiclo)}, colhidas ${curto(e.colhidas)} (${e.colhidas.toExponential(2)}), melhorias ${e.melhorias.length}/${MELHORIAS.length}`)
   console.log(`compras ${r.compras}, derrotas ${r.derrotas}, maior espera na 1ª hora ${duracao(r.maiorEspera1h)}, depois ${duracao(r.maiorEsperaDepois)}`)
-  console.log(`gemas ${curto(r.gemas)}, missões ${e.missao}, conquistas ${e.conquistas.length}, sementes ${sementesDoReplantio(e)}`)
+  console.log(`missões ${e.missao}, conquistas ${e.conquistas.length}, sementes ${sementesDoReplantio(e)}`)
+  console.log(`gemas ${curto(r.gemas.reduce((a, [, n]) => a + n, 0))}, skins da loja aos ${guardaRoupa(r.gemas).map((t) => duracao(t)).join(', ')}`)
 }
 
 const relogio = (t: number, texto: string): void => { if (t < 960) console.log(`${duracao(t).padStart(9)}  ${texto}`) }
