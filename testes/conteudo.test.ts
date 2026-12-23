@@ -11,7 +11,7 @@ import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS } from '..
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
+import { daPraLevar, SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
 import { recompensaBatalha } from '../src/jogo/campanha'
 import { novoEstado } from '../src/jogo/estado'
 import { sorteador } from '../src/jogo/numeros'
@@ -39,9 +39,9 @@ describe('missões', () => {
   })
   it('quem recebe a missão da skin já juntou gema pra mais barata, e só pra ela', () => {
     const juntou = MISSOES.slice(0, MISSAO_SKIN).reduce((a, m) => a + m.premio, 0) + recompensaBatalha(novoEstado(), 0, 0).gemas
-    const [primeira, segunda] = SKINS.flatMap((s) => (s.preco ? [s.preco] : [])).sort((a, b) => a - b)
-    expect(juntou).toBeGreaterThanOrEqual(primeira)
-    expect(juntou).toBeLessThan(segunda)
+    const primeira = daPraLevar(juntou, novoEstado().skins)
+    expect(primeira).toBeDefined()
+    expect(daPraLevar(juntou, [...novoEstado().skins, primeira!.id])).toBeUndefined()
   })
 })
 

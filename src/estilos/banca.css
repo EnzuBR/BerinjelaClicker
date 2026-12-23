@@ -131,6 +131,9 @@
 .etiqueta { display: flex; align-items: center; justify-content: center; gap: 4px; width: calc(100% + 8px); min-height: 28px; padding-bottom: 4px; background: var(--tabua); color: #fff6dc; }
 .etiqueta-tem { background: var(--verde); color: #fff; }
 .etiqueta-uso { background: var(--marca); color: #fff; }
+/* preço fala a mesma língua da horta: aceso quando dá pra levar */
+.etiqueta-cabe { background: var(--preco-fundo); color: var(--preco-letra); }
+.etiqueta-cara { background: var(--preco-fora); color: var(--preco-fora-letra); }
 
 /* ------------------------------------------------ troféus */
 .trofeus { padding: 16px 12px 32px; }

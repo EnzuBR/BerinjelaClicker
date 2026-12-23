@@ -1,6 +1,7 @@
 // O provador: escolhe embaixo, experimenta em cima.
 import { useState } from 'preact/hooks'
-import { GRUPOS, SKIN, SKINS, type Skin } from '../dados/skins'
+import { missaoAtual } from '../dados/missoes'
+import { daPraLevar, GRUPOS, SKIN, SKINS, type Skin } from '../dados/skins'
 import { curto } from '../jogo/numeros'
 import { Botao, Retrato, soltar, Sprite } from './pecas'
 import { app, fala, useTique } from './vivo'
@@ -16,7 +17,11 @@ export function Skins() {
   useTique('lento')
   const { jogo } = app
   const e = jogo.e
-  const [id, setId] = useState(e.skin)
+  // quem chega pela missão já encontra no provador uma que dá pra levar
+  const [id, setId] = useState(() => {
+    const oferta = missaoAtual(e).aba === 'skins' ? daPraLevar(e.gemas, e.skins) : undefined
+    return oferta?.id ?? e.skin
+  })
   const s = SKIN.get(id) ?? SKINS[0]
   const minha = e.skins.includes(s.id)
   const secreta = !minha && s.grupo === 'secretas'
@@ -47,11 +52,12 @@ export function Skins() {
             <ul class="cabides">
               {lista.map((x) => {
                 const tem = e.skins.includes(x.id)
+                const etiqueta = e.skin === x.id ? 'uso' : tem ? 'tem' : !x.preco ? 'tranca' : e.gemas >= x.preco ? 'cabe' : 'cara'
                 return (
                   <li key={x.id}>
                     <button type="button" class="cabide" aria-pressed={x.id === s.id} aria-label={x.grupo === 'secretas' && !tem ? 'Skin secreta' : fala(x.nome)} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); setId(x.id) }}>
                       <Retrato skin={x.id} escala={1.5} apagado={!tem && x.grupo === 'secretas'} />
-                      <span class={e.skin === x.id ? 'etiqueta etiqueta-uso' : tem ? 'etiqueta etiqueta-tem' : 'etiqueta'}>
+                      <span class={`etiqueta etiqueta-${etiqueta}`}>
                         {e.skin === x.id ? 'Vestida' : tem ? 'Sua' : x.preco ? <>{curto(x.preco)} <Sprite nome="i_gema" escala={1} /></> : <Sprite nome="i_cadeado" escala={1} />}
                       </span>
                     </button>
