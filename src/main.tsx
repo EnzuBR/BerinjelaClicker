@@ -33,7 +33,7 @@ function anunciar(jogo: Jogo): void {
       case 'conquista': {
         // quem está começando já tem no que prestar atenção: o troféu espera na estante, com o número na aba
         const c = CONQUISTA.get(ev.id)
-        if (c && PORTAS.trofeus.aberta(jogo.e)) avisar({ tipo: 'conquista', titulo: fala(c.nome), texto: `${fala(c.descricao)}. +1% de produção`, icone: 'i_trofeu' })
+        if (c && PORTAS.trofeus.aberta(jogo.e)) avisar({ tipo: 'conquista', titulo: fala(c.nome), detalhe: `${fala(c.descricao)}.`, texto: '+1% de produção', icone: 'i_trofeu' })
         break
       }
       case 'recado':

@@ -24,7 +24,7 @@
 .seguir { width: 16px; height: 16px; background: linear-gradient(currentColor, currentColor) 0 0 / 16px 4px, linear-gradient(currentColor, currentColor) 4px 4px / 8px 4px, linear-gradient(currentColor, currentColor) 6px 8px / 4px 4px; background-repeat: no-repeat; visibility: hidden; }
 .seguir-pronto { visibility: visible; animation: quicar 0.8s steps(2) infinite; }
 @keyframes quicar { 50% { transform: translateY(4px); } }
-.pular { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 16px; min-width: 60px; min-height: 44px; padding: 0 12px 4px; text-align: center; color: #fff; text-shadow: var(--contorno); }
+.pular { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 16px; min-width: 60px; min-height: 44px; padding: 0 12px 4px; background: rgb(18 11 32 / 0.72); text-align: center; color: #fff; }
 
 /* abertura e final */
 .quadrinho { grid-template-rows: minmax(0, 1fr) auto; cursor: pointer; }
@@ -56,7 +56,8 @@
 .conquista { --borda: 20px; place-items: center; padding: var(--borda) 16px; background: repeating-conic-gradient(from 0deg at 50% 50%, var(--marca-escura) 0 7.5deg, var(--marca) 7.5deg 15deg); }
 .conquista-cartao { display: grid; justify-items: center; gap: 16px; width: min(560px, 100%); text-align: center; }
 .conquista h2 { font-size: 60px; line-height: 52px; text-shadow: var(--contorno); color: #fff; text-wrap: balance; }
-.conquista .moldura { width: 100%; }
+/* o mapa cede altura pro prêmio e pro botão */
+.conquista .moldura { width: min(100%, max(220px, (100dvh - 420px) * 1.47 + 24px)); }
 .conquista .ganhos { padding: 12px 20px 16px; width: 100%; background: #231c35; }
 .conquista-cartao > .botao { position: sticky; bottom: calc(max(12px, env(safe-area-inset-bottom)) - var(--borda)); }
 .ganho-largo { width: 100%; justify-content: center; font-size: 20px !important; }
@@ -105,16 +106,23 @@
 .troca div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; }
 .troca dt { color: #8a2333; }
 .escolha { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+/* texto curto não deixa uma palavra sozinha na última linha */
+.ato-cartao p, .bilhete:not(.bilhete-largo) p, .cartao p, .desfecho p { text-wrap: balance; }
 .banco-fundo, .replantio { place-items: start center; }
 .banco-fundo > *, .replantio > * { margin-block: auto; }
 
-.fim { place-items: start center; padding: 40px 20px; background: #07040f; }
-.fim-rolo { display: grid; justify-items: center; gap: 32px; margin-block: auto; text-align: center; }
+.fim { --borda: 0px; --lado: 20px; grid-template-rows: 1fr auto; place-items: start center; padding: 40px 20px 0; background: #07040f; }
+.fim-rolo { display: grid; justify-items: center; gap: 32px; margin-block: auto; padding-bottom: 32px; text-align: center; }
+.fim .pe { border-color: #2a2140; }
 .fim h2 { font-size: 100px; line-height: 72px; }
 .fim .creditos { gap: 28px; justify-items: center; font-size: 30px; line-height: 32px; }
 .fim .creditos h3 { color: #ffe14d; font-size: 20px; line-height: 24px; }
 
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
+/* o contorno de 12px é pra letra de 140: na de 60 ele come o vão */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px), (max-height: 520px) {
+  .titulo-nome, .titulo-clicker { text-shadow: 4px 0 var(--t), -4px 0 var(--t), 0 4px var(--t), 0 -4px var(--t), 4px 4px var(--t), -4px 4px var(--t), 4px -4px var(--t), -4px -4px var(--t), 0 8px var(--t), 4px 8px var(--t), -4px 8px var(--t); }
+}
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
   .titulo-nome { font-size: min(80px, 21vw); }
   .titulo-acoes { margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .titulo-clicker { font-size: 50px; }
@@ -125,8 +133,6 @@
   .fala-nome { left: 16px; }
   .fim .equipe { font-size: 20px; line-height: 24px; }
   .conquista h2 { font-size: 50px; line-height: 44px; }
-  /* o mapa cede altura pro prêmio e pro botão */
-  .conquista .moldura { width: min(100%, max(220px, (100dvh - 420px) * 1.47 + 24px)); }
   .jornal { --lado: 16px; padding-top: 16px; }
   .jornal .pe .botao, .replantio .pe .botao { flex: 1 1 auto; padding-inline: 8px; }
   .jornal header h2 { font-size: 48px; line-height: 44px; }
@@ -137,7 +143,7 @@
   .placa { --lado: 16px; padding-top: 20px; }
 }
 /* a conversa toma a tela (palco.css) */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 640px) {
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px), (max-height: 640px) {
   .conversa { grid-template-columns: minmax(0, 1fr); }
   .conversa .pular { right: 12px; }
 }
@@ -145,6 +151,7 @@
   .jornal header h2 { font-size: 36px; line-height: 36px; }
 }
 @media (max-height: 599px) and (orientation: portrait) {
+  .titulo { padding: 16px 12px 0; }
   .conquista { --borda: 12px; }
   .conquista-cartao { gap: 8px; }
   .conquista h2 { font-size: 40px; line-height: 36px; }
@@ -152,13 +159,24 @@
   .conquista .ganhos { gap: 4px 16px; padding: 8px 12px 12px; }
   .conquista .ganhos li { font-size: 20px; line-height: 24px; }
 }
+@media (max-height: 520px) and (orientation: portrait) {
+  .titulo-nome { font-size: 60px; }
+  .titulo-clicker { font-size: 40px; }
+  .titulo-acoes { gap: 8px; margin-bottom: 64px; }
+  .titulo-acoes .botao { min-height: 56px; }
+}
+@media (max-width: 479px) {
+  .bilhete-largo { --lado: 16px; }
+}
 @media (max-width: 359px) {
   .bilhete { --lado: 12px; }
+  .titulo-acoes p { padding-inline: 4px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .titulo { padding-top: 12px; }
+  .titulo h1 { display: flex; align-items: baseline; gap: 16px; }
   .titulo-nome { font-size: 60px; }
-  .titulo-clicker { font-size: 40px; }
+  .titulo-clicker { margin: 0; font-size: 40px; }
   .titulo-acoes { gap: 8px; margin-bottom: 12px; }
   .titulo-acoes .botao { min-height: 56px; }
   /* a altura fica pro desenho */
@@ -173,12 +191,45 @@
   .conquista .ganhos { gap: 4px 16px; padding: 8px 12px 12px; }
   .conquista .ganhos li { font-size: 20px; line-height: 24px; }
   .conquista, .banca-de-jornal, .placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 12px; }
-  .jornal { padding-top: 12px; }
-  .jornal header h2 { font-size: 48px; line-height: 40px; }
-  .jornal h3 { margin-top: 12px; font-size: 40px; line-height: 36px; }
+  /* nome e edição numa linha, a foto de um lado e a notícia inteira do outro */
+  .jornal { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; column-gap: 20px; width: min(760px, 100%); padding-top: 8px; }
+  .jornal header, .jornal .pe { grid-column: 1 / -1; }
+  .jornal header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 16px; padding-bottom: 4px; }
+  .jornal header h2 { font-size: 36px; line-height: 32px; }
+  .jornal header p { margin: 0; }
+  .jornal h3 { grid-column: 2; margin-top: 8px; font-size: 30px; line-height: 28px; }
+  .jornal-linha { grid-column: 2; margin-top: 4px; }
+  .jornal-corpo { display: contents; }
+  .jornal-corpo canvas { grid-area: 2 / 1 / span 3; width: 240px; height: auto; margin-top: 12px; }
+  .jornal-corpo p { grid-column: 2; margin-top: 8px; }
+  .jornal aside { margin-top: 12px; }
+  .jornal .pe { margin-top: 12px; }
   .placa { gap: 12px; padding-top: 12px; }
   .placa ol { gap: 8px; font-size: 20px; line-height: 24px; }
   .bilhete { gap: 12px; padding-block: 12px 16px; }
-  .pe { padding-top: 8px; }
+  .pe { padding: 4px var(--lado) max(8px, env(safe-area-inset-bottom)); }
+  .pe .botao { min-height: 44px; }
+  .banco-fundo h2 { font-size: 30px; line-height: 30px; }
+}
+/* a semente enfeita, mas aqui ela empurra pra fora o que se ganha e o que se perde */
+@media (max-height: 599px) { .replantio .bilhete > .sprite { display: none; } }
+/* a assinatura encosta no botão de começar: fica só o nome */
+@media (max-height: 520px) and (max-width: 719px) and (orientation: landscape) { .estudio-raposa { display: none; } }
+@media (max-height: 340px) and (orientation: landscape) {
+  .banco-fundo .banco > p:not(.banco-saldo) { display: none; }
+  .ausencia .bilhete > .sprite { display: none; }
+}
+/* celular pequeno deitado, com as barras do navegador à mostra */
+@media (max-height: 299px) {
+  .titulo-acoes p { display: none; }
+  .legenda { min-height: 96px; padding-block: 8px; }
+  .conquista h2 { font-size: 30px; line-height: 28px; }
+  .ato { padding: 12px; }
+  .ato-cartao { gap: 8px; }
+  .ato h2 { font-size: 60px; line-height: 48px; }
+}
+@media (max-height: 260px) and (orientation: landscape) {
+  .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 88px; }
+  .fala { height: 88px; padding: 16px 24px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .cortina, .seguir-pronto { animation: none; } }

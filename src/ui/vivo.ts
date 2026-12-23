@@ -1,5 +1,6 @@
 // O que a interface guarda e como ela se redesenha: dois ritmos de tique e um aviso imediato quando algo muda.
 import { useEffect, useReducer } from 'preact/hooks'
+import { emPe } from '../cena/janela'
 import type { Palco } from '../cena/palco'
 import { falar } from '../dados/legumes'
 import type { Jogo } from '../jogo/motor'
@@ -13,8 +14,12 @@ export interface Aviso {
   id: number
   tipo: 'conquista' | 'recado' | 'sistema'
   titulo: string
+  /** a parte que a tela pequena deixa de fora */
+  detalhe?: string
   texto?: string
   icone?: string
+  /** os troféus que este aviso junta */
+  nomes?: string[]
   /** recado do narrador que entrou no lugar do antigo */
   oficial?: boolean
   /** quando apareceu, no relógio do navegador */
@@ -31,6 +36,8 @@ export interface Cumprida {
 interface Interface {
   aba: Aba
   pagina: Pagina
+  /** a banca está rolada pra longe dos cartazes de melhoria */
+  longe: boolean
   /** quantas construções por compra; Infinity = o que der */
   qtd: number
   /** como o nome do jogo está escrito desta vez */
@@ -52,7 +59,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }
@@ -93,7 +100,10 @@ export function useTique(ritmo: Ritmo = 'lento'): void {
 export const fala = (s: string): string => falar(s, app.jogo.e.ciclo)
 
 export function irPara(aba: Aba, pagina: Pagina = 'menu'): void {
-  if (ui.aba !== aba || ui.pagina !== pagina) app.som.efeito('aba')
+  if (ui.aba !== aba || ui.pagina !== pagina) {
+    app.som.efeito('aba')
+    ui.longe = false
+  }
   mudar({ aba, pagina, batida: null })
 }
 
@@ -106,8 +116,6 @@ export function baterNaPorta(aba: Aba, diz: string): void {
   window.setTimeout(() => { if (ui.batida?.n === n) mudar({ batida: null }) }, 4500)
 }
 
-/** celular em pé: palco em cima, banca embaixo (palco.css) */
-const emPe = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px)')
 /** Em pé, quem abre outra página ganha a tela pra ela, e da fazenda sobra o céu com o placar. */
 export const fazendaCoberta = (): boolean => ui.aba !== 'horta' && emPe.matches
 
@@ -117,7 +125,7 @@ const DURA: Record<Aviso['tipo'], number> = { conquista: 4200, recado: 6500, sis
 /** silêncio entre um e outro: dois avisos seguidos já parecem três */
 const RESPIRO = 2500
 /** com menos que isso na tela, ninguém leu */
-const leitura = (a: Recado): number => 1400 + 40 * (a.titulo.length + (a.texto?.length ?? 0))
+const leitura = (a: Recado): number => 1400 + 40 * [a.titulo, a.detalhe, a.texto].join(' ').length
 const espera: Recado[] = []
 /** quando o próximo da fila pode aparecer */
 let vaga = 0
@@ -142,12 +150,12 @@ function mostrar(a: Recado, agora: number): void {
 /** Chefe derrotado costuma render três troféus de uma vez: viram um aviso só. */
 function juntarTrofeus(a: Recado): Recado {
   if (a.tipo !== 'conquista') return a
-  const outros = espera.filter((x) => x.tipo === 'conquista')
-  if (!outros.length) return a
+  // um resumo que não deu tempo de ler volta pra fila, e aqui ganha os que chegaram depois
+  const nomes = [a, ...espera.filter((x) => x.tipo === 'conquista')].flatMap((x) => x.nomes ?? [x.titulo])
+  if (nomes.length < 2) return a
   espera.splice(0, espera.length, ...espera.filter((x) => x.tipo !== 'conquista'))
-  const nomes = [a, ...outros].map((x) => x.titulo)
-  const lista = nomes.length > 3 ? `${nomes.slice(0, 2).join(', ')} e mais ${nomes.length - 2}` : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`
-  return { ...a, titulo: `${nomes.length} troféus novos`, texto: `${lista}. +${nomes.length}% de produção` }
+  const lista = nomes.length > 2 ? `${nomes[0]} e mais ${nomes.length - 1}` : nomes.join(' e ')
+  return { ...a, nomes, titulo: `${nomes.length} troféus novos`, detalhe: `${lista}.`, texto: `+${nomes.length}% de produção` }
 }
 
 /** Solta o próximo da fila, se a tela estiver livre: briga e cena vêm primeiro. */

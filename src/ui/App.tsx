@@ -1,14 +1,17 @@
 // A moldura do jogo: palco de um lado, banca do outro, cenas por cima.
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
+import { GENES } from '../dados/genetica'
+import { paginaNova } from '../dados/historia'
 import { missaoAtual, PORTAS, type Porta } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
+import * as eco from '../jogo/economia'
 import { AreaDoPalco, Avisos } from './AreaDoPalco'
 import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
 import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
 import { Mundo } from './Mundo'
-import { Botao, Cadeado, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, calmo, soltar, Sprite, useRolagem } from './pecas'
 import { Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
@@ -30,7 +33,13 @@ const ABAS: Secao[] = [
   { id: 'mais', nome: 'Mais', icone: 'i_mais' },
 ]
 const trancada = ({ porta }: Secao): boolean => Boolean(porta && !porta.aberta(app.jogo.e))
-const entrar = (s: Secao): void => (trancada(s) ? baterNaPorta(s.id, s.porta!.quando(app.jogo.e)) : irPara(s.id))
+
+/** Tocar na aba em que já se está volta pro começo dela. */
+function entrar(s: Secao): void {
+  if (trancada(s)) return baterNaPorta(s.id, s.porta!.quando(app.jogo.e))
+  if (ui.aba === s.id && ui.pagina === 'menu') document.querySelector('.conteudo')?.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' })
+  irPara(s.id)
+}
 
 /** A única aba com "!": onde vale a pena a pessoa olhar agora. Duas chamando ao mesmo tempo não chamam ninguém. */
 function quemChama(): Aba | null {
@@ -41,11 +50,24 @@ function quemChama(): Aba | null {
   return d === 'moleza' || d === 'parelho' ? 'batalha' : null
 }
 
+const CONTA: Partial<Record<Aba, [uma: string, varias: string]>> = { horta: ['melhoria pra comprar', 'melhorias pra comprar'], trofeus: ['novo', 'novos'], mais: ['novidade', 'novidades'] }
+
+/** O número na aba: o que espera a pessoa lá dentro e ela não está vendo agora. */
+function quantos(aba: Aba): number {
+  const e = app.jogo.e
+  // com a banca rolada pra baixo os cartazes também ficam fora de vista
+  if (ui.aba === aba && !(aba === 'horta' && ui.longe)) return 0
+  switch (aba) {
+    case 'horta': return eco.melhoriasVisiveis(e).filter((m) => e.berinjelas >= eco.custoMelhoria(e, m)).length
+    case 'trofeus': return e.conquistas.length - e.trofeusVistos
+    case 'mais': return Number(paginaNova(e)) + (e.ciclo > 1 ? GENES.filter((g) => !e.genes.includes(g.id) && e.sementes >= g.custo).length : 0)
+    default: return 0
+  }
+}
+
 function Abas() {
   useTique('lento')
-  const e = app.jogo.e
   const chama = quemChama()
-  const trofeus = e.conquistas.length - e.trofeusVistos
   // a aba que abre no meio da partida dá um pulinho; as que já estavam, não
   const conhecidas = useRef<Set<Aba> | null>(null)
   conhecidas.current ??= new Set(ABAS.filter((a) => !trancada(a)).map((a) => a.id))
@@ -60,6 +82,7 @@ function Abas() {
             <Cadeado batida={batida?.aba === id ? batida.n : 0} /><span>{nome}</span>
           </button>
         )
+        const n = quantos(id)
         return (
           <button
             key={id} type="button" aria-current={ui.aba === id ? 'page' : undefined}
@@ -67,7 +90,7 @@ function Abas() {
             onClick={(ev) => { soltar(ev); entrar(s) }}
           >
             <Sprite nome={icone} escala={2} /><span>{nome}</span>
-            {id === 'trofeus' && ui.aba !== id && trofeus > 0 && <b class="aba-conta" aria-label={`${trofeus} novos`}>{trofeus}</b>}
+            {n > 0 && <b class="aba-conta" aria-label={`${n} ${CONTA[id]![n > 1 ? 1 : 0]}`}>{n}</b>}
           </button>
         )
       })}
@@ -76,31 +99,21 @@ function Abas() {
   )
 }
 
-/** Altura mínima da barrinha, em pixels: menor que isso ninguém repara. */
-const PUXADOR = 32
+/** rolou mais que isto na horta, e os cartazes de melhoria já saíram da tela */
+const LONGE = 100
 
 function Conteudo() {
   useTique('lento')
-  const ref = useRef<HTMLDivElement>(null)
-  const trilho = useRef<HTMLDivElement>(null)
+  const { rolo, trilho, medir } = useRolagem()
   const pagina = ui.aba + ui.pagina
-  /** A barra de rolagem do celular só aparece rolando, e aí não conta que a página continua. Onde o navegador já deixa a dele à vista, a do jogo some. */
-  const medir = (): void => {
-    const c = ref.current!
-    const t = trilho.current!
-    const sobra = c.scrollHeight - c.clientHeight
-    t.hidden = sobra < 8 || c.offsetWidth > c.clientWidth
-    if (t.hidden) return
-    const alto = Math.max(PUXADOR, (t.clientHeight * c.clientHeight) / c.scrollHeight)
-    const puxador = t.firstElementChild as HTMLElement
-    puxador.style.height = `${alto}px`
-    puxador.style.transform = `translateY(${(t.clientHeight - alto) * Math.min(1, Math.max(0, c.scrollTop / sobra))}px)`
+  const rolou = (): void => {
+    medir()
+    const longe = ui.aba === 'horta' && rolo.current!.scrollTop > LONGE
+    if (longe !== ui.longe) mudar({ longe })
   }
-  // o tamanho da página muda sozinho (cartaz novo, construção nova), então a conta é refeita a cada tique
-  useLayoutEffect(medir)
   return (
     <>
-      <div class="conteudo" key={pagina} ref={ref} tabIndex={-1} onScroll={medir}>
+      <div class="conteudo" key={pagina} ref={rolo} tabIndex={-1} onScroll={rolou}>
         {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
       </div>
       <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>

@@ -74,6 +74,11 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 - A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma barra de rolagem na beirada mostra que a página continua, porque o celular esconde a dele. Já foi uma seta no pé da página, e ela parecia apontar pra aba Skins.
 - O botão de seguir nunca fica abaixo da dobra. Ele mora no pé da cena, que não sai da tela, e o que for alto demais passa por baixo.
+- O número na aba conta o que espera a pessoa lá dentro e ela não está vendo: melhoria que já dá pra pagar, troféu novo, página nova do diário, gene que as sementes compram. O "!" é outra coisa, e só uma aba por vez tem o seu: ele diz onde vale a pena ir agora.
+- No celular as melhorias ficam numa fileira que anda de lado, com um pontinho pra cada uma, pra lista de construções começar na primeira tela.
+- O que não tem volta pede dois toques: plantar um gene, trocar de partida, apagar o jogo.
+- Palco em cima e banca embaixo vale pra tela em pé até 899 px de largura e pra janela até 799. A condição mora em `emPe` (`src/cena/janela.ts`), e o `palco.css` repete a mesma. Celular deitado fica com o palco de um lado e a banca do outro.
+- Tela pequena perde primeiro o enfeite, depois a frase de apoio, e nunca o número nem o botão.
 
 ## Datas
 

@@ -42,6 +42,9 @@ export function longo(n: number): string {
   return `${v < 100 ? cortar(v, 3, 3) : cortar(v, 2, 2)} ${v < 2 ? nome[0] : nome[1]}`
 }
 
+/** De um milhão em diante a gente fala "de": 2 milhões de berinjelas. */
+export const de = (n: number): string => (n >= 1e6 ? 'de ' : '')
+
 /** 75 -> "1min 15s"; 3700 -> "1h 01min". */
 export function duracao(s: number): string {
   s = Math.max(0, Math.floor(s))

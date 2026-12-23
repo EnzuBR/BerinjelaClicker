@@ -112,8 +112,8 @@ canvas { image-rendering: pixelated; }
 a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 :focus { outline: none; }
 :focus-visible { outline: 4px solid var(--foco); outline-offset: 2px; }
-/* foco dado pelo jogo acende o anel até pra quem está no mouse ou no dedo (main.tsx diz qual é) */
-[data-entrada='ponteiro'] :is(button, a):focus-visible { outline-color: transparent; }
+/* o jogo dá foco sozinho a alguns botões, e o anel só interessa a quem está no teclado (main.tsx diz qual é) */
+:root:not([data-entrada='tecla']) :is(button, a):focus-visible { outline-color: transparent; }
 /* o que encosta na borda da caixa mostra o foco por dentro */
 :is(.item, .gaveta, .aba, .letreiro, .gene, .cabide):focus-visible { outline-offset: -4px; }
 
@@ -126,6 +126,9 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; 
 .sprite > i { position: absolute; background-image: var(--atlas); background-repeat: no-repeat; image-rendering: pixelated; }
 .sprite-apagado > i { filter: brightness(0) opacity(0.62); }
 .retrato { display: block; flex: none; }
+
+/* o mesmo dado por extenso e abreviado: palco.css diz onde vale cada um */
+.estreito { display: none; }
 
 /* ------------------------------------------------ peças */
 .botao {
@@ -143,7 +146,7 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; 
 .botao:not([aria-disabled='true']):active { box-shadow: inset 0 4px rgb(0 0 0 / 0.25); padding: 8px 20px 4px; }
 @media (hover: hover) { .botao:not([aria-disabled='true']):hover { filter: brightness(1.08); } }
 
-.barra { display: block; height: 12px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #6b5a78; background-clip: padding-box; height: 20px; }
+.barra { display: block; height: 20px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #3f3359; background-clip: padding-box; }
 .barra > span { display: block; height: 100%; background: #4bc06a; box-shadow: inset 0 4px #a4eeb0; transform-origin: left; }
 
 .moldura { border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--tabua); background-clip: padding-box; padding: 8px; box-shadow: inset 0 4px var(--tabua-luz), inset 0 -4px var(--tabua-sombra); }

@@ -33,20 +33,24 @@
 .rolagem { grid-area: conteudo; justify-self: end; z-index: 1; width: 8px; margin: 4px 0; background: color-mix(in srgb, var(--letra) 14%, transparent); pointer-events: none; }
 .rolagem i { display: block; background: var(--marca); }
 [data-ato='3'] .rolagem i { background: var(--marca-clara); }
+.rolagem-cena { position: fixed; inset: 4px env(safe-area-inset-right) 4px auto; z-index: 41; margin: 0; background: rgb(255 246 220 / 0.16); }
+.rolagem.rolagem-cena i { background: #fff6dc; }
 
 /* ------------------------------------------------ horta: cartazes das melhorias */
 .cartazes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 12px 4px; }
 .cartazes li { display: grid; }
 .cartaz {
-  display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; padding: 8px 8px 8px 12px; position: relative;
+  display: grid; grid-template-rows: auto 1fr auto; gap: 4px; padding: 8px 8px 8px 12px; position: relative;
   border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--cartaz); background-clip: padding-box; color: var(--cartaz-letra);
 }
 .cartaz-topo { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; min-height: 32px; color: var(--cartaz-titulo); }
-.cartaz-faz { line-height: 20px; }
-.cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); line-height: 20px; }
+.cartaz-texto { display: grid; align-content: start; gap: 4px; line-height: 20px; }
+.cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); }
 .cartaz .preco { justify-self: end; align-items: center; min-width: 64px; margin: 4px 0 0; min-height: 32px; font-size: 30px; line-height: 28px; }
 .cartaz-pedido { box-shadow: inset 0 0 0 4px var(--marca); }
-.cartazes-vitrine li:nth-child(n + 5) { display: none; }
+.cartazes .sobra { display: none; }
+/* na fila que anda de lado, um quadradinho por cartaz: aceso se já dá pra levar, comprido se é o que está na frente */
+.fila-pontos { display: none; }
 .cartaz[aria-disabled='true'] { background-color: color-mix(in srgb, var(--cartaz) 45%, var(--parede)); }
 .cartaz:not([aria-disabled='true']):active, .item:not([aria-disabled='true']):active { transform: translateY(4px); }
 @media (hover: hover) { .cartaz:not([aria-disabled='true']):hover { background-color: color-mix(in srgb, var(--cartaz) 70%, #fff); } }
@@ -59,7 +63,7 @@
 
 .lotes { display: flex; align-items: center; justify-content: end; gap: 4px; padding: 8px 12px; }
 .lotes span { margin-right: auto; color: var(--letra-fraca); white-space: nowrap; }
-.lotes button { flex: 0 1 60px; min-width: 44px; min-height: 36px; padding: 0 4px 4px; text-align: center; background: var(--tabua); color: #fff6dc; }
+.lotes button { position: relative; flex: 0 1 60px; min-width: 44px; min-height: 36px; padding: 0 4px 4px; text-align: center; background: var(--tabua); color: #fff6dc; }
 .lotes button[aria-pressed='true'] { background: var(--marca); color: #fff; box-shadow: inset 0 -4px var(--marca-escura); }
 [data-ato='3'] .lotes button { background: #150c26; }
 [data-ato='3'] .lotes button[aria-pressed='true'] { background: var(--marca); }
@@ -107,6 +111,8 @@
 .veredito-dificil strong { color: #ffb05a; }
 .veredito-suicidio strong { color: #ff8d9a; }
 .atacar { grid-column: 1 / -1; min-height: 60px; font-size: 30px; }
+.dominado { grid-template-columns: auto minmax(0, 1fr); }
+.dominado .proxima-arte { place-items: center; }
 .dominado p { margin-top: 4px; }
 
 .regioes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); color: var(--letra-fraca); }
@@ -123,12 +129,13 @@
 .provador .botao { margin-top: 12px; }
 .provador-como { margin-top: 8px; color: var(--letra-fraca); }
 .provador-nota { padding: 0 12px; color: var(--letra-fraca); }
-.faixa { margin: 4px 0 0; padding: 0 12px; color: var(--letra-fraca); }
+.faixa { display: flex; justify-content: space-between; margin: 4px 0 0; padding: 0 12px; color: var(--letra-fraca); }
 .cabides { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; padding: 8px 12px; }
 .cabide { display: grid; justify-items: center; width: 100%; padding: 8px 4px 0; background: color-mix(in srgb, var(--parede) 78%, var(--tabua)); }
 .cabide[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--marca); background: var(--parede-viva); }
 [data-ato='3'] .cabide[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--marca-clara); }
 .etiqueta { display: flex; align-items: center; justify-content: center; gap: 4px; width: calc(100% + 8px); min-height: 28px; padding-bottom: 4px; background: var(--tabua); color: #fff6dc; }
+.etiqueta-tranca { background: var(--tabua-sombra); }
 .etiqueta-tem { background: var(--verde); color: #fff; }
 .etiqueta-uso { background: var(--marca); color: #fff; }
 /* preço fala a mesma língua da horta: aceso quando dá pra levar */
@@ -145,7 +152,7 @@
 .trofeu-ok { color: var(--letra); }
 .trofeu-icone { display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; }
 .trofeu strong, .trofeu small { display: block; }
-.novo { margin-left: 8px; padding: 0 8px 4px; background: var(--selo); color: var(--selo-letra); }
+.novo { display: inline-block; padding: 0 8px 2px; background: var(--selo); color: var(--selo-letra); line-height: 16px; }
 .trofeu-ok strong { color: var(--marca); }
 [data-ato='3'] .trofeu-ok strong { color: var(--marca-clara); }
 
@@ -153,6 +160,8 @@
 .gavetas { padding: 12px 0 32px; }
 .gaveta { display: grid; grid-template-columns: 48px 1fr; gap: 16px; align-items: center; justify-items: start; width: 100%; min-height: 76px; padding: 12px 20px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
 .gaveta .sprite, .gaveta .cadeado { justify-self: center; }
+/* onde o toldo aparece, o som já tem botão nele */
+.gavetas .gaveta-som { display: none; }
 .gaveta strong { display: block; font-size: 30px; line-height: 28px; }
 .gaveta small { color: var(--letra-fraca); }
 .gaveta-trancada strong { color: var(--letra-fraca); }
@@ -173,11 +182,14 @@
 .gene strong, .gene small, .gene i { display: block; }
 .gene strong { font-size: 30px; line-height: 28px; }
 .gene i { opacity: 0.72; }
-.gene .preco { align-items: center; background: #fff6dc; color: #231c35; padding: 4px 12px 8px; }
+/* a pergunta ocupa o lugar do preço, e o texto do lado não anda */
+.gene .preco { align-items: center; min-width: 84px; padding: 4px 8px 8px; background: var(--preco-fundo); color: var(--preco-letra); }
 .gene[aria-disabled='true'] .preco { background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; }
 .gene-tem { opacity: 0.75; }
+.gene .plantar { background: var(--marca); color: #fff; }
+@media (max-width: 479px) { .gene { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; } }
 
-.pagina { position: relative; display: grid; align-content: start; min-height: 236px; padding: 20px 28px 36px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: repeating-linear-gradient(#0000 0 30px, #c9dbe8 30px 32px) 0 18px, #fffdf4; background-clip: padding-box; color: #231c35; font-size: 30px; line-height: 32px; }
+.pagina { position: relative; display: grid; align-content: start; min-height: 224px; padding: 20px 28px 36px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: repeating-linear-gradient(#0000 0 30px, #c9dbe8 30px 32px) 0 18px, #fffdf4; background-clip: padding-box; color: #231c35; font-size: 30px; line-height: 32px; }
 .pagina-numero { position: absolute; right: 16px; bottom: 8px; font-size: 20px; line-height: 20px; color: #7b7468; }
 .pagina-nota { margin-top: 12px; font-size: 20px; line-height: 22px; color: #7b7468; }
 .diario { display: grid; gap: 16px; }
@@ -190,9 +202,12 @@
 .numeros div, .teclas div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
 .numeros dd { text-align: right; color: var(--marca); }
 [data-ato='3'] .numeros dd { color: var(--marca-clara); }
-.teclas div { justify-content: start; }
-.teclas dt { min-width: 80px; }
-kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c35; box-shadow: 0 0 0 4px #231c35; }
+.so-teclado { display: grid; gap: 12px; width: 100%; }
+.teclas { width: 100%; }
+.teclas div { justify-content: start; align-items: center; }
+.teclas dt { min-width: 100px; }
+@media (hover: none) { .so-teclado { display: none; } }
+kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c35; box-shadow: 0 0 0 4px #231c35; }
 
 .opcoes { display: grid; gap: 12px; justify-items: start; }
 .opcoes > label:not(.marcar) { display: grid; width: 100%; gap: 4px; }
@@ -221,12 +236,34 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
 .faixa-aviso { position: fixed; z-index: 30; inset: 0 0 auto; padding: 8px 16px 12px; background: #b8152f; color: #fff; text-align: center; }
 .faixa-aviso button { text-decoration: underline; text-underline-offset: 4px; }
 
-/* ------------------------------------------------ celular */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
+/* ------------------------------------------------ com o dedo, cartaz desliza de lado. Nada de encaixe automático: ele esconderia o cartaz novo, que entra pela esquerda */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px), (max-height: 520px) and (orientation: landscape) {
+  .cartazes { display: flex; padding-bottom: 0; overflow-x: auto; scrollbar-width: none; }
+  .cartazes li, .cartazes .sobra { display: grid; flex: 0 0 min(300px, 78%); }
+  .ver-mais { display: none; }
+  .fila-pontos:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; height: 16px; }
+  .fila-pontos i { width: 8px; height: 8px; background: color-mix(in srgb, var(--letra) 28%, transparent); }
+  .fila-pontos .leva { background: var(--selo); }
+  .fila-pontos .frente { width: 16px; }
+  .cartaz { padding: 4px 8px 8px 12px; }
+  .cartaz-topo { padding-right: 64px; }
+  /* o que faz e a piada correm no mesmo parágrafo: uma linha a menos empurrando a banca pra baixo */
+  .cartaz-texto { display: block; }
+  .cartaz-faz::after { content: '.'; }
+  .cartaz .preco { position: absolute; top: 4px; right: 4px; margin: 0; min-height: 28px; font-size: 20px; line-height: 22px; }
+  /* o botão é baixo, mas o dedo acerta 4px em volta dele */
+  .lotes { padding: 4px 12px; }
+  .lotes button { flex-basis: 56px; min-height: 36px; }
+  .lotes button::after { content: ''; position: absolute; inset: -4px 0; }
+}
+
+/* ------------------------------------------------ celular em pé */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
   .toldo { height: 24px; background: none; margin-bottom: -24px; pointer-events: none; }
   .toldo::before { height: 24px; background-size: 32px 24px; }
   .tabuleta { display: none; }
   .toldo .som { display: none; }
+  .gavetas .gaveta-som { display: block; }
   .conteudo { padding-top: 24px; }
   .rolagem { margin-top: 28px; }
   .abas { gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--tabua); box-shadow: 0 -4px #231c35; }
@@ -240,20 +277,16 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .aba-chama::after, .aba-conta { right: max(4px, 50% - 36px); }
   .aba-chama::after { top: 0; }
 
-  /* com o dedo, cartaz desliza de lado */
-  .cartazes { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 12px; scrollbar-width: none; }
-  .cartazes li, .cartazes-vitrine li:nth-child(n + 5) { display: grid; flex: 0 0 min(300px, 78vw); scroll-snap-align: start; }
-  .ver-mais { display: none; }
-  .cartaz { padding: 4px 8px 8px 12px; }
-  .cartaz-topo { padding-right: 64px; }
-  .cartaz .preco { position: absolute; top: 4px; right: 4px; margin: 0; min-height: 28px; font-size: 20px; line-height: 22px; }
-  .lotes button { flex-basis: 56px; min-height: 44px; }
   .item { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 12px 24px 8px; }
-  .item-de { display: none; }
-  .provador { top: -24px; grid-template-columns: 141px 1fr; }
+  /* gruda por baixo do toldo, que tem 24px, e não atrás dele */
+  .provador { top: -24px; margin-top: -24px; padding-top: 32px; grid-template-columns: 141px 1fr; }
   .provador-palco { height: 141px; }
   .provador-palco .retrato { width: 141px !important; height: 141px !important; }
   .provador h3 { font-size: 30px; line-height: 30px; }
+}
+/* cada grupo tem cinco skins no máximo: no tablet elas tomam a largura toda */
+@media (min-width: 700px) and (max-width: 899px) and (orientation: portrait) {
+  .cabides { grid-template-columns: repeat(5, 1fr); }
 }
 /* menos de 375px de banca (celular com zoom, ou pequeno e deitado): o cartão da briga aperta, em vez de sair da tela */
 @media (max-width: 374px), (max-height: 520px) and (max-width: 719px) {
@@ -263,22 +296,41 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .proxima { grid-template-columns: auto minmax(0, 1fr); }
   .etapas li { min-width: 24px; padding: 0 4px 4px; }
 }
-/* com pouca altura o botão de atacar vem antes dos números, senão fica embaixo da dobra */
+/* com pouca altura o botão de atacar vem antes dos números, senão fica embaixo da dobra, e o provador encolhe pra sobrar uma fileira de skins */
 @media (max-height: 520px) {
   .proxima-dados, .veredito { order: 1; }
+  .provador-nota { order: 1; }
+  .provador { grid-template-columns: 94px minmax(0, 1fr); padding-bottom: 4px; }
+  .provador-palco { height: 94px; }
+  .provador-palco .retrato { width: 94px !important; height: 94px !important; }
+  .provador h3 { margin: 0; font-size: 20px; line-height: 22px; }
+  .provador p { line-height: 20px; }
+  .provador .botao { min-height: 36px; margin-top: 4px; padding: 0 12px 4px; }
+  .provador .botao + .provador-como { display: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .toldo { height: 44px; }
   .toldo::before { height: 24px; background-size: 32px 24px; }
   .tabuleta { top: 0; max-width: calc(100% - 112px); padding: 2px 12px 6px; font-size: 20px; line-height: 22px; }
   .som { bottom: 2px; }
+  .abas { padding: 0 4px; }
   .aba { min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 4px; }
   .aba .sprite { display: none; }
-  .aba-conta { position: static; }
+  .aba-conta { min-width: 0; width: 8px; height: 8px; padding: 0; font-size: 0; }
   /* o cadeado vai pro canto, com a metade do tamanho */
   .aba .cadeado { position: absolute; top: 4px; right: 4px; place-items: start; width: 10px; height: 9px; }
   .aba .cadeado .sprite { display: block; transform: scale(0.5); transform-origin: 0 0; }
-  .lotes button { min-height: 40px; }
+  /* pelo menos um item da banca e uma fileira de skins à vista, sem rolar */
+  .cartazes { padding-top: 8px; }
+  .item { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 0 8px; min-height: 92px; padding: 4px 12px 20px 4px; }
+  .item-nome { font-size: 20px; line-height: 22px; }
+  .item-qtd { font-size: 30px; line-height: 30px; }
+  .item-frase { display: none; }
+  .provador { padding-top: 4px; }
+  /* voltar e título na mesma linha */
+  .folha { grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding-top: 0; }
+  .folha h2 { font-size: 20px; line-height: 22px; }
+  .folha > :not(.voltar, h2) { grid-column: 1 / -1; }
   .mundo { padding-top: 8px; }
   .proxima { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }
   .atacar { min-height: 48px; }
@@ -286,7 +338,15 @@ kbd { font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c3
   .aba-chama::after { display: none; }
   .aba-chama { box-shadow: inset 0 4px #ffe14d, inset 0 -4px #ffe14d; color: #ffe14d; }
 }
+@media (max-height: 330px) and (orientation: landscape) {
+  .cartaz-piada { display: none; }
+}
 @media (max-height: 320px) {
   .proxima h3 { font-size: 20px; line-height: 24px; }
+}
+/* o toldo é só enfeite, e aqui cada linha conta. O som continua em Mais */
+@media (max-height: 299px) and (orientation: landscape) {
+  .toldo { display: none; }
+  .gavetas .gaveta-som { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .aba-nova, .cadeado-bateu, .resposta { animation: none; } }

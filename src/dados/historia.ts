@@ -1,5 +1,5 @@
 // "A Revolução das Berinjelas", em três atos. Tudo passa por `falar()` antes de aparecer.
-import type { Estado } from '../jogo/estado'
+import { marcarVisto, viu, type Estado } from '../jogo/estado'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
 import { REGIOES, type Fala } from './regioes'
 
@@ -128,7 +128,14 @@ export const DIARIO: string[] = [
   'A velha me chamou de magrinh{a}. Faz tempo que ninguém me chama de alguma coisa.',
   'Conquistei tudo. Perguntei pro espelho "e agora?". O assessor tinha deixado um bilhete colado nele. Dizia "mais".',
   'Falta uma cozinha só. Eu conheço o endereço. Eu ainda tenho a chave.',
+  'Jantei à mesa. A cadeira é alta. Repeti o prato e não perguntei de que era.',
 ]
+/** Quantas páginas dá pra ler. A que fala da última cozinha chega antes dela, e a do jantar, depois. */
+export const paginasDoDiario = (e: Estado): number => e.regioes + 1 + (e.regioes >= 11 ? 1 : 0)
+const lida = (e: Estado): string => `ciclo:diario:${paginasDoDiario(e)}`
+export const lerDiario = (e: Estado): void => { marcarVisto(e, lida(e)) }
+/** Tem página que a pessoa ainda não abriu? A primeira já estava lá, e do segundo ciclo em diante ele vem escrito. */
+export const paginaNova = (e: Estado): boolean => e.ciclo === 1 && e.regioes > 0 && !viu(e, lida(e))
 /** Do segundo ciclo em diante, quem escreve acha o diário pronto. */
 export const DIARIO_DE_NOVO = 'Achei um diário no celeiro. A letra é boa. Li até o fim. Que horror. Comigo vai ser diferente.'
 export const DIARIO_JA_ESCRITA = '(Esta página já estava escrita.)'

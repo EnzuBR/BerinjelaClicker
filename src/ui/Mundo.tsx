@@ -113,7 +113,7 @@ export function Mundo() {
           )
         })}
       </ol>
-      <p class="recorde-legenda">O tempo ao lado é o do seu ciclo mais rápido até cada região.</p>
+      {e.recordes[0] !== null && <p class="recorde-legenda">O tempo ao lado é {e.ciclo > 1 ? 'o do seu ciclo mais rápido até' : 'quanto você levou até tomar'} cada região.</p>}
       <Botao tipo="claro" aoClicar={() => irPara('mais', 'cartao')}>Mandar o cartão no grupo</Botao>
     </div>
   )

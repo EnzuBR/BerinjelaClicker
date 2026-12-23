@@ -43,13 +43,13 @@ export function Skins() {
           {!minha && s.preco && e.gemas < s.preco ? <p class="provador-como">Faltam {curto(s.preco - e.gemas)} gemas. Quem paga bem é chefe.</p> : null}
         </div>
       </section>
-      <p class="provador-nota">Skin muda a cara, o som, as falas e as partículas. Os números continuam iguais.</p>
+      <p class="provador-nota">Muda a cara, o som e as falas. Os números continuam iguais.</p>
       {GRUPOS.map((g) => {
         const lista = SKINS.filter((x) => x.grupo === g.id && aparece(x, e.ciclo, e.skins))
         if (!lista.length) return null
         return (
           <section key={g.id} aria-label={g.nome}>
-            <h3 class="faixa">{g.nome}</h3>
+            <h3 class="faixa"><span>{g.nome}</span><span>{lista.filter((x) => e.skins.includes(x.id)).length} de {lista.length}</span></h3>
             <ul class="cabides">
               {lista.map((x) => {
                 const tem = e.skins.includes(x.id)
@@ -59,7 +59,7 @@ export function Skins() {
                     <button type="button" class="cabide" aria-pressed={x.id === s.id} aria-label={x.grupo === 'secretas' && !tem ? 'Skin secreta' : fala(x.nome)} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); setId(x.id) }}>
                       <Retrato skin={x.id} escala={1.5} apagado={!tem && x.grupo === 'secretas'} />
                       <span class={`etiqueta etiqueta-${etiqueta}`}>
-                        {e.skin === x.id ? 'Vestida' : tem ? 'Sua' : x.preco ? <>{curto(x.preco)} <Sprite nome="i_gema" escala={1} /></> : <Sprite nome="i_cadeado" escala={1} />}
+                        {e.skin === x.id ? 'Vestida' : tem ? 'Sua' : x.preco ? <>{curto(x.preco)} <Sprite nome="i_gema" escala={1} /></> : <Sprite nome="i_cadeado" escala={2} />}
                       </span>
                     </button>
                   </li>

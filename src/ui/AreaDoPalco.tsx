@@ -3,13 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { DOURADA, Palco } from '../cena/palco'
 import { nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { missaoAtual } from '../dados/missoes'
+import { MISSAO_PLACA, missaoAtual } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
 import { PROPOSTAS, REGIOES } from '../dados/regioes'
 import { producao } from '../jogo/economia'
 import { TEMPO_VOTO, type Luta } from '../jogo/luta'
 import type { ResultadoLuta } from '../jogo/motor'
-import { curto, longo } from '../jogo/numeros'
+import { curto, de, longo } from '../jogo/numeros'
 import { Barra, Botao, calmo, mostrarItem, soltar, Sprite } from './pecas'
 import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique, type Aba } from './vivo'
 
@@ -36,10 +36,11 @@ function Placar() {
   useTique('rapido')
   const e = app.jogo.e
   const legume = legumeDoCiclo(e.ciclo)
+  const rende = curto(producao(e))
   return (
     <div class="placar">
       <p class="placar-total"><Sprite nome="i_berinjela" escala={2} /><span class="largo">{longo(e.berinjelas)}</span><span class="estreito">{curto(e.berinjelas)}</span></p>
-      <p class="placar-taxa"><span class="largo">{legume.varios},</span> {curto(producao(e))} por segundo</p>
+      <p class="placar-taxa"><span class="largo">{de(e.berinjelas)}{legume.varios}, {rende} por segundo</span><span class="estreito">{rende}/s</span></p>
       <p class="placar-gemas" key={e.gemas}><Sprite nome="i_gema" escala={1} /><span>{curto(e.gemas)}</span></p>
     </div>
   )
@@ -59,9 +60,16 @@ function Missao() {
       <span class="missao-texto">{feita.texto}</span>
     </div>
   )
-  const m = missaoAtual(app.jogo.e)
-  const ir = m.aba
-  const fora = ir && ir !== ui.aba && FORA[ir]
+  const { jogo } = app
+  const m = missaoAtual(jogo.e)
+  const placa = jogo.e.missao === MISSAO_PLACA
+  const acao = placa ? 'Ler' : m.aba && m.aba !== ui.aba && FORA[m.aba]
+  const ir = (): void => {
+    if (placa) return jogo.lerPlaca()
+    irPara(m.aba!)
+    if (m.item) mostrarItem(m.item)
+  }
+  const classe = jogo.pingos.length ? 'missao missao-atras' : 'missao'
   const miolo = (
     <>
       <span class="missao-n">Missão {m.numero}</span>
@@ -69,10 +77,10 @@ function Missao() {
       <span class="missao-texto">{fala(m.texto)}</span>
       {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
       {m.alvo > 1 && <span class="missao-conta">{curto(m.feito)}/{curto(m.alvo)}</span>}
-      {fora && <span class="missao-ir">{fora}</span>}
+      {acao && <span class="missao-ir">{acao}</span>}
     </>
   )
-  return ir ? <button type="button" class="missao" key={m.numero} onClick={(ev) => { soltar(ev); irPara(ir); if (m.item) mostrarItem(m.item) }}>{miolo}</button> : <div class="missao" key={m.numero}>{miolo}</div>
+  return m.aba || placa ? <button type="button" class={classe} key={m.numero} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button> : <div class={classe} key={m.numero}>{miolo}</div>
 }
 
 function Bonus() {
@@ -206,7 +214,7 @@ export function Avisos() {
         {a && (
           <div key={a.id} class={`aviso aviso-${a.tipo}${a.oficial ? ' aviso-oficial' : ''}`}>
             {a.icone && <Sprite nome={a.icone} escala={2} />}
-            <p><strong>{a.titulo}</strong> {a.texto}</p>
+            <p><strong>{a.titulo}</strong> {a.detalhe && <span class="aviso-detalhe">{a.detalhe} </span>}{a.texto}</p>
             <button type="button" class="fechar" aria-label="Fechar" onClick={(ev) => { soltar(ev); tirarAviso(a.id) }}><Sprite nome="i_xis" escala={2} /></button>
           </div>
         )}

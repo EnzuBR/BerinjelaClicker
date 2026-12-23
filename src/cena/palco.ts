@@ -9,12 +9,14 @@ import { quandoPintar, type Pincel, type Tela } from './atlas'
 import { Batalha } from './batalha'
 import { Fazenda, type Toque } from './fazenda'
 import { filtrar, skinAtual } from './heroi'
-import { ALTURA_CENA, medirTela, mirar, montarFundo } from './janela'
+import { ALTURA_CENA, emPe, medirTela, mirar, montarFundo } from './janela'
 import { Particulas } from './particulas'
 import type { Visao } from './visao'
 
 /** em pixels de CSS, numa tela pequena (palco.css) */
 const ALTURA_PLACAR = 98
+/** dos pés até a ponta do chapéu mais alto, com o pedaço de chão que fica embaixo dela */
+const ALTURA_DELA = 80
 
 /** O que a dourada deu, em letra grande no meio do palco, e o que isso muda. */
 export const DOURADA: Record<EfeitoDourado, [string, string]> = {
@@ -41,7 +43,8 @@ export class Palco {
   readonly part = new Particulas()
   /** qual fala do diálogo está na tela (a interface avança) */
   passoFala = 0
-  /** altura, em pixels de CSS, que os botões do título ocupam embaixo */
+  /** na capa, em pixels de CSS: até onde desce o nome do jogo, e a altura que os botões ocupam embaixo */
+  capa = 0
   rodape = 0
   /** até onde descem as barras da briga, em pixels de CSS */
   barras = 0
@@ -89,8 +92,16 @@ export class Palco {
   medir(): boolean {
     const pai = this.tela.parentElement!
     const largo = pai.clientWidth >= 640
-    const m = medirTela(this.tela, 124, largo ? 156 : 124, pai.parentElement!.clientHeight)
-    const folga = this.jogo.noTitulo ? Math.max(0, Math.ceil((this.rodape + 8) / m.px) - 2) : 0
+    const alto = pai.parentElement!.clientHeight
+    const { jogo } = this
+    // no celular em pé o placar e a missão cobrem o alto do palco: a horta mostra mais céu pra sobrar algum
+    const horta = emPe.matches && !jogo.luta && jogo.cena?.tipo !== 'dialogo'
+    // larga e baixa ao mesmo tempo, a de 156 deixaria todo mundo em miniatura
+    const cena = largo && !(horta && alto < 312) ? 156 : horta ? 140 : 124
+    // na capa ela tem que caber no vão entre o nome do jogo e o botão
+    const vao = jogo.noTitulo ? alto - this.capa - this.rodape - 8 : 0
+    const m = medirTela(this.tela, 124, vao > 0 ? Math.max(cena, (alto * ALTURA_DELA) / vao) : cena, alto)
+    const folga = jogo.noTitulo ? Math.max(0, Math.ceil((this.rodape + 8) / m.px) - 2) : 0
     const mudou = m.mudou || folga !== this.folga
     this.w = m.w
     this.h = m.h

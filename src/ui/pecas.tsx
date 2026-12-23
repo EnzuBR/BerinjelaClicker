@@ -1,6 +1,6 @@
 // Peças pequenas usadas em toda a interface.
-import type { ButtonHTMLAttributes, ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ButtonHTMLAttributes, ComponentChildren, RefObject } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { alturaDoAtlas, larguraDoAtlas, QUADROS } from '../cena/atlas'
 import { heroi, LADO } from '../cena/heroi'
 import { ALTURA_CENA, medirTela, mirar } from '../cena/janela'
@@ -81,6 +81,29 @@ export function Barra({ k, rotulo, tom = '' }: { k: number; rotulo?: string; tom
       <span style={{ transform: `scaleX(${v})` }} />
     </span>
   )
+}
+
+/** Altura mínima da barrinha, em pixels: menor que isso ninguém repara. */
+const PUXADOR = 32
+
+/** A barra de rolagem do celular só aparece rolando, e aí não conta que a página continua. Onde o navegador já deixa a dele à vista, a do jogo some. */
+export function useRolagem(): { rolo: RefObject<HTMLDivElement | null>; trilho: RefObject<HTMLDivElement | null>; medir: () => void } {
+  const rolo = useRef<HTMLDivElement>(null)
+  const trilho = useRef<HTMLDivElement>(null)
+  const medir = (): void => {
+    const c = rolo.current!
+    const t = trilho.current!
+    const sobra = c.scrollHeight - c.clientHeight
+    t.hidden = sobra < 8 || c.offsetWidth > c.clientWidth
+    if (t.hidden) return
+    const alto = Math.max(PUXADOR, (t.clientHeight * c.clientHeight) / c.scrollHeight)
+    const puxador = t.firstElementChild as HTMLElement
+    puxador.style.height = `${alto}px`
+    puxador.style.transform = `translateY(${(t.clientHeight - alto) * Math.min(1, Math.max(0, c.scrollTop / sobra))}px)`
+  }
+  // o tamanho da página muda sozinho (cartaz novo, construção nova), então a conta é refeita a cada tique
+  useLayoutEffect(medir)
+  return { rolo, trilho, medir }
 }
 
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')

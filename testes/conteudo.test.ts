@@ -148,9 +148,9 @@ describe('textos', () => {
     })
     expect(historia.visitante(4, 3, true).id).toBe(REGIOES[4].inimigos[0].id)
   })
-  it('existe capa de jornal pra cada região que cai antes do fim, uma página de diário a mais e um emprego pra cada chefe', () => {
+  it('existe capa de jornal pra cada região que cai antes do fim, duas páginas de diário a mais e um emprego pra cada chefe', () => {
     expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
-    expect(historia.DIARIO).toHaveLength(REGIOES.length + 1)
+    expect(historia.DIARIO).toHaveLength(REGIOES.length + 2)
     expect(historia.EQUIPE).toHaveLength(REGIOES.length)
   })
 })

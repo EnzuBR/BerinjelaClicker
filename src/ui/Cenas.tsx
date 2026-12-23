@@ -1,5 +1,5 @@
 // Tudo que para o jogo pra contar história: abertura, conversas, conquista, jornal, placa, final e replantio.
-import type { ComponentChildren } from 'preact'
+import type { ComponentChildren, RefObject } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { ALTURA_FOTO, fotoDoJornal, LARGURA_FOTO } from '../cena/foto'
 import { digitoDaRegiao } from '../cena/mapa'
@@ -12,10 +12,10 @@ import { atoDaRegiao, REGIOES } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import { sementesDoReplantio } from '../jogo/campanha'
 import type { Cena } from '../jogo/motor'
-import { curto, duracao } from '../jogo/numeros'
+import { curto, de, duracao } from '../jogo/numeros'
 import { Banco, Creditos, enviarCartao } from './Mais'
 import { Mapa } from './Mundo'
-import { Botao, calmo, Digitado, Ilustra, Retrato, Sprite, useAvancar, useDigitar } from './pecas'
+import { Botao, calmo, Digitado, Ilustra, Retrato, Sprite, useAvancar, useDigitar, useRolagem } from './pecas'
 import { app, fala, useTique } from './vivo'
 
 const avancar = (): void => app.jogo.avancarCena()
@@ -50,8 +50,42 @@ export function CenaAtual() {
 }
 
 /** Cobre a tela inteira. O resto do jogo fica inerte enquanto ela estiver aberta. */
-function Cortina({ rotulo, classe, aoTocar, children }: { rotulo: string; classe: string; aoTocar?: () => void; children: ComponentChildren }) {
-  return <div class={`cortina ${classe}`} role="dialog" aria-modal="true" aria-label={rotulo} onClick={aoTocar}>{children}</div>
+function Cortina({ rotulo, classe, aoTocar, sobe = false, children }: { rotulo: string; classe: string; aoTocar?: () => void; sobe?: boolean; children: ComponentChildren }) {
+  const { rolo, trilho, medir } = useRolagem()
+  useSubir(rolo, sobe)
+  return (
+    <>
+      <div class={`cortina ${classe}`} ref={rolo} role="dialog" aria-modal="true" aria-label={rotulo} onClick={aoTocar} onScroll={medir}>{children}</div>
+      <div class="rolagem rolagem-cena" ref={trilho} hidden aria-hidden="true"><i /></div>
+    </>
+  )
+}
+
+/** pixels por segundo, e quantos segundos ela espera pra começar */
+const SUBIDA = 28
+const RESPIRO = 1.6
+/** Rola a cena sozinha, como letreiro de filme, até a pessoa pôr a mão. */
+function useSubir(rolo: RefObject<HTMLDivElement | null>, sobe: boolean): void {
+  useEffect(() => {
+    if (!sobe || calmo()) return
+    const c = rolo.current!
+    let id = 0
+    let inicio = 0
+    const parar = (): void => cancelAnimationFrame(id)
+    const quadro = (agora: number): void => {
+      inicio ||= agora
+      const y = ((agora - inicio) / 1000 - RESPIRO) * SUBIDA
+      if (y > 0) c.scrollTop = y
+      if (y < c.scrollHeight - c.clientHeight) id = requestAnimationFrame(quadro)
+    }
+    id = requestAnimationFrame(quadro)
+    const gestos = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const
+    for (const g of gestos) window.addEventListener(g, parar)
+    return () => {
+      parar()
+      for (const g of gestos) window.removeEventListener(g, parar)
+    }
+  }, [sobe])
 }
 
 // ------------------------------------------------------------------ quadrinhos com legenda
@@ -87,12 +121,12 @@ function Final({ paz }: { paz: boolean }) {
   const [i, setI] = useState(0)
   if (i < telas.length) return <Quadrinho pintar={pintores[i]} rotulo={telas[i].cena} texto={fala(telas[i].texto)} aoAvancar={() => setI(i + 1)} />
   return (
-    <Cortina rotulo="Créditos" classe="fim">
+    <Cortina rotulo="Créditos" classe="fim" sobe>
       <div class="fim-rolo">
         <h2>Fim</h2>
         <Creditos noFim />
-        <Botao foco aoClicar={avancar}>E agora?</Botao>
       </div>
+      <div class="pe"><Botao foco aoClicar={avancar}>E agora?</Botao></div>
     </Cortina>
   )
 }
@@ -210,7 +244,7 @@ function Placa() {
       <div class="placa">
         <h2>Mandamentos da horta</h2>
         <ol>{placaDoCeleiro(app.jogo.e.regioes).map((m) => <li key={m}>{fala(m)}</li>)}</ol>
-        <div class="pe"><Botao foco tipo="claro" aoClicar={avancar}>Voltar pra fazenda</Botao></div>
+        <div class="pe"><Botao foco tipo="claro" aoClicar={avancar}>Voltar pra horta</Botao></div>
       </div>
     </Cortina>
   )
@@ -219,14 +253,14 @@ function Placa() {
 function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
   useAvancar(avancar)
   const tempo = duracao(cena.segundos)
-  const quanto = <strong>{curto(cena.ganho)} {fala('{ls}')}</strong>
+  const quanto = <strong>{curto(cena.ganho)} {de(cena.ganho)}{fala('{ls}')}</strong>
   return (
     <Cortina rotulo="Enquanto você esteve fora" classe="ausencia" aoTocar={avancar}>
       <div class="bilhete">
         <Sprite nome={cena.dormiu ? 'raposa_dorme' : 'raposa_acorda'} escala={3} />
         <h2>A raposa cuidou da horta</h2>
         <p>{cena.dormiu ? <>Ela vigiou por {tempo} e foi dormir.</> : <>Você ficou {tempo} fora.</>} A sua parte: {quanto}.</p>
-        <Botao foco aoClicar={avancar}>Pegar minha parte</Botao>
+        <div class="pe"><Botao foco aoClicar={avancar}>Pegar minha parte</Botao></div>
       </div>
     </Cortina>
   )
@@ -241,7 +275,7 @@ function SemVigia() {
         <Sprite nome="raposa_dorme" escala={3} />
         <h2>A horta parou sem você</h2>
         <p>Ninguém ficou vigiando. Contrate a <strong>Raposa de guarda</strong> na banca, e ela colhe enquanto você estiver fora.</p>
-        <Botao foco aoClicar={avancar}>Entendi</Botao>
+        <div class="pe"><Botao foco aoClicar={avancar}>Entendi</Botao></div>
       </div>
     </Cortina>
   )
@@ -256,7 +290,7 @@ function Replantio() {
     <Cortina rotulo="Replantar" classe="replantio">
       <div class="bilhete">
         <Sprite nome="i_semente" escala={4} />
-        <h2>O mundo é {fala('{roxo}')}. E agora?</h2>
+        <h2>{fala('O\u00a0mundo\u00a0é\u00a0{roxo}. E\u00a0agora?')}</h2>
         <p>Na lasanha, {proximo.feminino ? 'uma' : 'um'} {proximo.um} aprendeu direitinho como se faz. Se você replantar, é {proximo.feminino ? 'ela' : 'ele'} quem começa a próxima revolução.</p>
         <dl class="troca">
           <div><dt>Você ganha</dt><dd><strong>{n} sementes</strong>. Cada uma aumenta a produção em 10% pra sempre e compra genes no Banco Genético.</dd></div>

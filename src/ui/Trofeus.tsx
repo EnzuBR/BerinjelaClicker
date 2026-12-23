@@ -29,7 +29,7 @@ export function Trofeus() {
           return (
             <li key={c.id} class={ok ? 'trofeu trofeu-ok' : 'trofeu'}>
               <span class="trofeu-icone"><Sprite nome={oculta ? 'i_cadeado' : c.icone} escala={oculta ? 2 : escalaDe(c.icone)} apagado={!ok && !oculta} /></span>
-              <span><strong>{oculta ? 'Segredo' : fala(c.nome)}{novos.has(c.id) && <b class="novo">Novo</b>}</strong><small>{oculta ? 'Só descobrindo.' : fala(c.descricao)}</small></span>
+              <span><strong>{oculta ? 'Segredo' : fala(c.nome)}{novos.has(c.id) && <> <b class="novo">Novo</b></>}</strong><small>{oculta ? 'Só descobrindo.' : fala(c.descricao)}</small></span>
             </li>
           )
         })}

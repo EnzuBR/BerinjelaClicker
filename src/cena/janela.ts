@@ -4,6 +4,9 @@ import { cenario, novaTela, type Pincel, type Tela } from './atlas'
 
 export const ALTURA_CENA = 180
 
+/** palco em cima e banca embaixo: a mesma condição do palco.css */
+export const emPe = matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px)')
+
 export interface Medida {
   w: number
   h: number

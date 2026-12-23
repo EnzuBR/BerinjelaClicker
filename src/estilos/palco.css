@@ -15,7 +15,6 @@
 .placar-taxa { margin-top: 4px; }
 .placar-gemas { margin-top: 8px; animation: pular 0.24s steps(3); }
 @keyframes pular { 50% { transform: translateY(-8px); } }
-.placar .estreito { display: none; }
 
 .missao {
   position: absolute; top: 16px; right: 20px; width: 264px;
@@ -29,6 +28,8 @@
 .missao-texto { grid-column: 1 / -1; }
 .missao-ir { justify-self: start; padding: 0 12px 4px; background: var(--marca); color: #fff; }
 @media (hover: hover) { button.missao:hover { background: #fff; background-clip: padding-box; } }
+/* na chuva o cartão sai da frente: tem o que pegar ali atrás */
+.missao-atras { visibility: hidden; }
 .missao-feita { background-color: #2f8a4c; color: #fff; animation: pular 0.24s steps(3); }
 .missao-feita :is(.missao-n, .missao-premio) { color: #ffe14d !important; }
 
@@ -66,7 +67,8 @@
 .aviso .fechar { top: calc(50% - 22px); right: 8px; pointer-events: auto; }
 
 /* ------------------------------------------------ batalha */
-.luta-topo { position: absolute; top: 16px; left: 50%; width: min(560px, calc(100% - 40px)); transform: translateX(-50%); color: #fff; text-shadow: var(--contorno); pointer-events: none; }
+/* o fundo separa o nome do chefe do letreiro que o cenário tiver atrás. A borda é sombra pra não entrar na conta da altura */
+.luta-topo { position: absolute; top: 16px; left: 50%; width: min(560px, calc(100% - 40px)); transform: translateX(-50%); background: rgb(35 28 53 / 0.72); box-shadow: 0 0 0 4px rgb(35 28 53 / 0.72); color: #fff; text-shadow: var(--contorno); pointer-events: none; }
 .luta-nome { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 4px; }
 .luta-nome strong { font-size: 30px; line-height: 30px; }
 .barra-vida { height: 32px; background-color: #4c2338; }
@@ -89,6 +91,8 @@
 .em-conversa .placar, .em-conversa .missao, .em-conversa .letreiro, .em-conversa .bonus { display: none; }
 /* aviso espera a vez (vivo.ts) */
 .em-luta .avisos, .em-conversa .avisos { display: none; }
+/* a banca do lado espera a conversa acabar, e mostra que está esperando */
+.em-conversa > :not(.palco) { filter: brightness(0.45); }
 
 .ganhos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
 .ganhos li { display: flex; align-items: center; gap: 8px; font-size: 30px; line-height: 32px; }
@@ -111,13 +115,16 @@
 }
 
 /* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 520px) {
-  .placar { top: calc(8px + env(safe-area-inset-top)); left: 12px; }
-  .placar-total { font-size: 30px; line-height: 32px; gap: 4px; }
-  .placar .largo { display: none; }
-  .placar .estreito { display: inline; }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 1079px), (max-height: 520px) {
+  .palco { --missao: min(max(46%, 180px), 220px, 100% - 172px); }
+  .largo { display: none; }
+  .estreito { display: inline; }
+  /* duas linhas: o total, e embaixo o que rende e as gemas */
+  .placar { top: calc(8px + env(safe-area-inset-top)); left: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: calc(100% - var(--missao) - 28px); }
+  .placar-total { flex: 1 0 100%; font-size: 30px; line-height: 32px; gap: 4px; }
+  .placar-taxa, .placar-gemas { margin: 0; }
   /* cabe o número e o rótulo lado a lado sem encostar no placar. Onde nem assim couber, o rótulo desce inteiro */
-  .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(max(46%, 180px), 220px, 100% - 172px); display: flex; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; line-height: 20px; }
+  .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: var(--missao); display: flex; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; line-height: 20px; }
   .missao-texto { flex: 1 0 100%; order: 1; }
   .missao .barra, .missao:not(.missao-feita) .missao-premio { display: none; }
   .missao-ir { padding: 0 8px 4px; }
@@ -130,26 +137,42 @@
   .app:not(.folheando):has(.bonus) .avisos { margin-bottom: 32px; }
   /* aqui o aviso some sozinho e não rouba o toque de quem está clicando */
   .aviso { min-height: 32px; padding: 0 12px 4px; line-height: 20px; }
-  .aviso .sprite, .aviso .fechar { display: none; }
+  .aviso .sprite, .aviso .fechar, .aviso-detalhe { display: none; }
   .letreiro { height: 32px; }
+}
+/* no tablet em pé sobra lugar pro prêmio */
+@media (min-width: 640px) and (max-width: 899px) and (orientation: portrait) {
+  .palco { --missao: 300px; }
+  .missao:not(.missao-feita) .missao-premio { display: inline-flex; }
+}
+/* em 320px, o número e o prêmio de quem cumpriu têm que caber na mesma linha */
+@media (max-width: 359px) {
+  /* e o botão ocupa a linha do número */
+  .missao:has(.missao-ir) .missao-n { display: none; }
+  .missao-feita { column-gap: 4px; }
+  .missao-feita .missao-n .sprite { display: none; }
 }
 
 /* ------------------------------------------------ celular em pé: palco em cima, banca embaixo */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) and (min-height: 521px) {
-  .app { --palco-altura: max(300px, 42dvh); grid-template: 'palco' var(--palco-altura) 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
+  .app { --palco-altura: max(min(300px, 52dvh), 42dvh); grid-template: 'palco' var(--palco-altura) 'toldo' auto 'conteudo' minmax(0, 1fr) 'abas' auto / minmax(0, 1fr); }
   /* fora da horta a página ganha a tela. O palco continua do mesmo tamanho, por baixo dela: só o placar e a missão ficam à vista */
   .folheando { grid-template-rows: calc(104px + env(safe-area-inset-top)) auto minmax(0, 1fr) auto; }
   .folheando .palco { height: var(--palco-altura); }
   .folheando .conteudo { z-index: 1; }
   .folheando .bonus { display: none; }
   .folheando .avisos { grid-area: conteudo; }
+  /* aviso de duas linhas cresce por cima do toldo, que é só enfeite, e não por cima da horta */
+  .app:not(.folheando, :has(.bonus)) .avisos { z-index: 3; height: 32px; overflow: visible; }
+  .app:not(.folheando, :has(.bonus)) .aviso { animation-name: fechar-cortina; }
   .luta-topo { top: calc(12px + env(safe-area-inset-top)); width: calc(100% - 24px); }
-  .luta-base { min-height: 96px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .luta-base, .desfecho { min-height: calc(96px + env(safe-area-inset-bottom)); }
+  .luta-base { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
   .proposta { top: calc(132px + env(safe-area-inset-top)); width: calc(100% - 24px); }
 }
 
 /* ------------------------------------------------ onde falta espaço, briga e conversa tomam a tela (cenas.css repete a condição) */
-@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 640px) {
+@media (max-width: 899px) and (orientation: portrait), (max-width: 799px), (max-height: 640px) {
   .em-luta, .em-conversa { grid-template: 'palco' minmax(0, 1fr) / minmax(0, 1fr); }
   .em-luta > :not(.palco), .em-conversa > :not(.palco) { display: none; }
 }
@@ -183,6 +206,22 @@
   .luta-topo { top: 8px; grid-template-columns: minmax(0, 1fr) 200px; width: min(760px, calc(100% - 24px)); }
   .luta-base { min-height: 56px; }
   .proposta { top: 56px; width: min(300px, calc(50% - 144px)); padding: 4px 8px 12px; }
+}
+/* deitado e estreito: o prêmio desce pra baixo do texto e o botão fica do lado, senão o painel come a cena */
+@media (max-height: 520px) and (orientation: landscape) {
+  @container palco (min-width: 540px) and (max-width: 699px) {
+    .desfecho { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; padding-right: 64px; }
+    .desfecho .botao { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  }
+}
+/* celular pequeno deitado, com as barras do navegador à mostra */
+@media (max-height: 299px) {
+  .missao:not(.missao-feita) .missao-n { display: none; }
+}
+@media (max-height: 260px) and (orientation: landscape) {
+  /* a vida num canto e o tempo no outro: o meio é do que o chefe levanta */
+  .luta-topo { grid-template-columns: 208px 1fr 172px; width: calc(100% - 24px); background: none; box-shadow: none; }
+  .luta-tempo { grid-column: 3; }
 }
 
 @media (prefers-reduced-motion: reduce) {

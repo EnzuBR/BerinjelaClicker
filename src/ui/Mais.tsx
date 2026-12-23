@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { mandarNoGrupo, montarCartao } from '../cena/cartao'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, nomeDoChefe } from '../dados/historia'
+import { CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, lerDiario, nomeDoChefe, paginaNova, paginasDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
 import { QTD_REGIOES } from '../dados/regioes'
@@ -39,8 +39,9 @@ function Folha({ titulo, children }: { titulo: string; children: ComponentChildr
 
 function Menu() {
   const e = app.jogo.e
+  const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
   const itens: [Pagina, string, string, string][] = [
-    ['diario', 'i_folha', fala('Diário {da} {n}'), e.regioes ? `${e.regioes + 1} páginas` : 'Uma página, por enquanto'],
+    ['diario', 'i_folha', fala('Diário {da} {n}'), paginaNova(e) ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
     ['cartao', 'i_jornal', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
     ['opcoes', 'i_som', 'Opções', 'Som, tela e salvamento'],
@@ -51,6 +52,7 @@ function Menu() {
   if (aberto) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
   return (
     <ul class="gavetas">
+      <li class="gaveta-som"><button type="button" class="gaveta" onClick={(ev) => { soltar(ev); alternarMudo() }}><Sprite nome={mudo ? 'i_som_mudo' : 'i_som'} escala={2} /><span><strong>Som</strong><small>{mudo ? 'Desligado' : 'Ligado'}</small></span></button></li>
       {itens.map(([p, icone, nome, resumo]) => (
         <li key={p}><button type="button" class="gaveta" onClick={(ev) => { soltar(ev); irPara('mais', p) }}><Sprite nome={icone} escala={2} /><span><strong>{nome}</strong><small>{resumo}</small></span></button></li>
       ))}
@@ -69,6 +71,8 @@ function Menu() {
 export function Banco() {
   useTique('lento')
   const e = app.jogo.e
+  /** o gene em que a pessoa tocou uma vez. Semente gasta não volta: é o segundo toque que planta */
+  const [quer, setQuer] = useState('')
   const vale = BONUS_POR_SEMENTE * (eco.temGene(e, 'dna') ? 2 : 1)
   return (
     <div class="banco">
@@ -77,12 +81,19 @@ export function Banco() {
       <ul class="genes">
         {GENES.map((g) => {
           const tem = e.genes.includes(g.id)
+          const pode = !tem && e.sementes >= g.custo
+          const certeza = pode && quer === g.id
+          const tocar = (): void => {
+            setQuer(pode && !certeza ? g.id : '')
+            if (pode && !certeza) app.som.efeito('aba')
+            else if (!tem) app.jogo.comprarGene(g.id)
+          }
           return (
             <li key={g.id}>
-              <button type="button" class={tem ? 'gene gene-tem' : 'gene'} aria-disabled={tem || e.sementes < g.custo} onClick={(ev) => { soltar(ev); if (!tem) app.jogo.comprarGene(g.id) }}>
-                <Sprite nome={g.icone} escala={escalaDe(g.icone)} />
+              <button type="button" class={tem ? 'gene gene-tem' : 'gene'} aria-disabled={!pode} onClick={(ev) => { soltar(ev); tocar() }}>
+                <Sprite nome={g.icone} escala={Math.min(2, escalaDe(g.icone))} />
                 <span><strong>{g.nome}</strong><small>{fala(g.faz)}.</small><i>{g.piada}</i></span>
-                <span class="preco preco-semente">{tem ? 'Seu' : <>{g.custo} <Sprite nome="i_semente" escala={1} /></>}</span>
+                <span class={certeza ? 'preco plantar' : 'preco'}>{tem ? 'Seu' : certeza ? 'Plantar?' : <>{g.custo} <Sprite nome="i_semente" escala={1} /></>}</span>
               </button>
             </li>
           )
@@ -95,7 +106,8 @@ export function Banco() {
 // ------------------------------------------------------------------ diário
 function Diario() {
   const e = app.jogo.e
-  const ultima = Math.min(DIARIO.length - 1, e.regioes)
+  const ultima = paginasDoDiario(e) - 1
+  useEffect(() => lerDiario(e), [ultima])
   const [p, setP] = useState(ultima)
   const pagina = Math.min(p, ultima)
   const nova = e.ciclo > 1
@@ -136,8 +148,8 @@ function Cartao() {
   }, [e.regioes, e.skin, e.ciclo])
   return (
     <div class="cartao">
-      <canvas ref={ref} role="img" aria-label="Prévia do cartão com a sua skin, as regiões tomadas e a produção" />
       <Botao aoClicar={() => void enviarCartao()}>Mandar no grupo</Botao>
+      <canvas ref={ref} role="img" aria-label="Prévia do cartão com a sua skin, as regiões tomadas e a produção" />
       <p>No celular abre o compartilhar. No computador baixa a imagem e copia o link.</p>
     </div>
   )
@@ -148,9 +160,11 @@ function Numeros() {
   const e = app.jogo.e
   const c = e.contadores
   const f = eco.forca(e)
+  // quem ainda não replantou não sabe o que é ciclo
+  const denovo = e.ciclo > 1
   const linhas: [string, string][] = [
-    ['Colhidas neste ciclo', longo(e.colhidas)],
-    ['Colhidas na vida', longo(e.colhidasSempre)],
+    [denovo ? 'Colhidas neste ciclo' : 'Colhidas', longo(e.colhidas)],
+    ...(denovo ? [['Colhidas na vida', longo(e.colhidasSempre)] as [string, string]] : []),
     ['Melhor produção', `${curto(c.melhorProducao)} por segundo`],
     ['Um clique rende', curto(eco.valorClique(e, f))],
     ['A fazenda ataca com', `${curto(eco.danoFazenda(e, f))} por segundo`],
@@ -162,7 +176,7 @@ function Numeros() {
     ['Batalhas perdidas', curto(c.derrotas)],
     ['Vezes que a frigideira fez TÓIN', curto(c.toins)],
     ['Construções', curto(e.construcoes.reduce((a, b) => a + b, 0))],
-    ['Ciclo', `${e.ciclo}, com ${legumeDoCiclo(e.ciclo).varios} no poder`],
+    ...(denovo ? [['Ciclo', `${e.ciclo}, com ${legumeDoCiclo(e.ciclo).varios} no poder`] as [string, string]] : []),
     ['Tempo de jogo', duracao(c.tempo)],
   ]
   return <dl class="numeros">{linhas.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
@@ -253,19 +267,22 @@ function Opcoes() {
         </Certeza>
       ) : <Botao tipo="claro" desligado={!codigo.trim()} aoClicar={lerCodigo}>Carregar este salvamento</Botao>}
 
-      <h3>Teclado</h3>
-      <dl class="teclas">
-        <div><dt><kbd>Espaço</kbd></dt><dd>clica, colhe e bate</dd></div>
-        <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez, na briga e na horta</dd></div>
-        <div><dt><kbd>1</kbd> a <kbd>5</kbd></dt><dd>trocam de aba</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>fecha e volta</dd></div>
-        <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
-      </dl>
+      <div class="so-teclado">
+        <h3>Teclado</h3>
+        <dl class="teclas">
+          <div><dt><kbd>Espaço</kbd></dt><dd>clica, colhe e bate</dd></div>
+          <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez, na briga e na horta</dd></div>
+          <div><dt><kbd>1</kbd> a <kbd>5</kbd></dt><dd>trocam de aba</dd></div>
+          <div><dt><kbd>Tab</kbd></dt><dd>escolhe, e o <kbd>Enter</kbd> aperta</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>fecha e volta</dd></div>
+          <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
+        </dl>
+      </div>
 
       <h3>Começar do zero</h3>
       {certeza ? (
         <Certeza fica="Deixa quieto" vai="Apagar tudo mesmo" aoFicar={() => setCerteza(false)} aoIr={zerar}>
-          <p>Apaga tudo: regiões, skins, troféus e sementes. Não tem volta.</p>
+          <p>Apaga tudo: regiões, skins{jogo.e.ciclo > 1 ? ', troféus e sementes' : ' e troféus'}. Não tem volta.</p>
         </Certeza>
       ) : <Botao tipo="perigo" aoClicar={() => setCerteza(true)}>Apagar meu jogo</Botao>}
     </div>
