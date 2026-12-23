@@ -14,7 +14,7 @@ São três atos: o Bairro, o Brasil e o Mundo. A graça é a mesma do começo ao
 
 Isso quase nunca é dito em voz alta. Aparece nas beiradas:
 
-- a placa do celeiro muda sozinha, sem aviso nenhum além de um "!" em cima do celeiro
+- a placa do celeiro muda sozinha, sem aviso nenhum além de um "!" em cima do celeiro (o mesmo que aparece quando a missão manda ler)
 - o narrador é trocado no meio do jogo
 - o jornal vai perdendo os assuntos
 - a interface escurece junto
@@ -69,7 +69,8 @@ Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que 
 ## O que aparece na tela, e quando
 
 - Aviso é um por vez, numa faixa embaixo da fazenda. Missão cumprida comemora no próprio cartão. No meio de briga ou de conversa ninguém interrompe.
-- Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga.
+- Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu.
+- Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
 - As abas abrem conforme a história chega nelas. Até lá ficam à vista, com um cadeado, e respondem quando abrem a quem tenta entrar. Já foram escondidas, e o buraco na barra parecia defeito. A regra e a resposta de cada uma moram juntas, em `PORTAS` (`src/dados/missoes.ts`).
 - A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma barra de rolagem na beirada mostra que a página continua, porque o celular esconde a dele. Já foi uma seta no pé da página, e ela parecia apontar pra aba Skins.

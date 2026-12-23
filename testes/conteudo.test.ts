@@ -74,7 +74,7 @@ describe('portas trancadas', () => {
 describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
-    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE,
+    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
     Array.from({ length: 13 }, (_, r) => patente(r)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
   ])

@@ -1,7 +1,7 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
 import { CONSTRUCOES } from '../dados/construcoes'
 import { ehNatal, FATIAS } from '../dados/datas'
-import { versaoDaPlaca, visitante } from '../dados/historia'
+import { FIGURANTES, versaoDaPlaca, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { MISSAO_PLACA } from '../dados/missoes'
 import { atoDaRegiao, type Rosto } from '../dados/regioes'
@@ -12,6 +12,7 @@ import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quando
 import { balao } from './balao'
 import { Fogos } from './fogos'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { tecla } from './tecla'
 import { letreiro } from './texto'
 import { BAYER, type Visao } from './visao'
 
@@ -29,6 +30,10 @@ const CHEGOU = 1.2
 const FALOU = 5
 /** altura do pé dentro do quadro de uma escaramuça */
 const PE_INIMIGO = 39
+/** até onde vai o céu */
+const HORIZONTE = 88
+/** quanto tempo o figurante fica com o balão, e de quanto em quanto tempo ele tem assunto */
+const PAPO = { dura: 2.6, espera: 7 }
 
 /** o que ela tem do lado: o melhor lanche que já levou pro turno */
 const LANCHE = [['turno_1', 'i_marmita'], ['turno_2', 'i_garrafa'], ['turno_3', 'i_lanterna'], ['turno_4', 'i_radinho']]
@@ -60,6 +65,9 @@ export class Fazenda {
   private toqueNela = -9
   /** última mordida no panetone */
   private mordida = -9
+  /** qual dos três amigos está na turma agora, e onde ele está pisando */
+  private amigo: { quem: number; x: number; y: number } | null = null
+  private papo = { resta: 0, espera: 0, vez: 0, fala: '' }
 
   constructor() {
     quandoPintar(() => this.nuvens.clear())
@@ -80,7 +88,7 @@ export class Fazenda {
   }
   /** Uma voz por vez: a Beri não puxa assunto enquanto a visita diz a que veio. */
   falando(visita: Visita | null): boolean {
-    return this.falaResta > 0 || (visita !== null && visita.idade < FALOU)
+    return this.falaResta > 0 || this.papo.resta > 0 || (visita !== null && visita.idade < FALOU)
   }
   /** segundos desde o último clique */
   get parada(): number {
@@ -89,9 +97,11 @@ export class Fazenda {
 
   // ---------------------------------------------------------------- onde fica cada coisa
   lugar(id: string, hw: number): [number, number] {
+    // a visita para entre a barraca e a Beri; se a tela é estreita demais, só tem lugar na frente da barraca
+    const larga = hw >= 88
     const f: Record<string, [number, number]> = {
       predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
-      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [-0.64, 167],
+      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [larga ? -0.5 : -0.64, 167],
     }
     const [fx, y] = f[id]
     return [Math.round(fx * hw), y]
@@ -105,7 +115,8 @@ export class Fazenda {
     if (this.vaga?.de === d) return this.vaga
     const estreita = v.livre > v.topo
     const teto = estreita ? v.livre + 10 : v.topo + 42
-    const esquerda = v.jogo.e.bonus.length && !estreita ? -0.42 : -0.8
+    // com visita na porta ela fica do outro lado, pra ninguém abrir a briga querendo pegar o prêmio
+    const esquerda = v.jogo.visita ? 0.35 : v.jogo.e.bonus.length && !estreita ? -0.42 : -0.8
     this.vaga = {
       de: d,
       x: (esquerda + ((d.x + 0.8) / 1.6) * (0.8 - esquerda)) * v.hw,
@@ -122,7 +133,10 @@ export class Fazenda {
     const d = jogo.dourada
     if (d) {
       const o = this.ondeDourada(d, v)
-      if (Math.hypot(o.x - x, o.y - y) < 20) return 'dourada'
+      if (Math.hypot(o.x - x, o.y - y) < 20) {
+        this.toqueNela = v.t
+        return 'dourada'
+      }
     }
     const [px, py] = this.lugar('panetone', hw)
     if (jogo.panetone !== null && Math.abs(x - px) < 12 && y > py - 20) {
@@ -142,11 +156,18 @@ export class Fazenda {
     if (temRaposa(jogo.e) && Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
     const [cx, cy] = this.lugar('celeiro', hw)
     if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
+    const { amigo, papo } = this
+    if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3 && papo.espera <= 0 && !this.falando(jogo.visita)) {
+      // ele responde, e o toque continua valendo a colheita
+      const falas = FIGURANTES[amigo.quem]
+      this.papo = { resta: PAPO.dura, espera: PAPO.espera, vez: papo.vez + 1, fala: falas[papo.vez % falas.length] }
+    }
     return 'heroi'
   }
 
   // ---------------------------------------------------------------- desenho
-  pintar(v: Visao): void {
+  /** `semDouradas`: quem chama desenha a dourada depois, por cima do filtro da skin. */
+  pintar(v: Visao, semDouradas = false): void {
     const { g, hw, t, dt, jogo, part } = v
     const e = jogo.e
     const ato = atoDaRegiao(e.regioes)
@@ -155,6 +176,8 @@ export class Fazenda {
     this.semClicar += dt
     this.falaResta -= dt
     this.raposaAcordada -= dt
+    this.papo.resta -= dt
+    this.papo.espera -= dt
     const natal = ehNatal(v.hoje)
     const { panetone } = jogo
 
@@ -188,7 +211,8 @@ export class Fazenda {
 
     // pés de berinjela na terra: a horta enche conforme o império cresce
     const total = e.construcoes.reduce((a, b) => a + b, 0)
-    const pes = Math.min(Math.round(hw / 5), Math.floor(Math.sqrt(total) * 1.3))
+    // nascem de três em três pra cima: um pé sozinho parece prêmio pra colher
+    const pes = total ? Math.min(Math.round(hw / 5), Math.max(3, Math.floor(Math.sqrt(total) * 1.3))) : 0
     for (let i = 0; i < pes; i++) {
       const x = Math.round((acaso(i) * 2 - 1) * (hw - 6))
       const y = 124 + Math.floor(acaso(i + 50) * 5) * 6
@@ -200,7 +224,8 @@ export class Fazenda {
     const [rx, ry] = this.lugar('raposa', hw)
     const [px, py] = this.lugar('panetone', hw)
     const lanche = temRaposa(e) ? LANCHE.findLast(([id]) => e.melhorias.includes(id))?.[1] : undefined
-    const vasos = Math.min(Math.floor(hw / 10), tem('mudinha') ? 1 + Math.floor(tem('mudinha') / 7) : 0)
+    const mudinhas = tem('mudinha')
+    const vasos = Math.min(Math.floor(hw / 10), Math.max(Math.min(3, mudinhas), mudinhas ? 1 + Math.floor(mudinhas / 7) : 0))
     for (let i = 0; i < vasos; i++) {
       const lado = i % 2 ? 1 : -1
       const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
@@ -231,11 +256,16 @@ export class Fazenda {
 
     this.frutos(v, tem)
     part.desenhar(g)
-    this.douradas(v)
+    if (!semDouradas) this.douradas(v)
     // quem acabou de chegar precisa saber onde clicar; no terceiro clique já entendeu
-    if (e.contadores.cliques < 3 && !jogo.noTitulo) noMeio(g, 'i_clique', 13, CHAO - 12 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
+    if (e.contadores.cliques < 3 && !jogo.noTitulo) {
+      const bate = (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2
+      if (v.tecla) tecla(g, 'ESPAÇO', 0, CHAO + 12 + bate)
+      else noMeio(g, 'i_clique', 13, CHAO - 12 + bate)
+    }
     if (visita) this.convite(v, visita)
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
+    else if (this.papo.resta > 0 && this.amigo) balao(g, falar(this.papo.fala, e.ciclo), this.amigo.x, this.amigo.y - 32, hw, v.livre, 84)
     part.palavras(g)
   }
 
@@ -304,23 +334,27 @@ export class Fazenda {
     if (e.contadores.batalhas === 0) noMeio(g, 'i_clique', px + w + 2, py + h + 1 + (v.calmo ? 0 : (Math.floor(t * 3) % 2) * 2))
   }
 
-  /** A placa mudou e a pessoa ainda não releu? (ou nunca leu, quando a missão pede) */
+  /** A placa mudou e a pessoa ainda não releu? Ou é a missão que manda ler? */
   private placaNova(e: Estado): boolean {
     const versao = versaoDaPlaca(e.regioes)
-    return !viu(e, `placa:${versao}`) && (e.missao === MISSAO_PLACA || (versao > 0 && e.vistos.some((k) => k.startsWith('placa:'))))
+    return e.missao === MISSAO_PLACA || (versao > 0 && !viu(e, `placa:${versao}`) && e.vistos.some((k) => k.startsWith('placa:')))
   }
 
   private ceu(v: Visao, ato: number, tem: (id: string) => number): void {
     const { g, hw, t, topo } = v
+    // na tela estreita o céu livre é o vão entre o placar e o cartão da missão
+    const estreita = v.livre > topo
     if (tem('planeta')) {
-      const [x] = this.lugar('planeta', hw)
-      noMeio(g, 'c_planeta', x, topo + 34 + Math.round(Math.sin(t * 0.4)))
+      const x = estreita ? -4 : this.lugar('planeta', hw)[0]
+      noMeio(g, 'c_planeta', x, Math.min(topo + 34, HORIZONTE - 16) + Math.round(Math.sin(t * 0.4)))
     }
     for (let i = 0; i < 3; i++) {
       const largura = hw * 2 + 60
       const x = ((acaso(i + 7) * largura + t * (2 + i * 1.3)) % largura) - hw - 30
       const nuvem = this.nuvem(i, v.escuro ? 0 : ato)
-      g.drawImage(nuvem, Math.round(x - nuvem.width / 2), Math.round(topo + 12 + i * 11 + (ato === 3 ? 4 : 0) - nuvem.height / 2))
+      // nuvem nenhuma passa na frente do morro
+      const y = Math.min(topo + 12 + i * 11 + (ato === 3 ? 4 : 0), HORIZONTE - nuvem.height / 2)
+      g.drawImage(nuvem, Math.round(x - nuvem.width / 2), Math.round(y - nuvem.height / 2))
     }
     const orbita = Math.min(3, tem('satelite') ? 1 + Math.floor(tem('satelite') / 12) : 0)
     for (let i = 0; i < orbita; i++) {
@@ -351,6 +385,7 @@ export class Fazenda {
   }
 
   private gente(v: Visao, n: number, por: (y: number, f: () => void) => void): void {
+    this.amigo = null
     if (!n) return
     const { g, hw, t } = v
     const quantos = Math.min(6, 1 + Math.floor(n / 10), Math.floor(hw / 14))
@@ -365,7 +400,9 @@ export class Fazenda {
       const passo = !v.calmo && Math.abs(Math.cos(f)) > 0.25 && Math.floor(t * 5 + i) % 2 ? 1 : 0
       // de vez em quando um dos três amigos aparece no meio da turma. O primeiro contratado é sempre o de chapéu
       const visita = Math.floor(t / 47 + i * 13) % 11
-      const sprite = i > 0 && i === quantos - 1 && visita < 3 ? ['fazendeiro_zeba', 'fazendeiro_kike', 'fazendeiro_sid'][visita] : 'c_fazendeiro'
+      const amigo = i > 0 && i === quantos - 1 && visita < 3
+      if (amigo) this.amigo = { quem: visita, x, y }
+      const sprite = amigo ? ['fazendeiro_zeba', 'fazendeiro_kike', 'fazendeiro_sid'][visita] : 'c_fazendeiro'
       por(y, () => {
         sombra(g, x, y, 14)
         noChao(g, sprite, x, y - passo, Math.cos(f) < 0)
@@ -476,10 +513,18 @@ export class Fazenda {
     g.globalAlpha = 1
   }
 
-  private douradas(v: Visao): void {
+  douradas(v: Visao): void {
     const { g, hw, t, jogo, part } = v
-    for (const p of jogo.pingos) noMeio(g, `projetil_${p.id % 4}`, p.x * hw, p.y)
+    for (const p of jogo.pingos) {
+      // com a borda clara dá pra ver quais estão caindo no meio de tanta lavoura
+      const nome = `projetil_${p.id % 4}`
+      const [x, y] = [Math.round(p.x * hw - QUADROS[nome][6] / 2), Math.round(p.y - QUADROS[nome][7] / 2)]
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#fff6b8'), x + dx, y + dy)
+      desenhar(g, nome, x, y)
+    }
     const d = jogo.dourada
+    const daVez = v.tecla ? jogo.pingos.filter((p) => p.y > 40).sort((a, b) => b.y - a.y)[0] : undefined
+    if (daVez && !d) tecla(g, 'X', daVez.x * hw + 13, daVez.y)
     if (!d) return
     if (d.resta < 3 && Math.floor(t * 10) % 3 === 0) return
     const { x, y: meio } = this.ondeDourada(d, v)
@@ -499,6 +544,7 @@ export class Fazenda {
     const h = Math.round(q[7] * cresce)
     if (cresce < 1) g.drawImage(silhueta('dourada', '#fff6b8'), Math.round(x - w / 2), Math.round(y - h / 2), w, h)
     else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
+    if (v.tecla) tecla(g, 'X', x + 20, y)
   }
 }
 

@@ -85,6 +85,13 @@ function anoitecer(t: Tela, g: Pincel, y: number): void {
   }
 }
 
+/** O que tem coisa escrita perto da beirada, no desenho original: x, y, largura e altura. */
+const ESCRITOS: Record<string, [number, number, number, number][]> = {
+  feira: [[38, 108, 37, 16], [248, 108, 37, 16]],
+  boteco: [[41, 23, 38, 22], [246, 18, 30, 40]],
+  estudio: [[244, 26, 40, 12]],
+}
+
 /**
  * O cenário continua em espelho nas telas largas e estica o céu nas telas altas.
  * `folga` sobe a cena e completa com chão embaixo.
@@ -106,6 +113,8 @@ export function montarFundo(nome: string, w: number, h: number, folga = 0, escur
     g.scale(-1, 1)
     g.drawImage(c, -esquerda - c.width, y)
     g.restore()
+    // letra ao contrário entrega o truque: ela é pintada de novo, do lado certo
+    for (const [ex, ey, ew, eh] of ESCRITOS[nome] ?? []) g.drawImage(c, ex, ey, ew, eh, esquerda + c.width - ex - ew, y + ey, ew, eh)
   }
   if (y > 0) {
     const cor = corDoTopo(c)

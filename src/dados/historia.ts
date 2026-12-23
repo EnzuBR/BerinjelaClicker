@@ -217,6 +217,14 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'voltei', texto: 'Oi. Sou o narrador antigo. Me soltaram. Prefiro não falar sobre isso.', quando: (e) => e.ciclo >= 2 && e.contadores.cliques > 0 && e.regioes === 0 },
 ]
 
+// ------------------------------------------------------------------ figurantes
+/** O que cada um dos três amigos responde pra quem encosta nele na horta: o da coqueteleira, o do capacete e o do tablet. Tem que ter graça pra quem não conhece nenhum. */
+export const FIGURANTES: string[][] = [
+  ['Já provei. Falta amargo.', 'Com gelo fica melhor.', 'Isto aqui é pesquisa.'],
+  ['O capacete é por causa do sol.', 'Joga que eu pego. Talvez.', 'Caí três vezes hoje. Era treino.'],
+  ['Anotado.', 'Bateria em 4%. Fala rápido.', 'Tô só olhando. E anotando.'],
+]
+
 // ------------------------------------------------------------------ dentro da última luta
 export const ULTIMA = {
   metade: 'Meu braço cansa.',

@@ -2,12 +2,13 @@
 import { ULTIMA } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
-import { LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { alvoUrgente, LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { desenhar, noChao, noMeio, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { tecla } from './tecla'
 import { escrever } from './texto'
 import type { Visao } from './visao'
 
@@ -241,7 +242,8 @@ export class Batalha {
     if (fim !== 'vitoria') return
     if (l.truque !== 'ultima') {
       this.dizer('', 0)
-      part.manchete('Nocaute!', Math.max(v.livre + 14, 84))
+      // ganhou do capanga, as barras já saíram da tela
+      part.manchete('Nocaute!', Math.max((l.chefe ? v.livre : v.topo) + 8, 54))
     }
     part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
     part.soltar('p_estrela', LUGAR.chefe, 116, 8)
@@ -279,6 +281,8 @@ export class Batalha {
     // o balão tapa os números, e nada tapa o que é pra acertar
     if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.livre)
     for (const a of l.alvos) if (a.idade >= 0) this.alvo(v, l, a)
+    const vez = v.tecla && !l.fim ? alvoUrgente(l) : null
+    if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)
     for (const c of this.carimbos) {
       c.vida -= dt
       const k = 1 + c.vida * 2
@@ -483,7 +487,7 @@ export class Batalha {
       case 'ponto':
         pontoFraco(g, a, valorDoPonto(l))
         // na primeira briga da vida, a mesma mãozinha que ensinou a colher
-        if (v.jogo.e.contadores.vitorias === 0 && !this.acertou) noMeio(g, 'i_clique', a.x + 13, a.y + 13 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
+        if (v.jogo.e.contadores.vitorias === 0 && !this.acertou && !v.tecla) noMeio(g, 'i_clique', a.x + 13, a.y + 13 + (v.calmo ? 0 : Math.floor(t * 3) % 2) * 2)
         break
       case 'jurado':
         break

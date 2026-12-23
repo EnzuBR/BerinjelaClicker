@@ -13,6 +13,9 @@ interface Estilo {
   altura?: number
 }
 
+/** Com cinco pixels de altura o 4 da Tiny5 parece um A, e o 8 some dentro do contorno. Estes são da casa. */
+const ALGARISMOS: Record<string, string[]> = { 4: ['#.#', '#.#', '###', '..#', '..#'], 8: ['###', '#.#', '###', '#.#', '###'] }
+
 /** O navegador suaviza e encavala letra pequena. A letra sai gigante e só o meio de cada pixel é lido. */
 const LUPA = 4
 let lousa: Pincel | null = null
@@ -33,6 +36,13 @@ function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, f
   const [m, gm] = novaTela(w, h)
   gm.fillStyle = '#fff'
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (grande[((y + 0.5) * LUPA * w + x + 0.5) * LUPA * 4 + 3] > 127) gm.fillRect(x, y, 1, 1)
+  if (familia === 'Tiny5' && corpo === 8) [...s].forEach((c, i) => {
+    const x0 = 1 + Math.round(lousa!.measureText(s.slice(0, i)).width / LUPA)
+    ALGARISMOS[c]?.forEach((linha, y) => {
+      gm.clearRect(x0, altura - 6 + y, 3, 1)
+      for (let x = 0; x < 3; x++) if (linha[x] === '#') gm.fillRect(x0 + x, altura - 6 + y, 1, 1)
+    })
+  })
   gm.globalCompositeOperation = 'source-in'
   const pintar = (c: string): void => {
     gm.fillStyle = c

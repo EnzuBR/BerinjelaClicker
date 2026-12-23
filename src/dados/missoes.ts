@@ -22,7 +22,9 @@ const ter = (id: string, qtd: number, premio: number, texto: string): Missao => 
 const comprar = (id: string, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
 const derrotar = (regiao: number, texto: string): Missao => ({ texto, premio: 500, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
 const cliques = (n: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: n, quanto: (e) => e.contadores.cliques })
-const placa: Missao = { texto: 'Leia a placa do celeiro, na fazenda', premio: 300, alvo: 1, quanto: (e) => (e.vistos.some((v) => v.startsWith('placa')) ? 1 : 0) }
+/** Quem já tinha lido a placa por conta própria lê de novo: a missão é a hora em que ela importa. */
+export const LEU_NA_MISSAO = 'missao:placa'
+const placa: Missao = { texto: 'Leia a placa do celeiro', premio: 300, alvo: 1, quanto: (e) => (e.vistos.includes(LEU_NA_MISSAO) ? 1 : 0) }
 
 export const MISSOES: Missao[] = [
   cliques(10, 100, 'Clique {na} {n} 10 vezes'),

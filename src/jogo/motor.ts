@@ -5,7 +5,7 @@ import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
-import { basePraMissao, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS } from '../dados/missoes'
+import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
@@ -405,7 +405,8 @@ export class Jogo {
       return
     }
     this.sossego -= dt
-    if (this.sossego > 0 || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
+    // uma coisa de cada vez: quem está correndo atrás da dourada não quer briga
+    if (this.sossego > 0 || this.dourada || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
     const d = this.veredito()
     if (d !== 'moleza' && d !== 'parelho' && e.missao !== MISSAO_GUERRA) return
     this.visita = { regiao: e.regioes, etapa: e.etapa, idade: 0 }
@@ -599,6 +600,7 @@ export class Jogo {
     const v = versaoDaPlaca(this.e.regioes)
     const mudou = this.e.vistos.some((k) => k.startsWith('placa:') && Number(k.slice(6)) < v)
     marcarVisto(this.e, `placa:${v}`)
+    if (this.e.missao === MISSAO_PLACA) marcarVisto(this.e, LEU_NA_MISSAO)
     this.mostrar({ tipo: 'placa' })
     if (mudou) this.conceder('placa')
   }

@@ -18,6 +18,8 @@ export interface Visao {
   part: Particulas
   /** quem pediu menos movimento */
   calmo: boolean
+  /** a última coisa que a pessoa usou foi o teclado */
+  tecla: boolean
   /** o dia no relógio da pessoa */
   hoje: Date
   /** a fazenda está no escuro, na noite da virada */

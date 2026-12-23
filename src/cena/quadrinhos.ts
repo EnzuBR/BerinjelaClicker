@@ -61,12 +61,15 @@ const PRATOS = ['prato_lasanha', 'prato_grelhada', 'prato_pasta', 'prato_rechead
 export const pratos: Ilustracao = (f) => {
   const { g, t, topo } = f
   encher(f, '#160e24')
-  const largo = f.hw > 100
+  // em fila, o facho das pontas vai até 123 do meio
+  const largo = f.hw >= 123
   const lugares = largo ? [[-96, 118], [-32, 118], [32, 118], [96, 118]] : [[-30, 74], [30, 74], [-30, 128], [30, 128]]
+  const chegada = (i: number): number => (f.calmo ? 1 : Math.max(0, Math.min(1, (t - 0.35 - i * 0.45) / 0.5)))
+  // toda luz antes de todo prato, senão o facho da fila de baixo risca os de cima
+  lugares.forEach(([x, y], i) => { if (chegada(i)) facho(g, x, topo, y + 12, 7, 27, '#ffe9a8', 0.16) })
   lugares.forEach(([x, y], i) => {
-    const k = f.calmo ? 1 : Math.max(0, Math.min(1, (t - 0.35 - i * 0.45) / 0.5))
+    const k = chegada(i)
     if (!k) return
-    facho(g, x, topo, y + 12, 7, 27, '#ffe9a8', 0.16)
     g.fillStyle = '#3a2a4e'
     g.fillRect(x - 26, y + 12, 52, 3)
     g.fillRect(x - 22, y + 15, 44, 1)
@@ -177,7 +180,7 @@ export const mundoTomado: Ilustracao = (f) => {
   const { g, t } = f
   encher(f, '#0d0b26')
   estrelas(f, Math.min(0.92, t / 6))
-  const cy = 92
+  const cy = Math.max(92, f.topo + 58)
   g.drawImage(globo(-50 + t * 16, 4, undefined, Math.min(1, t / 5) * 1.05), -RAIO_GLOBO - 3, cy - RAIO_GLOBO - 3)
 }
 

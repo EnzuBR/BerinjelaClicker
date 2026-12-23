@@ -129,12 +129,12 @@ export const SKINS: Skin[] = [
     falas: ['Entrei.', 'sudo colher --tudo', 'A senha era "berinjela123".', 'Compila que eu garanto.', 'Funciona na minha horta.'],
   },
   {
-    id: 'portatil', nome: 'Beri de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas.',
+    id: 'portatil', nome: 'Beri de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas. Pinta a fazenda toda.',
     filtro: 'portatil', particulas: ['p_mais'], voo: 'salto', som: 'portatil', reacao: 'pula',
     falas: ['Assopra o cartucho.', 'Cadê a luz de leitura?', 'Uma BERI selvagem apareceu!', 'Não desligue enquanto salva.', 'Tá sem pilha. Tira do controle.'],
   },
   {
-    id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. A berinjela ainda não falava.',
+    id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. {A} {n} não falava, e a fazenda não tinha cor.',
     filtro: 'cinema', particulas: ['p_nota', 'p_brilho'], voo: 'sobe', som: 'piano', reacao: 'danca',
     falas: ['(gesticula)', '(aponta pra panela, horrorizada)', '(cai de propósito)', '(o pianista erra uma nota)', '(FIM? Não.)'],
   },

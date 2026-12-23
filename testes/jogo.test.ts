@@ -353,6 +353,17 @@ describe('motor', () => {
       expect(ev.find((x) => x.tipo === 'lutaComecou')).toMatchObject({ etapa: 0, apresentado: true })
     })
 
+    it('com a dourada no céu, ele espera ela sair pra não chamar pra briga no meio da corrida', () => {
+      const { j } = pronta()
+      j.e.proximaDourada = 0.01
+      passar(j, 6)
+      expect(j.dourada).not.toBeNull()
+      expect(j.visita).toBeNull()
+      j.pegarDourada()
+      passar(j, 1)
+      expect(j.visita).toMatchObject({ regiao: 0, etapa: 0 })
+    })
+
     it('com outra página por cima da fazenda, ele espera', () => {
       const { j } = pronta()
       j.olhando = false
@@ -394,6 +405,19 @@ describe('motor', () => {
     j.e.regioes = 5
     j.lerPlaca()
     expect(j.e.conquistas).toContain('placa')
+  })
+
+  it('a missão da placa espera uma leitura feita nela, mesmo de quem já tinha lido por conta', () => {
+    const { j } = novo()
+    j.lerPlaca()
+    pularCenas(j)
+    j.e.missao = MISSAO_PLACA
+    passar(j, 6)
+    expect(j.e.missao).toBe(MISSAO_PLACA)
+    j.lerPlaca()
+    pularCenas(j)
+    passar(j, 6)
+    expect(j.e.missao).toBeGreaterThan(MISSAO_PLACA)
   })
 
   it('dez cutucadas acordam a raposa, mas só depois de contratada', () => {

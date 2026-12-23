@@ -2,6 +2,7 @@
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
+import type { Skin } from '../dados/skins'
 import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
 import type { EfeitoDourado, EventoJogo, Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
@@ -66,6 +67,8 @@ export class Palco {
   private contado = 0
   private iris = 9
   private proximaFala = 60
+  /** as falas que esta skin ainda não disse nesta rodada, e a última que saiu */
+  private saco: { de: string; falas: string[]; ultima: string } = { de: '', falas: [], ultima: '' }
   /** o bilhete de quem voltou está na tela, e a raposa ainda não foi deitar */
   private rendendo = false
   private calmo = matchMedia('(prefers-reduced-motion: reduce)')
@@ -120,7 +123,8 @@ export class Palco {
     this.part.hw = hw
     const topo = ALTURA_CENA - this.h + this.folga
     const livre = topo + (this.jogo.luta ? Math.ceil(this.barras / this.px) : this.placar)
-    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
+    const tecla = document.documentElement.dataset.entrada === 'tecla'
+    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
   }
 
   // ---------------------------------------------------------------- toque
@@ -151,6 +155,17 @@ export class Palco {
   }
 
   // ---------------------------------------------------------------- reação
+  /** Uma fala da skin sem repetir: a primeira só volta depois que a última saiu. */
+  private sortearFala(s: Skin): string {
+    const { saco } = this
+    if (saco.de !== s.id || !saco.falas.length) {
+      saco.falas = s.falas.map((f) => [Math.random(), f] as const).sort((a, b) => a[0] - b[0]).map(([, f]) => f)
+      if (saco.falas.at(-1) === saco.ultima) saco.falas.reverse()
+      saco.de = s.id
+    }
+    return (saco.ultima = saco.falas.pop()!)
+  }
+
   private tremer(f: number): void {
     if (!this.calmo.matches && this.jogo.e.opcoes.tremer) this.tremor = Math.max(this.tremor, f)
   }
@@ -174,7 +189,7 @@ export class Palco {
         if (ev.critico) this.tremer(0.5)
         if (e.contadores.cliques >= this.proximaFala && !fazenda.falando(jogo.visita)) {
           this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
-          fazenda.dizer(falarAqui(s.falas[Math.floor(Math.random() * s.falas.length)]))
+          fazenda.dizer(falarAqui(this.sortearFala(s)))
         }
         break
       }
@@ -305,16 +320,24 @@ export class Palco {
     const v = this.visao(dt)
     this.part.passar(dt)
     const c = jogo.cena
+    const filtro = skinAtual(jogo.e.skin).filtro
+    const naHorta = c?.tipo !== 'dialogo' && !jogo.luta
     if (c?.tipo === 'dialogo') this.batalha.conversar(v, c.regiao, c.falas, this.passoFala, jogo.e.regioes > c.regiao)
     else if (jogo.luta) this.batalha.pintar(v)
     else {
       this.contar(v)
-      this.fazenda.pintar(v)
+      this.fazenda.pintar(v, filtro !== undefined)
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
-
-    const filtro = skinAtual(jogo.e.skin).filtro
-    if (filtro) this.filtro(filtro)
+    if (filtro) {
+      this.filtro(filtro)
+      if (naHorta) {
+        // num mundo de uma cor só, a dourada continua dourada: é pra achar
+        mirar(g, w, h, dx, dy - this.folga)
+        this.fazenda.douradas(v)
+        g.setTransform(1, 0, 0, 1, 0, 0)
+      }
+    }
     this.iris += dt
     if (this.iris < 0.45 && !v.calmo) this.pintarIris(this.iris / 0.45)
   }

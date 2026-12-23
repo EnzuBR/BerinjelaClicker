@@ -6,7 +6,7 @@ import { producaoBase, temRaposa } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
 import { cenario, noChao, novaTela, type Pincel, type Tela } from './atlas'
-import { heroi, MEIO, PE } from './heroi'
+import { filtrar, heroi, MEIO, PE, skinAtual } from './heroi'
 
 export const ENDERECO = 'https://enzubr.github.io/BerinjelaClicker/'
 /** tamanho em pixels do jogo, e quanto cada um mede na imagem */
@@ -43,7 +43,7 @@ function caber(g: Pincel, s: string, largura: number, tamanhos: number[]): numbe
   return tamanhos.find((t) => { g.font = letra(t); return g.measureText(s).width <= largura }) ?? tamanhos[tamanhos.length - 1]
 }
 
-/** A fazenda do ato, com a protagonista do jeito que ela está vestida. */
+/** A fazenda do ato, com a protagonista do jeito que ela está vestida. Skin que pinta o mundo pinta aqui também. */
 function cenaDoCartao(e: Estado, ato: number): Tela {
   const [t, g] = novaTela(W, H)
   const fundo = cenario(`fazenda_${ato}`)
@@ -55,7 +55,13 @@ function cenaDoCartao(e: Estado, ato: number): Tela {
   for (const [i, px] of [[0, -46], [1, -32], [2, 26], [0, 45]]) noChao(g, `pe_${i}`, px, 138)
   const chao = TOPO + CARTAZ - 1
   if (temRaposa(e)) noChao(g, 'raposa_dorme', 38, chao)
-  g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, comFiltro: true }), -MEIO, chao - PE)
+  g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo }), -MEIO, chao - PE)
+  const { filtro } = skinAtual(e.skin)
+  if (filtro) {
+    const im = g.getImageData(0, 0, W, H)
+    filtrar(im.data, filtro)
+    g.putImageData(im, 0, 0)
+  }
   return t
 }
 
@@ -91,7 +97,7 @@ export function montarCartao(e: Estado, grafia: string): Tela {
     escrever(g, a, 6 * P, y, 80, TINTA, 'left')
     escrever(g, b, (W - 6) * P, y, 80, VERMELHO, 'right')
   })
-  escrever(g, `${duracao(e.contadores.tempo)} de revolução`, (W * P) / 2, (CARTAZ + 40.5) * P, 40, '#6b4a1e')
+  escrever(g, `${duracao(e.contadores.tempo)} de revolução`, (W * P) / 2, (CARTAZ + 41) * P, 60, '#6b4a1e')
   caixa(TINTA, 0, H - 7, W, 7)
   escrever(g, 'enzubr.github.io/BerinjelaClicker', (W * P) / 2, (H - 2) * P, 50, '#ffe14d')
   return t
