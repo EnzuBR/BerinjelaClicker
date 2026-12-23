@@ -57,28 +57,35 @@ function Abas() {
   )
 }
 
-/** Páginas que a pessoa já rolou: quem descobriu que tem mais embaixo não precisa da setinha. */
-const roladas = new Set<string>()
+/** Altura mínima da barrinha, em pixels: menor que isso ninguém repara. */
+const PUXADOR = 32
 
 function Conteudo() {
   useTique('lento')
   const ref = useRef<HTMLDivElement>(null)
-  const seta = useRef<HTMLDivElement>(null)
+  const trilho = useRef<HTMLDivElement>(null)
   const pagina = ui.aba + ui.pagina
-  // o tamanho da página muda sozinho (cartaz novo, construção nova), então a conta é refeita a cada tique
-  useLayoutEffect(() => {
+  /** A barra de rolagem do celular só aparece rolando, e aí não conta que a página continua. Onde o navegador já deixa a dele à vista, a do jogo some. */
+  const medir = (): void => {
     const c = ref.current!
-    seta.current!.hidden = roladas.has(pagina) || c.scrollHeight - c.clientHeight < 40
-  })
-  const rolou = (): void => {
-    roladas.add(pagina)
-    seta.current!.hidden = true
+    const t = trilho.current!
+    const sobra = c.scrollHeight - c.clientHeight
+    t.hidden = sobra < 8 || c.offsetWidth > c.clientWidth
+    if (t.hidden) return
+    const alto = Math.max(PUXADOR, (t.clientHeight * c.clientHeight) / c.scrollHeight)
+    const puxador = t.firstElementChild as HTMLElement
+    puxador.style.height = `${alto}px`
+    puxador.style.transform = `translateY(${(t.clientHeight - alto) * Math.min(1, Math.max(0, c.scrollTop / sobra))}px)`
   }
+  // o tamanho da página muda sozinho (cartaz novo, construção nova), então a conta é refeita a cada tique
+  useLayoutEffect(medir)
   return (
-    <div class="conteudo" key={pagina} ref={ref} onScroll={rolou}>
-      {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
-      <div class="tem-mais" ref={seta} hidden aria-hidden="true"><span><i class="seguir seguir-pronto" /></span></div>
-    </div>
+    <>
+      <div class="conteudo" key={pagina} ref={ref} onScroll={medir}>
+        {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
+      </div>
+      <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>
+    </>
   )
 }
 
