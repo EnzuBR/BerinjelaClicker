@@ -79,7 +79,7 @@ def toldo(qual):
 
 
 def barraca(pano=None):
-    t = Tela(36, 32)
+    t = Tela(36, 32, 1)
     for x in (3, 31):
         t.ret(x - 1, 11, 4, 20, CONTORNO), t.ret(x, 11, 2, 19, "#b57a52")
     t.ret(2, 20, 32, 11, CONTORNO), t.ret(3, 21, 30, 9, "#b57a52"), t.ret(3, 21, 30, 1, "#dca772"), t.ret(3, 25, 30, 1, "#8a5742")
@@ -117,7 +117,7 @@ LATARIAS = {None: ("branco", "roxo"), "ovo": ("branco", GEMA), "escolar": ("bran
 def kombi(tinta=None):
     s = 6 if tinta else 0  # a carga das outras e mais alta
     baixa = 3 if tinta == "rebaixada" else 0
-    t = Tela(40, 28 + s)
+    t = Tela(40, 28 + s, 1)
     s += baixa
     cima, baixo = LATARIAS[tinta]
     lata = t.caixa(1, 4 + s, 39, 23 + s - baixa, 5)
@@ -208,7 +208,7 @@ CASCAS = {"vo": ("#f4c2bf", "#b9512f", "#e8895a"), "puxadinho": ("#d9743e", "#8b
 
 
 def celeiro(ato=1, obra=None):
-    t = Tela(46, 46)
+    t = Tela(46, 46, 3)
     par, tel = ("#b5394a", "#5b3a63") if ato < 3 else ("#6a2a7a", "#2a1a4a")
     luz = None
     if obra:

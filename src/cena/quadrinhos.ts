@@ -240,7 +240,7 @@ export const mesaPosta: Ilustracao = (f) => {
   const y = 156
   const respira = (n: number): number => (!f.calmo && Math.sin(t * 2 + n) > 0 ? 1 : 0)
   sombra(g, -36, y + 1, 24)
-  g.drawImage(heroi({ skin: f.skin, ciclo: f.ciclo, rosto: Math.floor(t / 2.4) % 2 ? 'contente' : 'feliz', parado: true }), -36 - MEIO, y - PE + respira(0), LADO, LADO - respira(0))
+  g.drawImage(heroi({ skin: f.skin, ciclo: f.ciclo, rosto: Math.floor(t / 2.4) % 2 ? 'contente' : 'feliz', parado: true, virado: true }), -36 - MEIO, y - PE + respira(0), LADO, LADO - respira(0))
   sombra(g, 36, y + 1, 40)
   noChao(g, 'neide_velha', 36, y + 3 - respira(2))
   // a mesa entre as duas

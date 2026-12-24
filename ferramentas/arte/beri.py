@@ -54,313 +54,431 @@ def rosto(nome):
 
 
 # ---------------------------------------------------------------- fantasias
-# cada uma desenha em ate duas camadas: tras (capa, mochila) e frente (chapeu, roupa)
+# Cada uma desenha em ate duas camadas: tras (capa, mochila) e frente (chapeu, roupa). O que segura o tamanho e a leitura:
+#   - o chapeu nao passa muito da cabeca, e a figura inteira fica entre x = 8 e 40. Fantasia maior que a dona vira fantasia sem dona;
+#   - ela olha pra esquerda. O que vai nas costas (capa, saco, katana) sai pela direita, e o que ela segura vai na mao erguida,
+#     a da esquerda: na briga o desenho e espelhado, e a mao aponta pro inimigo;
+#   - cabo de cetro, colher e corneta vai na camada de tras, que ai o punho que segura sai na cor do legume do ciclo;
+#   - a roupa segue o braco da pose. `braco` diz qual e, e quadro que nao muda de uma pra outra nao vai repetido pro atlas.
 
-def _mascara_corpo():
-    """Onde existe corpo (sem contorno), pra roupa nao vazar pra fora."""
-    s = corpo_v1("beri_parada")
-    escuro = (np.abs(s.rgb.astype(int) - np.array(cor(CONTORNO))).sum(-1) < 12)
-    return s.a & ~escuro
+LUZ = np.array([0.3, 0.55, 0.15])
+BASE = {braco: corpo_v1(nome) for braco, nome in (("alegre", "beri"), ("parado", "beri_parada"))}
+#: onde existe corpo (sem contorno), pra roupa nao vazar pra fora
+CORPO = {b: s.a & ~(np.abs(s.rgb.astype(int) - np.array(cor(CONTORNO))).sum(-1) < 12) for b, s in BASE.items()}
+PALHA = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
+OURO = ["#c07f1e", "#f0b429", "#ffe066", "#fffbd0"]
 
 
-CORPO = _mascara_corpo()
-
-
-def vestir(t, y0, y1, rampa, xs=(0, W), padrao=None):
+def vestir(t, braco, y0, y1, rampa, xs=(0, W), padrao=None):
     """Pinta uma faixa do corpo como roupa, reaproveitando a luz do sprite original."""
-    base = corpo_v1("beri_parada")
     rampa = RAMPAS[rampa] if isinstance(rampa, str) else rampa
-    lum = base.rgb.astype(float) @ np.array([0.3, 0.55, 0.15])
+    lum = BASE[braco].rgb.astype(float) @ LUZ
     for y in range(y0, y1):
         for x in range(max(0, xs[0]), min(W, xs[1])):
-            if CORPO[y, x]:
+            if CORPO[braco][y, x]:
                 k = int(np.clip(np.digitize(lum[y, x], np.linspace(74, 118, len(rampa) - 1)), 0, len(rampa) - 1))
-                c = rampa[k]
-                if padrao:
-                    c = padrao(x, y, k, c) or c
-                t.px(x, y, c)
+                t.px(x, y, padrao(x, y, k, rampa[k]) or rampa[k] if padrao else rampa[k])
 
 
-def cangaceira():
+def no_corpo(t, braco, pontos, c):
+    """Pinta so os pontos que caem em cima dela."""
+    for x, y in pontos:
+        if CORPO[braco][y, x]:
+            t.px(x, y, c)
+
+
+def riscar(t, braco, x0, y0, x1, y1, c, alto=1):
+    """Correia atravessada no corpo, com `alto` pixels de largura."""
+    n = max(abs(x1 - x0), abs(y1 - y0))
+    for i in range(n + 1):
+        x, y = round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)
+        for k in range(alto):
+            no_corpo(t, braco, [(x, y + k)], c(i, k) if callable(c) else c)
+
+
+def cangaceira(braco, _):
     f = Tela(W, H)
     couro = ["#4a2618", "#7a4424", "#a8683a", "#cf935a"]
-    # chapeu meia-lua com a aba virada pra cima, encostado na testa
-    aba = menos(f.elipse(25.5, 19, 15.5, 13), f.elipse(25.5, 27.5, 21, 10))
-    f.peca(aba, couro)
-    for x, y in ((25, 10), (17, 14), (34, 14)):
-        f.carimbo(x - 1, y - 1, [".Y.", "YYY", ".Y."], {"Y": "#ffe36b"})
-    for i in range(12, 40):  # costura da borda
-        if i % 3 == 0:
-            f.px(i, 17 + abs(i - 25) // 7, "#ffe36b")
-    # cartucheira cruzada
-    for i in range(15):
-        x, y = 17 + i, 30 + i // 2
-        if CORPO[y, x]:
-            f.px(x, y, "#7a4424")
-        if CORPO[y + 1, x]:
-            f.px(x, y + 1, "#5a2f1a" if i % 3 else "#ffe36b")
+    # chapeu meia-lua, com a aba virada pra cima
+    f.peca(menos(f.elipse(26.5, 20, 12.4, 12.2), f.elipse(26.5, 28.4, 15, 11.4)), couro)
+    for x in range(17, 37, 2):  # testeira de tachinha
+        f.px(x, round(28.4 - 11.4 * np.sqrt(1 - ((x - 26) / 15) ** 2)) - 2, "#ffe36b")
+    f.carimbo(24, 9, ["..Y..", ".YYY.", "YYRYY", ".YYY.", "..Y.."], {"Y": "#ffe36b", "R": "#d8394a"})
+    for x in (18, 32):
+        f.carimbo(x, 12, [".Y.", "YYY", ".Y."], {"Y": "#ffe36b"})
+    # cartucheiras cruzadas
+    bala = lambda i, k: "#5a2f1a" if k else ("#ffe36b" if i % 3 == 1 else "#a8683a")
+    riscar(f, braco, 31, 31, 16, 39, bala, 2), riscar(f, braco, 17, 31, 30, 39, bala, 2)
     # lenco no pescoco
-    f.ret(19, 29, 13, 1, "#d8394a"), f.px(25, 30, "#d8394a"), f.px(24, 30, "#9c2340"), f.px(26, 31, "#d8394a")
+    vestir(f, braco, 28, 30, ["#9c2340", "#d8394a", "#f46a5c"], xs=(18, 34))
+    f.carimbo(22, 29, ["RRRR", ".RR.", "R..r"], {"R": "#d8394a", "r": "#9c2340"})
     return None, f
 
 
-def junina():
+def junina(braco, _):
     f = Tela(W, H)
-    xadrez = lambda x, y, k, c: "#fff1d6" if (x % 4 == 0 or y % 4 == 0) and k > 1 else None
-    vestir(f, 32, 41, "vermelho", padrao=xadrez)
-    palha = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
-    f.peca(f.elipse(25, 17.5, 14.5, 3.6), palha, volume=0.6)
-    f.peca(f.caixa(17.5, 8, 32.5, 17, 3), palha, volume=0.8)
-    f.ret(18, 15, 14, 2, "#d8394a")
-    for x in range(11, 40, 3):  # palha desfiada
-        f.px(x, 21, "#d9a23c")
-    # pintinhas e bigode de lapis
-    for x, y in ((21, 27), (20, 28), (30, 27), (31, 28)):
+
+    def xadrez(x, y, k, c):
+        fios = (x // 2 % 2) + (y // 2 % 2)
+        return (("#fff1d6", "#f08a7a", "#d8394a"), ("#e0c8b0", "#c0505a", "#9c2340"))[k < 2][fios]
+    vestir(f, braco, 29 if braco == "parado" else 30, 41, "vermelho", padrao=xadrez)
+    f.ret(22, 36, 4, 4, "#3f78c8"), f.ret(22, 36, 4, 1, "#6fb0ee")  # remendo
+    for x, y in ((21, 36), (26, 38), (23, 40), (24, 35)):
+        no_corpo(f, braco, [(x, y)], "#fff6b8")
+    # chapeu de palha, desfiado na aba
+    pontas = [f.capsula(26 + lado * 8, 18.4, 26 + lado * x, y, 0.55) for lado in (-1, 1) for x, y in ((11.8, 17), (11, 20.4), (7.6, 21))]
+    f.peca(uniao(f.elipse(26, 18, 10.6, 2.2), *pontas), PALHA, volume=0.6)
+    for x in range(18, 35, 3):
+        f.px(x, 19, "#d9a23c")
+    f.peca(f.caixa(20.6, 9.4, 31.4, 17, 3), PALHA, volume=0.8)
+    f.ret(21, 15, 11, 2, "#d8394a"), f.ret(21, 15, 11, 1, "#f46a5c")
+    for x, y in ((23, 11), (27, 12), (29, 10), (25, 13)):
+        f.px(x, y, "#d9a23c")
+    # pintinhas
+    for x, y in ((21, 25), (21, 27), (29, 25), (30, 27)):
         f.px(x, y, "#5a2f1a")
+    if braco == "alegre":  # milho verde
+        f.peca(f.caixa(9.4, 15, 13.6, 26, 2), ["#c98a22", "#f2bd36", "#ffe36b"], volume=0.8)
+        for y in range(17, 23, 2):
+            f.px(10, y, "#c98a22"), f.px(12, y, "#c98a22")
+        f.peca(uniao(f.poligono([(8.6, 20.6), (11, 24), (11, 27), (9, 26)]), f.poligono([(14.4, 20.6), (12, 24), (12, 27), (14, 26)])), "verde", volume=0.6)
     return None, f
 
 
-def carnaval():
+TURQUESA = ["#1c6470", "#26948f", "#3fd0c0", "#b8f4ea"]
+
+
+def carnaval(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    plumas = [("rosa", 9, 12, 34), ("amarelo", 14, 6, 20), ("azul", 41, 12, -34), ("verde", 36, 6, -20), ("laranja", 25, 3.5, 0)]
-    for r, cx, cy, ang in plumas:
-        t.peca(t.elipse(cx + (25 - cx) * 0.32, cy + 5.5, 3.6, 9.4, -ang), r, volume=0.7)
-    f.peca(f.caixa(15, 17, 35, 20, 1.4), "ouro", volume=0.6)
-    for i, c in enumerate(("#ff2f57", "#6fb0ee", "#7cc25a", "#ff2f57", "#6fb0ee")):
-        f.px(17 + i * 4, 18, c)
-    f.carimbo(24, 15, [".M.", "MMM", ".M."], {"M": "#ff9cc4"})
-    for i in range(9):  # paetes
-        x, y = 15 + (i * 7) % 18, 33 + (i * 5) % 7
-        if CORPO[y, x]:
-            f.px(x, y, ("#ffe36b", "#ff9cc4", "#b8e0ff")[i % 3])
+    # leque de sete plumas, com o olho na ponta de cada uma
+    for i in (0, 6, 1, 5, 2, 4, 3):
+        a = np.deg2rad((i - 3) * 27)
+        rampa, olho = (("rosa", "#ffe36b"), (TURQUESA, "#a83a78"), ("amarelo", "#d8394a"), ("rosa", "#ffe36b"))[min(i, 6 - i)]
+        r = 12.6
+        px, py = 26.5 + np.sin(a) * r, 19.5 - np.cos(a) * r
+        t.peca(t.capsula(26.5 + np.sin(a) * 4, 19.5 - np.cos(a) * 4, px, py, 1.1, 2.1), rampa, volume=0.8)
+        t.ret(int(round(px - 1)), int(round(py - 1)), 2, 2, olho)
+    # tiara
+    f.peca(uniao(f.caixa(18.6, 17.4, 34.4, 20.4, 1), f.poligono([(22, 18), (26.5, 13), (31, 18)])), OURO, volume=0.7)
+    f.carimbo(25, 14, [".M.", "MWM", "MMM", ".M."], {"M": "#ff5a8a", "W": "#ffd4e6"})
+    for x, c in ((20, "#6fd0ff"), (22, "#ff5a8a"), (30, "#ff5a8a"), (32, "#6fd0ff")):
+        f.px(x, 18, c)
+    # colar, e o cinto de franja
+    f.peca(f.curva((18.6, 28.4), (25, 33.6), (32.6, 29), 1.1), OURO, volume=0.7)
+    for x, y, c in ((20, 29, "#ff5a8a"), (23, 30, "#6fd0ff"), (26, 31, "#ff5a8a"), (29, 30, "#6fd0ff")):
+        f.px(x, y, c)
+    vestir(f, braco, 36, 38, OURO, xs=(12, 31))
+    for x in range(13, 30):
+        no_corpo(f, braco, [(x, 38), (x, 39)] if x % 2 else [(x, 38)], ("#ff5a8a", "#6fd0ff", "#ffe36b")[x % 3])
+    no_corpo(f, braco, [(12, 28), (13, 28), (34, 35), (35, 35), (33, 36), (34, 36)], "#ffe066")  # pulseiras
     return t, f
 
 
-def torcedora():
-    f = Tela(W, H)
-    vestir(f, 30, 41, ["#c98a22", "#f2bd36", "#ffe36b", "#fff6b8"])
-    vestir(f, 30, 31, ["#1d4f44", "#2f7a5c", "#4aa75f"])
-    f.carimbo(20, 33, ["#..###", "#..#.#", "#..#.#", "#..###"], {"#": "#2f7a5c"})
-    # faixa na testa e tinta no rosto
-    f.ret(20, 21, 13, 1, "#4aa75f")
-    f.ret(20, 22, 13, 1, "#ffe36b")
-    f.px(20, 26, "#4aa75f"), f.px(20, 27, "#ffe36b"), f.px(31, 26, "#4aa75f"), f.px(31, 27, "#ffe36b")
-    # corneta
-    f.peca(f.poligono([(37, 32), (45, 27), (46, 36)]), "vermelho", volume=0.7)
-    f.ret(35, 32, 3, 2, "#dfe5ee")
-    return None, f
+def torcedora(braco, virado):
+    t, f = Tela(W, H), Tela(W, H)
+    vestir(f, braco, 30, 38, ["#c98a22", "#f2bd36", "#ffe36b", "#fff6b8"], xs=(0, 31))
+    vestir(f, braco, 30, 34, ["#c98a22", "#f2bd36", "#ffe36b", "#fff6b8"], xs=(31, W))
+    vestir(f, braco, 29, 30, ["#1d4f44", "#2f7a5c", "#4aa75f"], xs=(18, 34))
+    vestir(f, braco, 34, 35, ["#2f7a5c", "#4aa75f"], xs=(32, W))
+    vestir(f, braco, 38, 41, ["#1d2a55", "#2c4a8c", "#3f78c8", "#6fb0ee"], xs=(12, 32))
+    # quem olha do outro lado tambem le dez
+    f.carimbo(20, 32, ["#.###", "#.#.#", "#.#.#", "#.#.#", "#.###"], {"#": "#2f7a5c"}, espelho=virado)
+    # faixa na testa, amarrada atras
+    f.peca(f.poligono([(31, 20), (37, 18), (36, 22)]), ["#2f7a5c", "#4aa75f"], volume=0.4)
+    f.ret(19, 19, 15, 4, CONTORNO), f.ret(20, 20, 13, 1, "#4aa75f"), f.ret(20, 21, 13, 1, "#ffe36b")
+    for x in (21, 29):
+        f.ret(x, 25, 2, 1, "#4aa75f"), f.ret(x, 26, 2, 1, "#ffe36b")
+    if braco == "alegre":  # corneta
+        tubo = t.capsula(14, 26.4, 6.6, 18.6, 0.9, 2.6)
+        t.peca(tubo, ["#c98a22", "#f2bd36", "#ffe36b"], volume=0.7)
+        t.peca(np.maximum(tubo - 0.5, t.X + t.Y - 27.6), ["#1d4f44", "#2f7a5c", "#4aa75f"], volume=0.6)
+    return t, f
 
 
-def praia():
-    f = Tela(W, H)
-    palha = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
-    # chapeu de praia, oculos, camisa florida e galao de mate
-    f.peca(f.elipse(25.5, 18.4, 13, 2.8), palha, volume=0.6)
-    f.peca(np.maximum(f.elipse(25.5, 17, 7.4, 7), f.Y - 17), palha)
-    f.ret(18, 15, 15, 2, "#3f9fe0"), f.ret(18, 15, 15, 1, "#6fb0ee")
-    f.carimbo(20, 22, ["KKKKKKKKKKK", "KWKKK.KWKKK", ".KKK...KKK."], {"K": PRETO, "W": "#6fb0ee"})
-    vestir(f, 31, 41, ["#2c4a8c", "#3f78c8", "#4f8fe0", "#6fb0ee"])
-    for x, y in ((15, 34), (20, 37), (19, 32), (26, 35), (30, 33), (24, 39), (14, 38)):
-        for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
-            if CORPO[y + dy, x + dx]:
-                f.px(x + dx, y + dy, "#ffe36b" if dx == dy == 0 else "#ff9cc4")
-    f.peca(f.caixa(32, 34, 42, 45, 2), "laranja", volume=0.8)
-    f.ret(34, 37, 6, 4, "#fff6b8"), f.carimbo(35, 38, ["#.#", "###"], {"#": "#b9581f"})
-    f.lin(33, 33, 28, 28, "#fff6b8"), f.px(37, 46, "#dfe5ee")
-    return None, f
+def praia(braco, _):
+    t, f = Tela(W, H), Tela(W, H)
+    flor = {}
+    for x, y in ((15, 33), (19, 36), (23, 32), (26, 37), (16, 39), (28, 33), (34, 33)):
+        for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+            flor[x + dx, y + dy] = "#ff9cc4"
+        flor[x, y] = "#ffe36b"
+    vestir(f, braco, 30, 41, ["#1d3f8c", "#2c5cb8", "#3f7fe0", "#7ab8ff"], padrao=lambda x, y, k, c: flor.get((x, y)))
+    # galao de mate, pendurado nas costas
+    f.peca(f.caixa(33, 31, 41.4, 43, 1.8), "metal", brilho="#ffffff", volume=0.8)
+    f.ret(33, 34, 8, 6, "#ea8a2c"), f.ret(33, 34, 8, 1, "#ffb84a"), f.ret(33, 39, 8, 1, "#b9581f")
+    f.carimbo(35, 35, ["..VV", "VVV.", "VV..", "V..."], {"V": "#1d4f44"})
+    f.ret(36, 29, 3, 2, CONTORNO), f.px(37, 30, "#dfe5ee")
+    riscar(f, braco, 20, 29, 32, 34, "#fff6b8")
+    # chapeu de palha e oculos
+    f.peca(f.elipse(26, 18, 11, 2.3), PALHA, volume=0.6)
+    f.peca(np.maximum(f.elipse(26, 16.4, 6.4, 6.4), f.Y - 16.6), PALHA)
+    f.ret(20, 15, 12, 2, "#3f7fe0"), f.ret(20, 15, 12, 1, "#7ab8ff")
+    f.carimbo(20, 22, ["WWWWWWWWWWW", "WaakW.WaakW", "WakkW.WakkW", ".WWW...WWW."], {"W": "#ffffff", "k": "#9c2340", "a": "#ff9a2e"})
+    if braco == "alegre":  # um gole?
+        f.peca(f.poligono([(8.6, 18.6), (15, 18.6), (14, 25.4), (9.8, 25.4)]), "branco", volume=0.6)
+        f.ret(9, 20, 5, 1, "#b9581f"), f.ret(10, 22, 4, 2, "#ea8a2c"), f.lin(12, 18, 14, 14, "#d8394a")
+    return t, f
 
 
-def general():
+def general(braco, _):
     f = Tela(W, H)
     farda = ["#23402f", "#3a6243", "#57855a", "#7da874"]
-    vestir(f, 30, 41, farda)
-    f.peca(f.poligono([(13, 14), (18, 7), (33, 7), (38, 14), (35, 17), (16, 17)]), farda, volume=0.7)
-    f.ret(16, 16, 19, 2, "#9c2340")
-    f.peca(f.elipse(25.5, 19, 9, 1.9), "preto", volume=0.5)
-    f.carimbo(24, 9, ["..Y..", ".YYY.", "YYYYY", ".Y.Y."], {"Y": "#ffe066"})
-    for i, c in enumerate(("#ff2f57", "#ffe066", "#6fb0ee")):  # medalhas
-        f.px(17 + i * 3, 34, c), f.px(17 + i * 3, 35, "#ffe066"), f.px(18 + i * 3, 35, "#c07f1e")
-    f.ret(13, 30, 5, 1, "#ffe066"), f.ret(29, 29, 5, 1, "#ffe066")  # dragonas
+    vestir(f, braco, 29 if braco == "parado" else 30, 41, farda)
+    # quepe
+    f.peca(f.poligono([(17, 13.4), (20, 8.6), (32.4, 8.6), (36.4, 12.6), (34.4, 16.4), (18.6, 16.4)]), farda, volume=0.7)
+    f.ret(18, 16, 17, 4, CONTORNO), f.ret(19, 16, 15, 2, "#9c2340"), f.ret(19, 16, 15, 1, "#d8394a"), f.ret(19, 18, 15, 1, "#ffe066")
+    f.peca(np.maximum(f.elipse(24.6, 18.6, 8, 2.4), 18.8 - f.Y), "preto", volume=0.6, brilho="#a9b0c2")
+    f.carimbo(23, 10, ["..Y..", "YYYYY", ".YYY.", ".Y.Y."], {"Y": "#ffe066"})
+    # gola, botao e dragona
+    f.ret(20, 29, 12, 1, "#23402f"), f.px(25, 29, "#ffe066"), f.px(27, 29, "#ffe066")
+    for y in (32, 35):
+        f.px(26, y, "#ffe066")
+    for x in (17, 31):
+        f.ret(x - 1, 28, 5, 3, CONTORNO), f.ret(x, 29, 3, 1, "#ffe066"), f.px(x, 30, "#c07f1e"), f.px(x + 2, 30, "#c07f1e"), f.px(x + 1, 30, "#ffe066")
+    # as medalhas sao de tampinha
+    for x, y, c in ((15, 32, "#d8394a"), (19, 32, "#3f78c8"), (17, 35, "#f0b429")):
+        f.carimbo(x, y, [".C.", "CMC", ".C."], {"C": "#f4fbff", "M": c})
+    vestir(f, braco, 38, 39, ["#5f3a3a", "#8a5742"], xs=(12, 31)), f.ret(20, 38, 3, 1, "#ffe066")
     return None, f
 
 
-def imperatriz():
+def imperatriz(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    t.peca(t.poligono([(17, 24), (33, 24), (43, 44), (6, 44)]), "vermelho", volume=1.0)
-    for x in range(7, 43, 4):
-        t.ret(x, 42, 4, 2, "#ffffff")
-        t.px(x + 1, 43, PRETO)
-    f.peca(f.poligono([(15, 18), (13, 7), (19, 12), (25, 4), (31, 12), (37, 7), (35, 18)]), "ouro", volume=0.7)
-    for x, y, c in ((25, 14, "#ff2f57"), (19, 15, "#6fb0ee"), (31, 15, "#6fb0ee")):
-        f.ret(x, y, 1, 2, c)
-    f.ret(14, 28, 6, 2, "#ffffff"), f.ret(28, 28, 6, 2, "#ffffff")
-    f.px(16, 29, PRETO), f.px(31, 29, PRETO)
+    # manto, com a barra de arminho
+    t.peca(t.poligono([(18, 26), (34, 26), (40, 43.4), (8.6, 43.4)]), "vermelho", volume=1.0)
+    t.ret(8, 41, 33, 3, "#ffffff"), t.ret(8, 43, 33, 1, "#c3cadb"), t.ret(7, 41, 1, 3, CONTORNO), t.ret(41, 41, 1, 3, CONTORNO), t.ret(8, 44, 33, 1, CONTORNO)
+    for x in range(10, 41, 4):
+        t.px(x, 42, PRETO)
+    # gola
+    f.peca(f.curva((17.6, 29), (25, 33), (33.4, 29.4), 1.7), "branco", volume=0.6)
+    for x, y in ((18, 29), (21, 30), (30, 30), (33, 29)):
+        f.px(x, y, PRETO)
+    f.ret(24, 30, 3, 3, CONTORNO), f.ret(24, 30, 3, 2, "#ffe066"), f.px(25, 31, "#ff2f57")
+    # coroa
+    f.peca(f.poligono([(19.4, 18.4), (17.4, 9.6), (22.4, 13.4), (26.5, 7), (30.6, 13.4), (35.6, 9.6), (33.6, 18.4)]), "ouro", volume=0.7)
+    f.ret(20, 16, 13, 1, "#c07f1e")
+    for x, c in ((21, "#6fb0ee"), (26, "#ff2f57"), (31, "#6fb0ee")):
+        f.ret(x, 14, 1, 2, c)
+    for x, y in ((17, 9), (26, 6), (35, 9)):
+        f.px(x, y, "#fffbd0")
+    if braco == "alegre":  # cetro
+        t.ret(11, 18, 3, 16, CONTORNO), t.ret(12, 18, 1, 15, "#f0b429"), t.px(12, 20, "#fffbd0"), t.px(12, 32, "#c07f1e")
+        t.peca(t.elipse(12.5, 15, 3, 3.4), "roxo", brilho="#ffffff", corte_brilho=0.85)
+        t.ret(11, 10, 3, 3, CONTORNO), t.ret(11, 11, 3, 1, "#ffe066"), t.px(12, 10, "#ffe066")
     return t, f
 
 
-def astronauta():
+def astronauta(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    t.peca(t.caixa(7, 26, 14, 40, 2), "cinza")  # mochila de oxigenio
-    vestir(f, 29, 42, ["#8f94ad", "#c3cadb", "#e9eef5", "#ffffff"])
-    f.ret(18, 34, 9, 5, "#4c4d66")
-    for i, c in enumerate(("#ff2f57", "#ffe36b", "#7cc25a", "#6fb0ee")):
+    # mochila de oxigenio
+    t.peca(t.caixa(30, 27, 39.4, 40.6, 2), "cinza"), t.ret(37, 30, 1, 7, "#dfe5ee"), t.ret(35, 25, 2, 3, CONTORNO)
+    branco = ["#8f94ad", "#c3cadb", "#e9eef5", "#ffffff"]
+    vestir(f, braco, 28, 45, branco)
+    vestir(f, braco, 43, 45, ["#56688a", "#8ba0bd"])
+    f.ret(17, 33, 9, 6, CONTORNO), f.ret(18, 34, 7, 4, "#4c4d66")  # painel
+    for i, c in enumerate(("#ff2f57", "#ffe36b", "#7cc25a")):
         f.px(19 + i * 2, 35, c)
-    f.ret(19, 37, 6, 1, "#6fb0ee")
+    f.ret(19, 37, 4, 1, "#6fb0ee")
+    vestir(f, braco, 33, 34, ["#b9581f", "#ea8a2c"], xs=(31, W))
     # bolha de vidro: so o aro e os reflexos, pra ver o rosto
-    fora, dentro = f.elipse(25.5, 18, 16, 15), f.elipse(25.5, 18, 14.7, 13.7)
+    fora, dentro = f.elipse(26.5, 19.4, 11.6, 11.4), f.elipse(26.5, 19.4, 10.6, 10.4)
     aro = f._baixar((menos(fora, dentro) < 0).astype(float)) >= 0.45
-    for y, x in zip(*np.where(aro)):
-        if y < 31:
-            f.px(x, y, "#dff4ff" if x < 26 else "#8fc4ea")
-    for x, y in ((14, 12), (15, 10), (16, 9), (13, 14), (14, 11), (36, 22), (35, 24)):
+    f._anel(f._baixar((fora < 0).astype(float)) >= 0.5, CONTORNO)
+    for x, y in f.pontos(aro):
+        f.px(x, y, "#f1fcff" if x + y < 44 else "#8fc4ea")
+    for x, y in ((18, 15), (18, 14), (19, 13), (19, 12), (20, 12), (17, 17), (34, 24), (35, 23)):
         f.px(x, y, "#ffffff")
-    f.ret(15, 30, 21, 2, "#ea8a2c")
+    f.ret(17, 28, 18, 4, CONTORNO), f.ret(18, 29, 16, 2, "#ea8a2c"), f.ret(18, 29, 16, 1, "#ffb84a")
+    if braco == "alegre":  # a bandeira de quem chegou primeiro
+        f.ret(12, 12, 1, 18, "#dfe5ee"), f.ret(11, 12, 1, 14, CONTORNO), f.ret(13, 12, 1, 13, CONTORNO), f.ret(12, 11, 1, 1, CONTORNO)
+        f.ret(3, 11, 9, 8, CONTORNO), f.ret(4, 12, 8, 6, "#8a3aa8"), f.ret(4, 12, 8, 1, "#b85ad8"), f.carimbo(6, 13, [".Y.", "YYY", ".Y."], {"Y": "#ffe36b"})
+        f.ret(11, 26, 3, 2, "#e9eef5"), f.px(11, 27, "#c3cadb")
     return t, f
 
 
-def mecha():
-    base = corpo_v1("beri_parada")
+def mecha(braco, _):
     f = Tela(W, H)
-    ramp = RAMPAS["metal"]
-    lum = base.rgb.astype(float) @ np.array([0.3, 0.55, 0.15])
-    for y in range(20, H):
+    lum = BASE[braco].rgb.astype(float) @ LUZ
+    metal = RAMPAS["metal"]
+    for y in range(19, H):  # chapa no lugar da casca, da folha pra baixo
         for x in range(W):
-            if CORPO[y, x]:
-                f.px(x, y, ramp[int(np.clip((lum[y, x] - 40) / 22, 0, 4))])
-    for x in range(12, 34):  # chapas
-        if CORPO[31, x]:
-            f.px(x, 31, "#2f3a52")
-    for x, y in ((14, 34), (31, 34), (14, 39), (30, 39)):
-        f.px(x, y, "#f4fbff"), f.px(x + 1, y, "#2f3a52")
-    f.ret(19, 34, 7, 5, "#2f3a52")
-    f.ret(20, 35, 5, 3, "#ff2f57"), f.ret(20, 35, 2, 1, "#ffa58a")
-    # visor
-    f.ret(20, 22, 11, 4, CONTORNO)
-    f.ret(21, 23, 9, 2, "#ff2f57"), f.px(22, 23, "#ffd4e6"), f.px(27, 23, "#ffd4e6")
-    # antena
-    f.ret(25, 4, 1, 8, "#56688a"), f.ret(24, 2, 3, 3, "#ff2f57"), f.px(24, 2, "#ffa58a")
+            r, g, b = (int(v) for v in BASE[braco].rgb[y, x])
+            if CORPO[braco][y, x] and not (y < 22 and g > b):
+                f.px(x, y, metal[int(np.clip((lum[y, x] - 40) / 22, 0, 4))])
+    # capacete com visor e grade
+    f.ret(20, 21, 13, 5, CONTORNO), f.ret(21, 22, 11, 3, "#7a0f2c"), f.ret(21, 23, 11, 1, "#ff2f57"), f.ret(23, 23, 2, 1, "#ffd4e6"), f.ret(27, 23, 2, 1, "#ffd4e6")
+    for x in range(22, 30, 2):
+        f.px(x, 27, "#2f3a52")
+    f.ret(19, 28, 14, 1, "#2f3a52")
+    # peitoral roxo, com o reator aceso
+    vestir(f, braco, 30, 36, ["#3a3372", "#4b4796", "#6352ad", "#8a6bdb"], xs=(14, 31))
+    f.peca(f.elipse(22.5, 34, 3.6), ["#1c6470", "#3fd0c0", "#b8f4ea"], brilho="#ffffff", corte_brilho=0.8)
+    for x in range(13, 31):
+        no_corpo(f, braco, [(x, 36)], "#2f3a52")
+    for x, y in ((15, 32), (28, 32), (15, 38), (27, 38), (21, 39)):
+        no_corpo(f, braco, [(x, y)], "#f4fbff"), no_corpo(f, braco, [(x + 1, y)], "#2f3a52")
+    f.peca(f.elipse(32.4, 30.6, 2.9, 2.4), "roxo", volume=0.8)  # ombreira
+    # o caule virou antena
+    for x, y in ((28, 11), (27, 12), (28, 12), (26, 13), (27, 13), (26, 14), (27, 14), (25, 15), (26, 15), (27, 15)):
+        f.px(x, y, "#8ba0bd" if CORPO[braco][y, min(x + 1, W - 1)] else "#56688a")
+    f.ret(26, 6, 5, 5, CONTORNO), f.ret(27, 7, 3, 3, "#ff2f57"), f.px(27, 7, "#ffd4e6")
     return None, f
 
 
-def sombria():
+def sombria(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    # fogo roxo: tres camadas de linguas curvas atras do corpo
-    linguas = [(8, 14, -5), (14, 24, 4), (21, 33, -4), (28, 36, 5), (35, 27, -4), (41, 15, 4)]
-    for esc, r in ((1.0, ["#3b0a52", "#52117a"]), (0.74, ["#6d1a8f", "#8f27bf"]), (0.46, ["#b03ae0", "#e79bff"])):
-        partes = [t.curva((x, 43), (x + v, 43 - a * esc * 0.55), (x - v * 0.5, 43 - a * esc), 4.6 * (0.55 + esc * 0.45), 0.5) for x, a, v in linguas]
-        t.peca(uniao(*partes), r, volume=0.5, contorno="#1a0526", linha=esc == 1.0)
-    base = corpo_v1("beri_parada")
+    # fogo colado nela: cada coluna da silhueta sobe um tanto, e as linguas nascem de colunas vizinhas
+    s = BASE[braco].a
+    linguas = [1, 2, 4, 7, 4, 2, 1, 2, 5, 3, 1, 1, 3, 6, 9, 6, 3, 1, 2, 4, 2, 1, 2, 5, 8, 5, 2, 1, 3, 5, 3, 1, 2, 4, 6, 3, 1]
+    for k, (c, gordo) in enumerate((("#1a0526", 4), ("#52117a", 3), ("#8f27bf", 2), ("#d06af4", 1))):
+        m = np.zeros((H, W), bool)
+        for y, x in zip(*np.where(s)):
+            for dx in range(-gordo, gordo + 1):
+                xx = x + dx
+                if not 0 < xx < W - 1:
+                    continue
+                sobe = max(0, linguas[xx % len(linguas)] - k * 2) if y < 40 else 0
+                m[max(1, y - sobe - (gordo - abs(dx))):y + max(0, gordo - abs(dx)) // 2 + 1, xx] = True  # passa por baixo dos pes
+        t.rgb[m] = cor(c)
+        t.a |= m
     for y in range(H):
         for x in range(W):
-            if CORPO[y, x]:
-                r, g, b = (int(v) for v in base.rgb[y, x])
-                verde = g > b
-                k = 0.36 if not verde else 0.42
-                f.px(x, y, (int(r * k + 8), int(g * k * (0.8 if not verde else 1)), int(b * k + 22)))
+            if CORPO[braco][y, x]:
+                r, g, b = (int(v) for v in BASE[braco].rgb[y, x])
+                k = 0.36 if g <= b else 0.42
+                f.px(x, y, (int(r * k + 8), int(g * k * (0.8 if g <= b else 1)), int(b * k + 22)))
     return t, f
 
 
-def ninja():
-    f = Tela(W, H)
-    preto = ["#15111f", "#231c35", "#37304d", "#4d4568"]
-    vestir(f, 26, 42, preto)
-    vestir(f, 18, 22, preto)
-    f.ret(19, 20, 14, 2, "#d8394a")
-    f.ret(24, 20, 4, 2, "#dfe5ee"), f.px(25, 20, "#787c94")
-    f.peca(f.poligono([(33, 20), (43, 16), (41, 21)]), "vermelho", volume=0.5)
-    f.peca(f.poligono([(33, 21), (42, 24), (38, 26)]), "vermelho", volume=0.5)
-    vestir(f, 34, 36, "vermelho")
-    return None, f
-
-
-def maga():
-    f = Tela(W, H)
-    noite = ["#1d2a55", "#2c4a8c", "#3f78c8", "#6fb0ee"]
-    f.peca(f.poligono([(15, 18), (24, 1), (31, 3), (28, 6), (36, 18)]), noite, volume=0.8)
-    f.peca(f.elipse(25.5, 18.5, 14.5, 2.8), noite, volume=0.6)
-    for x, y in ((22, 12), (28, 9), (30, 15), (19, 16)):
-        f.carimbo(x - 1, y - 1, [".Y.", "YYY", ".Y."], {"Y": "#ffe36b"})
-    # barba
-    f.peca(f.poligono([(20, 29), (31, 29), (29, 36), (25, 41), (22, 36)]), "branco", volume=0.7)
-    # cajado
-    f.ret(42, 14, 2, 30, "#8a5742"), f.ret(41, 14, 1, 30, CONTORNO), f.ret(44, 14, 1, 30, CONTORNO)
-    f.peca(f.elipse(43, 11.5, 3.6), ["#a83a78", "#ff9cc4", "#ffd4e6"], brilho="#ffffff")
-    return None, f
-
-
-def hacker():
+def ninja(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    moletom = ["#12141f", "#1e2233", "#2e354d", "#444e6c"]
-    # capuz pontudo e justo, com o rosto de fora
-    fora = uniao(f.elipse(25.5, 21, 10.6, 10.4), f.poligono([(16, 17), (22, 6), (27, 5), (35, 17)]))
-    capuz = np.maximum(menos(fora, f.elipse(26, 24, 6.6, 6.2)), f.Y - 30.5)
+    preto = ["#1a1526", "#262038", "#37304d", "#4d4568"]
+    # katana atravessada nas costas
+    t.lin(30, 20, 39, 8, CONTORNO, 5), t.lin(33, 16, 39, 8, "#56688a", 2), t.lin(33, 15, 38, 8, "#a9b0c2")
+    t.lin(31, 14, 37, 18, CONTORNO, 4), t.lin(32, 15, 36, 17, "#f0b429", 2)
+    vestir(f, braco, 28 if braco == "parado" else 29, 45, preto)
+    vestir(f, braco, 26, 29, ["#d3c8b4", "#f0e9d8"], xs=(0, 16))  # atadura na mao
+    vestir(f, braco, 35, 37, "vermelho", xs=(12, 32)), f.carimbo(15, 35, ["RR", "RR", "R.", "R."], {"R": "#d8394a"})
+    # capuz: so os olhos de fora
+    capuz = menos(f.elipse(26, 21, 8, 8.4), f.caixa(19.4, 21, 32.4, 26, 1))
+    f.peca(capuz, preto, volume=0.8)
+    f.ret(18, 18, 17, 4, CONTORNO), f.ret(19, 19, 15, 2, "#d8394a"), f.ret(19, 19, 15, 1, "#f46a5c")
+    f.ret(22, 18, 7, 4, CONTORNO), f.ret(23, 19, 5, 2, "#c4d3e2"), f.px(23, 19, "#ffffff"), f.px(25, 20, "#56688a")
+    f.peca(f.poligono([(34, 19), (42, 15.6), (40.6, 19.6)]), "vermelho", volume=0.5)
+    f.peca(f.poligono([(34, 20.4), (41, 23), (37.6, 24.6)]), "vermelho", volume=0.5)
+    f.ret(26, 11, 3, 3, "#74753c"), f.ret(25, 11, 1, 3, CONTORNO), f.ret(29, 10, 1, 3, CONTORNO), f.ret(26, 10, 3, 1, CONTORNO), f.px(27, 11, "#a39a4c")
+    if braco == "alegre":
+        f.carimbo(8, 19, ["....K....", "...KCK...", ".KKKCKKK.", "KCCCKCCCK", ".KKKCKKK.", "...KCK...", "....K...."], {"K": CONTORNO, "C": "#dfe5ee"})
+    return t, f
+
+
+def maga(braco, _):
+    t, f = Tela(W, H), Tela(W, H)
+    noite = ["#1d2a55", "#2c4a8c", "#3f78c8", "#6fb0ee"]
+    vestir(f, braco, 30, 41, noite, xs=(0, 34)), vestir(f, braco, 30, 35, noite, xs=(31, W))
+    vestir(f, braco, 40, 41, ["#f0b429", "#ffe066"], xs=(12, 32))
+    # chapeu de ponta caida
+    f.peca(f.poligono([(18.6, 18), (23, 9), (26, 4.4), (34, 5), (37, 9.6), (32, 8.6), (33.8, 18)]), noite, volume=0.8)
+    f.peca(f.elipse(26, 18, 11.4, 2.3), noite, volume=0.6)
+    f.ret(20, 15, 13, 2, "#f0b429"), f.ret(20, 15, 13, 1, "#ffe066")
+    f.carimbo(25, 9, [".Y.", "YYY", ".Y."], {"Y": "#ffe36b"}), f.px(22, 13, "#ffe36b"), f.px(30, 13, "#ffe36b")
+    # barba
+    f.peca(f.poligono([(19.6, 27.4), (22.4, 28.6), (28, 28.6), (31.4, 27.4), (30.4, 33), (26, 39), (21.6, 33.6)]), "branco", volume=0.7)
+    f.px(24, 32, "#c3cadb"), f.px(27, 34, "#c3cadb"), f.px(25, 35, "#c3cadb")
+    if braco == "alegre":  # colher de pau conjura melhor que cajado
+        t.ret(11, 19, 3, 21, CONTORNO), t.ret(12, 19, 1, 20, "#b57a52")
+        t.peca(t.elipse(12.4, 15.6, 3, 4), "madeira", volume=0.7), t.peca(t.elipse(12.2, 15.4, 1.6, 2.4), ["#8a5742", "#5f3a3a"], linha=False)
+        t.carimbo(8, 7, ["..W..", "..W..", "WWYWW", "..W..", "..W.."], {"W": "#fff6b8", "Y": "#ffffff"})
+    return t, f
+
+
+def hacker(braco, _):
+    f = Tela(W, H)
+    moletom = ["#161a28", "#232a3e", "#34405c", "#4c5c80"]
+    vestir(f, braco, 28 if braco == "parado" else 29, 41, moletom)
+    capuz = np.maximum(menos(uniao(f.elipse(26.4, 21, 8.8, 8.6), f.poligono([(20, 15), (27, 9.6), (33, 15)])), f.elipse(25.8, 24, 5.8, 4.8)), f.Y - 30)
     f.peca(capuz, moletom, volume=0.8)
-    vestir(f, 30, 42, moletom)
-    f.ret(22, 30, 1, 6, "#c4d3e2"), f.ret(28, 30, 1, 5, "#c4d3e2"), f.px(22, 36, "#ffffff"), f.px(28, 35, "#ffffff")
-    f.carimbo(20, 22, ["GGGGGGGGGGG", "GgGGG.GgGGG", ".GGG...GGG."], {"G": "#0f3d24", "g": "#7dff8a"})
-    # notebook na mao, com o terminal aberto
-    f.ret(31, 33, 14, 10, CONTORNO), f.ret(32, 34, 12, 8, "#07140c")
-    for j, w in enumerate((7, 4, 9)):
-        f.ret(33, 35 + j * 2, w, 1, "#7dff8a")
-    f.px(34, 41, "#7dff8a"), f.px(33, 41, "#2f9a50")
-    f.ret(29, 43, 17, 2, CONTORNO), f.ret(30, 43, 15, 1, "#787c94")
+    f.ret(26, 8, 4, 4, CONTORNO), f.ret(28, 7, 3, 3, CONTORNO), f.ret(27, 9, 2, 3, "#74753c"), f.ret(28, 8, 2, 2, "#a39a4c")
+    # cordao, bolso e o oculos que reflete o terminal
+    f.ret(22, 30, 1, 5, "#dfe5ee"), f.ret(28, 30, 1, 4, "#dfe5ee"), f.px(22, 35, "#7dff8a"), f.px(28, 34, "#7dff8a")
+    for x in range(17, 27):
+        no_corpo(f, braco, [(x, 37)], "#161a28")
+    f.carimbo(20, 22, ["KKKKKKKKKKK", "KgGGK.KgGGK", "KGGGK.KGGGK", ".KKK...KKK."], {"K": "#0b2616", "G": "#2fd05a", "g": "#d4ffd8"})
+    if braco == "alegre":  # notebook na palma da mao
+        f.ret(3, 13, 13, 10, CONTORNO), f.ret(4, 14, 11, 8, "#07140c")
+        for y, x, w in ((15, 5, 5), (17, 5, 8), (19, 5, 3)):
+            f.ret(x, y, w, 1, "#7dff8a")
+        f.ret(5, 21, 2, 1, "#7dff8a"), f.px(9, 19, "#2f9a50"), f.px(10, 19, "#2f9a50")
+        f.ret(2, 23, 15, 3, CONTORNO), f.ret(3, 23, 13, 2, "#787c94"), f.ret(3, 23, 13, 1, "#c4d3e2")
     return None, f
 
 
-def raposa():
+def raposa(braco, _):
     t, f = Tela(W, H), Tela(W, H)
     lar = ["#a84a12", "#d96a18", "#fb8b1e", "#ffb04a"]
-    t.peca(t.curva((33, 40), (47, 42), (42, 26), 4.5, 3.0), lar)
-    t.peca(t.elipse(42, 25, 3.4, 4.2), "branco")
-    capuz = np.maximum(menos(f.elipse(25, 21, 13.2, 13), f.elipse(26, 25, 7.6, 7.4)), f.Y - 31)
-    f.peca(uniao(f.poligono([(12, 16), (13, 3), (22, 10)]), f.poligono([(38, 16), (37, 3), (28, 10)])), lar, volume=0.6)
-    f.pol([(15, 12), (15, 7), (19, 10)], "#231c35"), f.pol([(35, 12), (35, 7), (31, 10)], "#231c35")
-    f.peca(capuz, lar, volume=0.7)
-    vestir(f, 31, 42, lar)
-    vestir(f, 33, 42, "branco", xs=(18, 28))
-    f.ret(24, 14, 3, 2, PRETO)
+    # rabo
+    t.peca(t.curva((31, 39), (43, 43), (39.4, 29), 3.2, 3.4), lar)
+    t.peca(np.maximum(t.curva((31, 39), (43, 43), (39.4, 29), 3.2, 3.4), t.Y - 30.4), "branco", linha=False)
+    # pijama, de barriga branca e pata escura
+    vestir(f, braco, 30, 41, lar), vestir(f, braco, 28, 30, lar, xs=(0, 19))
+    vestir(f, braco, 26, 28, ["#231c35", "#3a2230"], xs=(0, 16)), vestir(f, braco, 41, 45, ["#231c35", "#3a2230", "#5f3a3a"]), vestir(f, braco, 36, 39, ["#231c35", "#3a2230"], xs=(32, W))
+    vestir(f, braco, 32, 40, ["#c3cadb", "#e9eef5", "#ffffff"], xs=(17, 27))
+    # capuz com a cara de quem dorme toda vez que voce joga
+    f.peca(uniao(f.poligono([(17, 15), (17.6, 5.4), (24.4, 11)]), f.poligono([(35.6, 15), (35, 5.4), (28.4, 11)])), lar, volume=0.6)
+    f.pol([(19, 12), (19, 8), (21, 10)], "#3a2230"), f.pol([(33, 12), (33, 8), (31, 10)], "#3a2230")
+    f.peca(np.maximum(menos(f.elipse(26.2, 20.4, 9.6, 10), f.elipse(25.8, 24.8, 6, 5)), f.Y - 30.8), lar, volume=0.7)
+    for x in (20, 29):
+        f.carimbo(x, 14, ["K..K", ".KK."], {"K": PRETO})
+    f.ret(25, 16, 3, 1, PRETO), f.px(26, 17, PRETO)
+    for x, y in ((18, 18), (19, 19), (34, 18), (33, 19), (18, 19), (34, 19)):
+        f.px(x, y, "#ffffff")
     return t, f
 
 
-def noel():
+def noel(braco, _):
     t, f = Tela(W, H), Tela(W, H)
     # saco de presente nas costas, com o caule de alguem saindo
-    t.peca(t.capsula(9, 20, 8, 15, 1.5, 0.8), "verde")
-    t.peca(t.elipse(9.5, 34, 8.2, 9), "madeira", volume=1.0)
-    t.peca(t.elipse(10.5, 23.5, 4.4, 2.6), "madeira", volume=0.7)
-    t.ret(7, 26, 8, 1, "#ffe36b"), t.ret(7, 27, 8, 1, "#c98a22")
+    t.peca(t.capsula(38.6, 24, 41.4, 19.4, 1.5, 0.9), "verde")
+    t.peca(t.elipse(36, 34, 6.6, 8), "madeira", volume=1.0)
+    t.peca(t.elipse(37, 25.4, 3.6, 2.2), "madeira", volume=0.7)
+    t.ret(34, 27, 7, 1, "#ffe36b"), t.ret(34, 28, 7, 1, "#c98a22")
     # casaco de la, cinto e barra
-    vestir(f, 30, 41, "vermelho")
-    vestir(f, 30, 32, "branco")
-    vestir(f, 36, 38, "preto")
-    f.ret(22, 36, 4, 2, "#ffe36b"), f.ret(23, 36, 2, 1, "#231c35")
-    vestir(f, 40, 42, "branco")
-    # gorro caido pro lado, com o pompom
-    f.peca(f.poligono([(14, 18), (19, 7), (29, 3.5), (38, 8), (41, 14), (37, 15), (33, 11), (36, 18)]), "vermelho", volume=0.8)
-    f.peca(f.elipse(39.5, 16, 3.2), "branco", volume=0.7)
-    f.peca(f.caixa(12.5, 16.4, 37.5, 21, 2.2), "branco", volume=0.6)
+    vestir(f, braco, 30, 40, ["#9c2340", "#d8394a", "#f46a5c", "#ff8f80"])
+    vestir(f, braco, 28, 30, "branco", xs=(18, 34))
+    f.ret(24, 30, 2, 6, "#ffffff")
+    vestir(f, braco, 36, 38, ["#1a1526", "#2e2740"], xs=(12, 31)), f.ret(22, 35, 5, 4, CONTORNO), f.ret(23, 36, 3, 2, "#ffe36b"), f.px(24, 36, "#231c35")
+    vestir(f, braco, 39, 41, "branco", xs=(12, 32))
+    vestir(f, braco, 34, 36, "branco", xs=(32, W)), vestir(f, braco, 28, 29, "branco", xs=(0, 16))
+    # gorro caido pra tras, com o pompom
+    f.peca(f.poligono([(19, 17), (21.6, 10), (27, 6.8), (33.6, 7.6), (38, 12), (38.6, 16.6), (35.6, 16.8), (33.4, 13), (33.6, 17)]), ["#9c2340", "#d8394a", "#f46a5c", "#ffa58a"], volume=0.8)
+    f.peca(f.elipse(36.8, 18.4, 2.5), "branco", volume=0.7)
+    f.peca(f.caixa(17.4, 16.4, 35, 20.4, 1.9), "branco", volume=0.6)
+    # trinta e oito graus
+    f.carimbo(16, 21, ["..K..", ".KAK.", "KAWAK", "KAAAK", ".KKK."], {"K": CONTORNO, "A": "#6fd0ff", "W": "#ffffff"})
     return t, f
 
 
-def cinturao():
+def cinturao(braco, _):
     f = Tela(W, H)
     pesto = ["#2c5c30", "#3f8c45", "#5aa84e", "#8ccf62"]
-    # roupao de quem sobe no ringue, aberto no peito e com a gola dourada
-    for y in range(29, 41):
-        v = 7 - (y - 29)
-        vestir(f, y, y + 1, pesto, xs=(0, 25 - v) if v > 0 else (0, W))
-        if v > 0:
-            vestir(f, y, y + 1, pesto, xs=(25 + v, W))
-            f.px(24 - v, y, "#ffe36b"), f.px(25 + v, y, "#ffe36b")
-    vestir(f, 40, 41, ["#c98a22", "#f2bd36", "#ffe36b", "#ffe36b"])
+    vestir(f, braco, 36, 41, pesto, xs=(12, 32)), vestir(f, braco, 40, 41, ["#f2bd36", "#ffe36b"], xs=(12, 32))
+    vestir(f, braco, 41, 43, pesto)
     # faixa na testa
-    f.ret(20, 20, 13, 2, "#d8394a"), f.ret(20, 20, 13, 1, "#f46a5c")
-    # o cinturao: a tampinha grande no meio, com o friso cinza, e uma de cada lado
-    vestir(f, 34, 39, ["#1a1428", "#231c35", "#37304d", "#4d4568"])
-    miuda = [".CCC.", "CRRRC", "CRYRC", "CRRRC", ".CCC."]
+    f.ret(19, 19, 15, 4, CONTORNO), f.ret(20, 20, 13, 2, "#d8394a"), f.ret(20, 20, 13, 1, "#f46a5c")
+    f.peca(f.poligono([(32, 20), (38, 18), (37, 22)]), ["#9c2340", "#d8394a"], volume=0.4)
+    # o cinturao: a tampinha grande no meio, e uma de cada lado
+    vestir(f, braco, 33, 37, ["#1a1428", "#231c35", "#37304d", "#4d4568"], xs=(12, 32))
     cores = {"C": "#dfe5ee", "R": "#d8394a", "D": "#9c2340", "Y": "#ffe36b", "K": CONTORNO}
-    f.carimbo(13, 34, miuda, cores), f.carimbo(30, 34, miuda, cores)
-    f.carimbo(18, 30, ["....KKKKK....", "..KKCRCRCKK..", ".KCRRRRRRRCK.", ".KRRRRYRRRRK.", "KCRRRRYRRRRCK", "KRRRYYYYYRRRK", "KCRRRYYYRRRCK", "KRRRRYYYRRRDK", "KCRRYYRYYRDCK", ".KRRRRRRRDDK.", ".KCRRRRRDDCK.", "..KKCRCRCKK..", "....KKKKK...."], cores)
+    for x in (13, 28):
+        f.carimbo(x, 33, ["CRC", "RYR", "RYR", "CRC"], cores)
+    f.carimbo(17, 30, ["...KKKKK...", ".KKCRCRCKK.", ".KRRRRRRRK.", "KCRRRYRRRCK", "KRRYYYYYRRK", "KCRRYYYRRCK", "KRRRYRYRRDK", ".KRRRRRRDK.", ".KKCRCRCKK.", "...KKKKK..."], cores)
+    # luvas
+    luva = lambda x, y, r: f.peca(f.elipse(x, y, r, r * 0.95), ["#7a1530", "#c02a44", "#e8485a", "#ff8f80"], brilho="#ffffff", corte_brilho=0.86)
+    if braco == "alegre":
+        luva(11, 24, 4.4), f.ret(10, 28, 5, 2, "#ffffff"), f.ret(9, 28, 1, 2, CONTORNO), f.ret(15, 28, 1, 1, CONTORNO), f.lin(12, 23, 14, 25, "#7a1530")
+        luva(35, 37, 4)
+    else:
+        luva(12.6, 34, 3.6), luva(34, 38, 3.6)
     return None, f
 
 
@@ -371,9 +489,9 @@ LA_CLARA = ["#b79bd6", "#dcc6f0", "#f3e6fc", "#ffffff"]
 def listrar(t, mascara, faixa):
     """Listra sim, listra nao, na mesma luz da la de baixo."""
     troca = {cor(a): cor(b) for a, b in zip(LA, LA_CLARA)}
-    for y, x in zip(*np.where(mascara)):
+    for x, y in t.pontos(mascara):
         if faixa(x, y):
-            c = tuple(int(v) for v in t.rgb[y, x])
+            c = tuple(int(v) for v in t.rgb[y + t.folga, x + t.folga])
             t.px(x, y, troca.get(c, c))
 
 
@@ -382,23 +500,39 @@ def franja(t, xs, y):
         t.px(x, y, LA_CLARA[1]), t.px(x, y + 1, LA[1] if i % 2 else LA_CLARA[1])
 
 
-def cachecol():
+def cachecol(braco, _):
     t, f = Tela(W, H), Tela(W, H)
-    # uma ponta voa nas costas, a outra cai do lado
-    listrar(t, t.peca(t.curva((17, 30), (10, 25), (5, 30), 1.7, 2.7), LA, volume=0.7), lambda x, y: x % 5 < 2)
-    for y in range(28, 34, 2):
-        t.px(1, y + 1, LA_CLARA[1]), t.px(2, y, LA_CLARA[1])
-    listrar(f, f.peca(f.curva((29, 31), (32, 34), (30.5, 38), 2.0, 2.6), LA, volume=0.7), lambda x, y: y % 5 < 2)
-    franja(f, range(28, 34, 2), 40)
-    listrar(f, f.peca(f.curva((17.5, 28.6), (25, 33.4), (33, 28.6), 2.0), LA, volume=0.7), lambda x, y: x % 5 < 2)
+    # uma ponta voa nas costas, a outra cai na frente
+    listrar(t, t.peca(t.curva((31, 29), (37, 24), (41, 27.6), 1.6, 2.4), LA, volume=0.7), lambda x, y: x % 5 < 2)
+    for y in range(26, 31, 2):
+        t.px(43, y, LA_CLARA[1]), t.px(44, y + 1, LA_CLARA[1])
+    listrar(f, f.peca(f.curva((22, 30), (19.6, 34), (20.6, 37.4), 1.8, 2.3), LA, volume=0.7), lambda x, y: y % 5 < 2)
+    franja(f, range(19, 24, 2), 40)
+    listrar(f, f.peca(f.curva((18.6, 28), (25.4, 32), (32.8, 28.4), 1.9), LA, volume=0.7), lambda x, y: x % 5 < 2)
     return t, f
+
+
+def mudo(braco, _):
+    """O filtro tira a cor. Aqui sai so o figurino: chapeu-coco, bigodinho, gravata e bengala."""
+    f = Tela(W, H)
+    f.peca(f.elipse(26, 17.6, 9.4, 1.9), "preto", volume=0.6)
+    f.peca(np.maximum(f.elipse(26, 16.6, 6.8, 7.4), f.Y - 17), "preto", brilho="#a9b0c2", corte_brilho=0.9)
+    f.ret(20, 15, 12, 1, "#787c94")
+    vestir(f, braco, 29 if braco == "parado" else 30, 38, ["#1a1526", "#262038", "#37304d", "#4d4568"])
+    f.pol([(20, 29), (31, 29), (26, 35)], "#ffffff")
+    f.carimbo(22, 29, ["K..K..K", "KKKKKKK", "KKKKKKK", "K..K..K"], {"K": PRETO})
+    if braco == "alegre":
+        f.lin(12, 14, 12, 42, CONTORNO, 3), f.lin(12, 15, 12, 41, "#b57a52")
+        f.carimbo(6, 12, [".KKKKKK.", "KBBBBBBK", "KBKKKKBK", "KBK..KBK", ".K...KBK"], {"K": CONTORNO, "B": "#b57a52"})
+        f.ret(11, 26, 3, 2, "#e9eef5")
+    return None, f
 
 
 FANTASIAS = {
     "cangaceira": cangaceira, "junina": junina, "carnaval": carnaval, "torcedora": torcedora, "praia": praia,
     "general": general, "imperatriz": imperatriz, "astronauta": astronauta, "mecha": mecha, "sombria": sombria,
     "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa, "noel": noel, "cinturao": cinturao,
-    "cachecol": cachecol,
+    "cachecol": cachecol, "mudo": mudo,
 }
 
 
@@ -456,25 +590,38 @@ def quadros():
     for n in ROSTOS:
         q[f"rosto_{n}"] = rosto(n)
     for n, f in FANTASIAS.items():
-        tras, frente = f()
-        if tras is not None:
-            q[f"skin_{n}_tras"] = tras
-        q[f"skin_{n}_frente"] = frente
+        for braco, virado in (("alegre", False), ("parado", False), ("alegre", True), ("parado", True)):
+            for camada, t in zip(("tras", "frente"), f(braco, virado)):
+                igual = camada_da_skin(q, n, camada, braco, virado)
+                if t is not None and (igual is None or not np.array_equal(t.rgb * t.a[..., None], igual.rgb * igual.a[..., None]) or not np.array_equal(t.a, igual.a)):
+                    q[f"skin_{n}_{camada}{'_parado' * (braco == 'parado')}{'_virado' * virado}"] = t
     return q
 
 
-def montar(q, skin=None, corpo="berinjela", braco="alegre", expr="feliz", banguela=False):
-    """Composicao igual a que o jogo faz, usada nas previas."""
+def camada_da_skin(q, skin, camada, braco="alegre", virado=False):
+    """O quadro da camada nessa pose, ou o mais parecido que tiver (a mesma busca do heroi.ts)."""
+    nome = f"skin_{skin}_{camada}"
+    pose = nome + "_parado" * (braco == "parado")
+    return next((q[n] for n in (pose + "_virado" * virado, pose, nome) if n in q), None)
+
+
+def montar(q, skin=None, corpo="berinjela", braco="alegre", expr="feliz", banguela=False, virado=False):
+    """Composicao igual a que o jogo faz, usada nas previas. Virado, ela olha pra direita."""
     t = Tela(W, H)
-    if skin and f"skin_{skin}_tras" in q:
-        t.colar(q[f"skin_{skin}_tras"])
+    tras, frente = (camada_da_skin(q, skin, c, braco, virado) if skin else None for c in ("tras", "frente"))
+    if tras:
+        t.colar(tras)
     t.colar(q[f"corpo_{corpo}_{braco}"])
     if skin in ("mecha", "sombria"):
-        t.colar(q[f"skin_{skin}_frente"])
+        t.colar(frente)
     if skin != "mecha":
         t.colar(q[f"rosto_{expr}"])
     if banguela:
         t.px(OX + 19, OY + 15, PRETO)
-    if skin and skin not in ("mecha", "sombria"):
-        t.colar(q[f"skin_{skin}_frente"])
-    return t
+    if frente and skin not in ("mecha", "sombria"):
+        t.colar(frente)
+    if not virado:
+        return t
+    o = Tela(W, H)
+    o.colar(t, espelho=True)
+    return o

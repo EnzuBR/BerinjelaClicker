@@ -59,7 +59,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'zedamanga', nome: 'Zé da Manga', grupo: 'classicas', preco: 15000, frase: 'Fruta infiltrada na causa.',
-    corpo: 'zedamanga', particulas: ['p_manga', 'p_folha_0'], voo: 'salto', som: 'manga', reacao: 'pula',
+    corpo: 'zedamanga', particulas: ['p_manga', 'p_folha'], voo: 'salto', som: 'manga', reacao: 'pula',
     falas: ['Eu sou fruta, mas apoio.', 'Com leite não, hein.', 'Fiapo no dente é carinho.', 'Meu primo é do Osvaldo. Não falo mais com ele.', 'Manga curta, visão longa.'],
   },
   // ------------------------------------------------ Brasil
@@ -137,7 +137,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. {A} {n} não falava, e a fazenda não tinha cor.',
-    filtro: 'cinema', particulas: ['p_nota', 'p_brilho'], voo: 'sobe', som: 'piano', reacao: 'danca',
+    fantasia: 'mudo', filtro: 'cinema', particulas: ['p_nota', 'p_brilho'], voo: 'sobe', som: 'piano', reacao: 'danca',
     falas: ['(gesticula)', '(aponta pra panela, horrorizada)', '(cai de propósito)', '(o pianista erra uma nota)', '(FIM? Não.)'],
   },
   // ------------------------------------------------ corpos de cada ciclo
@@ -169,7 +169,7 @@ export const SKINS: Skin[] = [
   // ------------------------------------------------ secretas
   {
     id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Alguém dorme toda vez que você joga', achou: 'Ela nem viu você levando.', frase: 'Ela só queria dormir desde 2023.',
-    fantasia: 'raposa', rosto: 'contente', particulas: ['p_folha_0', 'p_folha_1', 'p_z'], voo: 'flutua', som: 'ganido', reacao: 'pula',
+    fantasia: 'raposa', rosto: 'contente', particulas: ['p_pata', 'p_z'], voo: 'sobe', som: 'ganido', reacao: 'pula',
     falas: ['zzz...', 'Cinco minutinhos.', 'Raposo Studios apresenta: uma soneca.', 'Quem me acordou?', 'Eu fiz o logo sozinha.'],
   },
   {

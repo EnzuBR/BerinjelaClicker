@@ -4,7 +4,7 @@ import tabela from '../arte/atlas.json'
 import urlAtlas from '../arte/atlas.png'
 import { legumeAnterior, legumeDoCiclo, type Legume } from '../dados/legumes'
 
-/** x, y, largura, altura no atlas; recuo dentro do quadro original; tamanho do quadro original. */
+/** x, y, largura, altura no atlas; recuo dentro do quadro original, negativo no que passa da borda dele; tamanho do quadro original. */
 type Quadro = [number, number, number, number, number, number, number, number]
 export const QUADROS = tabela as unknown as Record<string, Quadro>
 
@@ -235,7 +235,7 @@ export function noMeio(g: Pincel, nome: string, x: number, y: number, espelhar =
   if (q) desenhar(g, nome, x - q[6] / 2, y - q[7] / 2, espelhar)
 }
 
-/** Quadro solto, numa tela do tamanho original. */
+/** Quadro solto, numa tela do tamanho original. Não serve pra quem passa da borda. */
 export function quadroSolto(nome: string): Tela {
   let t = derivados.get(nome)
   if (t) return t
@@ -263,18 +263,19 @@ export function pratoDe(nome: string, quem: Legume): Tela {
   return t
 }
 
-/** O mesmo quadro preenchido de uma cor só (clarão de golpe, sombra, trancado). */
-export function silhueta(nome: string, cor: string): Tela {
+/** O mesmo quadro, no mesmo lugar, preenchido de uma cor só: clarão de golpe, contorno, luz apagada. */
+export function chapado(g: Pincel, nome: string, cor: string, x: number, y: number): void {
+  const [sx, sy, w, h, ox, oy] = QUADROS[nome]
   const chave = `${nome}|${cor}`
   let t = derivados.get(chave)
-  if (t) return t
-  const origem = quadroSolto(nome)
-  const [c, g] = novaTela(origem.width, origem.height)
-  g.drawImage(origem, 0, 0)
-  g.globalCompositeOperation = 'source-in'
-  g.fillStyle = cor
-  g.fillRect(0, 0, c.width, c.height)
-  t = c
-  derivados.set(chave, t)
-  return t
+  if (!t) {
+    const [c, p] = novaTela(w, h)
+    p.drawImage(folha, sx, sy, w, h, 0, 0, w, h)
+    p.globalCompositeOperation = 'source-in'
+    p.fillStyle = cor
+    p.fillRect(0, 0, w, h)
+    t = c
+    derivados.set(chave, t)
+  }
+  g.drawImage(t, Math.round(x) + ox, Math.round(y) + oy)
 }

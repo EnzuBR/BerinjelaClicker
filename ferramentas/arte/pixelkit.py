@@ -65,16 +65,21 @@ def menos(a, b):
 
 
 class Tela:
-    """Folha transparente de w x h pixels logicos."""
+    """Folha transparente de w x h pixels logicos.
 
-    def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.rgb = np.zeros((h, w, 3), np.uint8)
-        self.a = np.zeros((h, w), bool)
-        self.pele = np.zeros((h, w), bool)  # marca o que vira legume nos ciclos seguintes
-        ys, xs = np.mgrid[0:h * SS, 0:w * SS]
-        self.X = (xs + 0.5) / SS
-        self.Y = (ys + 0.5) / SS
+    `folga` e papel que sobra em volta: as contas continuam na grade do quadro, e o que passa da borda sai inteiro
+    em vez de cortado (a frigideira da Dona Neide, por exemplo). Quem mexe direto em rgb/a tem que somar a folga.
+    """
+
+    def __init__(self, w, h, folga=0):
+        self.w, self.h, self.folga = w, h, folga
+        W, H = w + 2 * folga, h + 2 * folga
+        self.rgb = np.zeros((H, W, 3), np.uint8)
+        self.a = np.zeros((H, W), bool)
+        self.pele = np.zeros((H, W), bool)  # marca o que vira legume nos ciclos seguintes
+        ys, xs = np.mgrid[0:H * SS, 0:W * SS]
+        self.X = (xs + 0.5) / SS - folga
+        self.Y = (ys + 0.5) / SS - folga
 
     # ---------- formas ----------
     def elipse(self, cx, cy, rx, ry=None, ang=0.0):
@@ -123,7 +128,12 @@ class Tela:
 
     # ---------- pintura com volume ----------
     def _baixar(self, m):
-        return m.reshape(self.h, SS, self.w, SS).mean((1, 3))
+        H, W = self.a.shape
+        return m.reshape(H, SS, W, SS).mean((1, 3))
+
+    def pontos(self, mascara):
+        """Os pixels de uma mascara, na grade do quadro."""
+        return [(int(x) - self.folga, int(y) - self.folga) for y, x in zip(*np.where(mascara))]
 
     def peca(self, sdf, rampa, cortes=None, contorno=CONTORNO, volume=1.0, brilho=None, corte_brilho=0.8,
              luz=(-0.55, -0.62, 0.56), pele=False, linha=True, giros=260):
@@ -179,22 +189,25 @@ class Tela:
 
     # ---------- pixel direto ----------
     def px(self, x, y, c, pele=False):
-        if 0 <= x < self.w and 0 <= y < self.h:
+        x, y = x + self.folga, y + self.folga
+        if 0 <= x < self.a.shape[1] and 0 <= y < self.a.shape[0]:
             self.rgb[y, x] = cor(c)
             self.a[y, x] = True
             self.pele[y, x] = pele
 
     def apagar(self, x, y, w=1, h=1):
+        x, y = x + self.folga, y + self.folga
         self.a[max(0, y):y + h, max(0, x):x + w] = False
 
     def ret(self, x, y, w, h, c):
+        x, y = x + self.folga, y + self.folga
         x0, y0 = max(0, x), max(0, y)
         self.rgb[y0:y + h, x0:x + w] = cor(c)
         self.a[y0:y + h, x0:x + w] = True
         self.pele[y0:y + h, x0:x + w] = False
 
     def _pil(self, f, c):
-        im = Image.new("L", (self.w, self.h), 0)
+        im = Image.new("L", self.a.shape[::-1], 0)
         f(ImageDraw.Draw(im))
         m = np.array(im) > 0
         self.rgb[m] = cor(c)
@@ -202,13 +215,15 @@ class Tela:
         self.pele[m] = False
 
     def lin(self, x0, y0, x1, y1, c, esp=1):
-        self._pil(lambda d: d.line((x0, y0, x1, y1), fill=255, width=esp), c)
+        f = self.folga
+        self._pil(lambda d: d.line((x0 + f, y0 + f, x1 + f, y1 + f), fill=255, width=esp), c)
 
     def eli(self, x0, y0, x1, y1, c):
-        self._pil(lambda d: d.ellipse((x0, y0, x1, y1), fill=255), c)
+        f = self.folga
+        self._pil(lambda d: d.ellipse((x0 + f, y0 + f, x1 + f, y1 + f), fill=255), c)
 
     def pol(self, pts, c):
-        self._pil(lambda d: d.polygon(pts, fill=255), c)
+        self._pil(lambda d: d.polygon([(x + self.folga, y + self.folga) for x, y in pts], fill=255), c)
 
     def carimbo(self, x, y, linhas, pal, espelho=False):
         for j, linha in enumerate(linhas):
@@ -224,11 +239,12 @@ class Tela:
 
     def colar(self, o, x=0, y=0, espelho=False):
         rgb, a, pele = (o.rgb[:, ::-1], o.a[:, ::-1], o.pele[:, ::-1]) if espelho else (o.rgb, o.a, o.pele)
-        for j in range(o.h):
+        x, y = x + self.folga - o.folga, y + self.folga - o.folga
+        for j in range(o.a.shape[0]):
             yy = y + j
-            if not 0 <= yy < self.h:
+            if not 0 <= yy < self.a.shape[0]:
                 continue
-            x0, x1 = max(0, -x), min(o.w, self.w - x)
+            x0, x1 = max(0, -x), min(o.a.shape[1], self.a.shape[1] - x)
             if x1 <= x0:
                 continue
             m = a[j, x0:x1]
@@ -238,6 +254,7 @@ class Tela:
             self.pele[yy, alvo][m] = pele[j, x0:x1][m]
 
     def imagem(self):
+        """A folha inteira, com a folga junto."""
         return Image.fromarray(np.dstack([self.rgb * self.a[..., None], (self.a * 255).astype(np.uint8)]), "RGBA")
 
 

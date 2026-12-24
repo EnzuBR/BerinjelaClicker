@@ -1,14 +1,14 @@
 """Resistencia menor: tres por regiao, quase tudo objeto de cozinha com cara de poucos amigos."""
 import numpy as np
 
-from gente import braco, cabeca, olhos, pernas, suave
+from gente import braco, cabeca, FOLGA, olhos, pernas, suave
 from pixelkit import CONTORNO, PRETO, RAMPAS, ROSTO, Tela, menos, uniao
 
 W, H = 38, 42  # base em y = 39
 
 
 def tela():
-    return Tela(W, H)
+    return Tela(W, H, FOLGA)
 
 
 def cara(t, x, y, bravo=True, boca="dentes"):
@@ -144,7 +144,7 @@ def mesa():
         t.ret(x - 1, 20, 4, 19, CONTORNO), t.ret(x, 20, 2, 18, "#ffd84a")
     t.ret(12, 18, 2, 14, "#c98a22"), t.ret(25, 18, 2, 14, "#c98a22")
     t.peca(t.caixa(2, 12, 36, 20, 3), "amarelo", volume=0.7)
-    t.ret(14, 3, 4, 9, "#7a3418"), t.ret(13, 3, 1, 9, CONTORNO), t.ret(18, 3, 1, 9, CONTORNO), t.ret(15, 0, 2, 3, "#7a3418"), t.ret(14, 5, 4, 3, "#ffffff")
+    t.ret(14, 3, 4, 9, "#7a3418"), t.ret(13, 3, 1, 9, CONTORNO), t.ret(18, 3, 1, 9, CONTORNO), t.ret(14, -1, 4, 4, CONTORNO), t.ret(15, 0, 2, 3, "#7a3418"), t.ret(14, 5, 4, 3, "#ffffff")
     t.peca(t.elipse(26, 10, 5, 1.8), "branco", volume=0.5), t.ret(24, 8, 4, 2, "#b9581f")
     cara(t, 16, 14, boca="reta")
     return t
@@ -339,7 +339,7 @@ def carro_oficial():
     for x in (9, 29):
         t.peca(t.elipse(x, 35, 4.4), "preto"), t.peca(t.elipse(x, 35, 1.8), "metal")
     t.ret(2, 25, 3, 3, "#ffe36b"), t.ret(34, 25, 3, 3, "#ff2f57")
-    t.ret(32, 5, 1, 8, CONTORNO), t.ret(33, 5, 5, 4, "#4aa75f"), t.px(35, 6, "#ffe36b"), t.px(34, 7, "#ffe36b")
+    t.ret(32, 4, 7, 6, CONTORNO), t.ret(32, 10, 1, 3, CONTORNO), t.ret(33, 5, 5, 4, "#4aa75f"), t.px(35, 6, "#ffe36b"), t.px(34, 7, "#ffe36b")
     cara(t, 16, 25, boca="reta")
     return t
 
@@ -368,7 +368,7 @@ def batata():
 
 def refri():
     t = tela()
-    t.ret(21, 0, 2, 9, "#ffffff"), t.ret(20, 0, 1, 9, CONTORNO), t.ret(23, 0, 1, 9, CONTORNO), t.ret(21, 2, 2, 1, "#d8394a"), t.ret(21, 5, 2, 1, "#d8394a")
+    t.ret(20, -1, 4, 10, CONTORNO), t.ret(21, 0, 2, 9, "#ffffff"), t.ret(21, 2, 2, 1, "#d8394a"), t.ret(21, 5, 2, 1, "#d8394a")
     t.peca(t.poligono([(5, 11), (33, 11), (28, 39), (10, 39)]), "azul", brilho="#ffffff")
     t.peca(t.caixa(4, 8, 34, 12, 1.4), "branco", volume=0.6)
     t.ret(8, 30, 21, 4, "#ffffff"), t.carimbo(10, 31, ["#.#.#.#.#.#.#.#.#"], {"#": "#d8394a"})

@@ -39,30 +39,45 @@ export interface Pose {
   ciclo: number
   rosto?: Rosto
   parado?: boolean
+  /** olhando pra direita, que é onde fica o inimigo e quem chega pra conversar */
+  virado?: boolean
   /** aplica o filtro da skin no próprio sprite (pra loja e cartão; no palco o filtro é na tela toda) */
   comFiltro?: boolean
 }
 
-export function heroi({ skin: id, ciclo, rosto, parado = false, comFiltro = false }: Pose): Tela {
+/** A camada da fantasia nesta pose, ou a mais parecida que tiver: o que não muda de uma pra outra não vai repetido no atlas. */
+function camada(fantasia: string, qual: 'tras' | 'frente', parado: boolean, virado: boolean): string {
+  const nome = `skin_${fantasia}_${qual}`
+  const pose = parado ? `${nome}_parado` : nome
+  return [...(virado ? [`${pose}_virado`] : []), pose].find((n) => QUADROS[n]) ?? nome
+}
+
+export function heroi({ skin: id, ciclo, rosto, parado = false, virado = false, comFiltro = false }: Pose): Tela {
   const s = skinAtual(id)
   const corpo = s.corpo ?? legumeDoCiclo(ciclo).corpo
   const cara = rosto ?? s.rosto ?? 'feliz'
-  const chave = `${id}|${corpo}|${cara}|${parado}|${comFiltro}`
+  const chave = `${id}|${corpo}|${cara}|${parado}|${virado}|${comFiltro}`
   let t = prontas.get(chave)
   if (t) return t
   const [c, g] = novaTela(LADO, LADO)
+  if (virado) {
+    // espelhada em volta do próprio meio: quem desenha não precisa saber pra que lado ela olha
+    g.translate(MEIO * 2, 0)
+    g.scale(-1, 1)
+  }
   const f = s.fantasia
+  const vestir = (qual: 'tras' | 'frente'): void => { if (f) desenhar(g, camada(f, qual, parado, virado), 0, 0) }
   const cobreRosto = f === 'mecha' || f === 'sombria'
-  if (f && QUADROS[`skin_${f}_tras`]) desenhar(g, `skin_${f}_tras`, 0, 0)
+  vestir('tras')
   desenhar(g, `corpo_${corpo}_${parado ? 'parado' : 'alegre'}`, 0, 0)
-  if (f && cobreRosto) desenhar(g, `skin_${f}_frente`, 0, 0)
+  if (cobreRosto) vestir('frente')
   if (f !== 'mecha') desenhar(g, `rosto_${cara}`, 0, 0)
   if (s.banguela) {
     // o famoso pixel de 5.000 gemas
     g.fillStyle = '#000000'
     g.fillRect(25, 25, 1, 1)
   }
-  if (f && !cobreRosto) desenhar(g, `skin_${f}_frente`, 0, 0)
+  if (!cobreRosto) vestir('frente')
   if (comFiltro && s.filtro) {
     const im = g.getImageData(0, 0, LADO, LADO)
     filtrar(im.data, s.filtro)

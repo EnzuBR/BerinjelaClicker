@@ -69,7 +69,7 @@ def boteco():
         t.ret(8 + i * 3, 19, 1, 1, c), t.ret(8 + i * 3, 20, 2, 3, c)
     t.ret(7, 23, 14, 1, "#8a5742")
     t.ret(25, 15, 9, 9, CONTORNO), t.ret(26, 16, 7, 7, "#9fd0e6"), t.ret(26, 16, 7, 2, "#f1fcff"), t.ret(29, 16, 1, 7, CONTORNO)
-    t.peca(t.caixa(4, 0.5, 36, 9, 1.5), "roxo", volume=0.6)
+    t.peca(t.caixa(4, 1, 36, 9, 1.5), "roxo", volume=0.6)
     t.carimbo(9, 2, ["###..##..###.", "#.#.#..#.#..#", "###.####.###.", "#.#.#..#.#.#.", "###.#..#.#..#"], {"#": "#ffe36b"})
     t.carimbo(26, 3, [".#.", "###", ".#."], {"#": "#ff9cc4"})
     t.ret(26, 28, 9, 1, "#ffd84a"), t.ret(27, 29, 1, 5, "#ffd84a"), t.ret(33, 29, 1, 5, "#ffd84a"), t.ret(29, 26, 2, 2, "#7a3418")
@@ -93,9 +93,9 @@ def estufa():
 
 
 def robo():
-    t = Tela(32, 36)
+    t = Tela(32, 36, 4)
     t.peca(uniao(t.curva((16, 20), (12, 28), (17, 34), 1.6), t.curva((15, 27), (22, 25), (27, 19), 1.4)), "verde")
-    t.peca(t.poligono([(7, 33), (25, 33), (23, 36), (9, 36)]), "metal")
+    t.peca(t.poligono([(7, 32), (25, 32), (23, 35), (9, 35)]), "metal")
     for cx, cy, ang in ((7, 13, -50), (25, 13, 50), (10, 6, -24), (22, 6, 24), (16, 4, 0)):
         t.peca(t.elipse(cx, cy, 3.6, 6.4, ang), "azul", brilho="#ffffff", corte_brilho=0.9)
     t.peca(t.elipse(16, 13, 7.6, 7), "metal", brilho="#ffffff")
@@ -107,12 +107,12 @@ def robo():
 
 
 def tv():
-    t = Tela(36, 42)
+    t = Tela(36, 42, 1)
     t.lin(18, 2, 9, 24, CONTORNO, 3), t.lin(18, 2, 27, 24, CONTORNO, 3)
     t.lin(18, 2, 9, 24, "#d8394a"), t.lin(18, 2, 27, 24, "#d8394a")
     for y, a in ((9, 3), (15, 5), (21, 7)):
         t.ret(18 - a, y, a * 2 + 1, 1, "#ffffff")
-    t.ret(17, 0, 3, 3, "#ff2f57")
+    t.ret(16, 0, 5, 3, CONTORNO), t.ret(17, -1, 3, 5, CONTORNO), t.ret(17, 0, 3, 3, "#ff2f57"), t.px(17, 0, "#ffa58a")
     for r, y in ((6, 5), (10, 4)):
         for s in (-1, 1):
             t.px(18 + s * r, y, "#ffe36b"), t.px(18 + s * (r + 1), y - 1, "#ffe36b"), t.px(18 + s * (r + 1), y + 1, "#ffe36b"), t.px(18 + s * (r + 1), y, "#ffe36b")
@@ -128,8 +128,8 @@ def tv():
 
 
 def predio():
-    t = Tela(26, 52)
-    t.ret(3, 5, 20, 47, CONTORNO), t.ret(4, 6, 18, 46, "#a9bdd6"), t.ret(4, 6, 5, 46, "#dff0fb"), t.ret(18, 6, 4, 46, "#7a90b0")
+    t = Tela(26, 52, 1)
+    t.ret(3, 5, 20, 47, CONTORNO), t.ret(4, 6, 18, 45, "#a9bdd6"), t.ret(4, 6, 5, 45, "#dff0fb"), t.ret(18, 6, 4, 45, "#7a90b0")
     for j in range(8):
         y = 9 + j * 5
         t.ret(5, y, 16, 3, "#2c4a5c")
@@ -137,16 +137,16 @@ def predio():
             x = 6 + i * 4
             t.ret(x, y, 2, 1, "#7cc25a"), t.ret(x, y + 1, 1, 2, "#8a6bdb"), t.px(x + 1, y + 1, "#6352ad")
         t.ret(5, y + 3, 16, 1, "#f1fcff")
-    t.ret(10, 47, 6, 5, CONTORNO), t.ret(11, 48, 4, 4, "#ffe36b")
+    t.ret(10, 47, 6, 5, CONTORNO), t.ret(11, 48, 4, 3, "#ffe36b")
     t.ret(6, 2, 14, 3, CONTORNO), t.ret(7, 3, 12, 2, "#785cc3")
-    t.ret(12, 0, 2, 3, "#d8394a")
+    t.ret(11, -1, 4, 4, CONTORNO), t.ret(12, 0, 2, 3, "#d8394a")
     return t
 
 
 def ministerio():
-    t = Tela(44, 36)
+    t = Tela(44, 36, 1)
     t.peca(np.maximum(t.elipse(22, 13, 9, 9), t.Y - 13), "roxo", brilho="#ffffff")
-    t.ret(22, 0, 1, 5, CONTORNO), t.ret(23, 0, 6, 3, "#a65bff"), t.px(25, 1, "#ffe36b")
+    t.ret(22, -1, 8, 5, CONTORNO), t.ret(23, 0, 6, 3, "#a65bff"), t.px(25, 1, "#ffe36b")
     t.pol([(2, 18), (22, 10), (42, 18)], CONTORNO), t.pol([(5, 17), (22, 11), (39, 17)], "#f1f4f9")
     t.carimbo(20, 13, [".#.", "###", ".#."], {"#": "#785cc3"})
     t.ret(3, 18, 38, 3, CONTORNO), t.ret(4, 18, 36, 2, "#dfe5ee")
@@ -154,12 +154,12 @@ def ministerio():
     for x in range(5, 40, 6):
         t.ret(x - 1, 20, 5, 12, CONTORNO), t.ret(x, 21, 3, 11, "#ffffff"), t.ret(x + 2, 21, 1, 11, "#c3cadb")
     t.ret(19, 24, 6, 8, CONTORNO), t.ret(20, 25, 4, 7, "#8a5742")
-    t.ret(2, 32, 40, 1, CONTORNO), t.ret(2, 33, 40, 1, "#ffffff"), t.ret(0, 34, 44, 1, "#dfe5ee"), t.ret(0, 35, 44, 1, "#8f94ad")
+    t.ret(2, 32, 40, 1, CONTORNO), t.ret(1, 33, 42, 1, CONTORNO), t.ret(2, 33, 40, 1, "#ffffff"), t.ret(-1, 34, 46, 2, CONTORNO), t.ret(0, 34, 44, 1, "#dfe5ee")
     return t
 
 
 def satelite():
-    t = Tela(40, 26)
+    t = Tela(40, 26, 1)
     for x in (0, 26):
         t.ret(x, 7, 14, 10, CONTORNO), t.ret(x + 1, 8, 12, 8, "#6352ad")
         for i in range(3):
@@ -168,19 +168,19 @@ def satelite():
     t.peca(t.caixa(13.5, 4, 26.5, 19, 3), "metal", brilho="#ffffff")
     t.ret(16, 9, 8, 4, CONTORNO), t.ret(17, 10, 6, 2, "#ff2f57"), t.px(18, 10, "#ffffff")
     t.peca(np.maximum(t.elipse(20, 19, 5, 5), 19 - t.Y), "roxo")
-    t.ret(20, 24, 1, 2, "#ffe36b"), t.ret(19, 0, 2, 4, "#a9b0c2"), t.px(19, 0, "#ff2f57"), t.px(20, 0, "#ff2f57")
+    t.ret(19, 24, 3, 3, CONTORNO), t.ret(20, 24, 1, 2, "#ffe36b"), t.ret(18, -1, 4, 4, CONTORNO), t.ret(19, 0, 2, 4, "#a9b0c2"), t.ret(19, 0, 2, 1, "#ff2f57")
     return t
 
 
 def planeta():
-    t = Tela(44, 34)
+    t = Tela(44, 34, 1)
     anel = menos(t.elipse(22, 17, 21, 6, -14), t.elipse(22, 17, 16.5, 3.4, -14))
     t.peca(np.maximum(anel, t.Y - 17 + (t.X - 22) * 0.25), "ouro", volume=0.4)
     t.peca(t.elipse(22, 17, 12.5), "roxo", brilho="#ffffff", corte_brilho=0.9)
     for x, y, w in ((15, 12, 5), (21, 9, 4), (25, 18, 6), (17, 22, 5), (13, 17, 3), (24, 25, 3)):
         t.ret(x, y, w, 2, "#4b4796"), t.ret(x + 1, y + 2, max(1, w - 2), 1, "#4b4796")
     t.peca(np.maximum(anel, 17 - t.Y - (t.X - 22) * 0.25), "ouro", volume=0.4)
-    t.ret(20, 1, 4, 3, "#4aa75f"), t.ret(21, 0, 1, 2, "#74753c")
+    t.ret(19, 0, 6, 4, CONTORNO), t.ret(20, -1, 3, 2, CONTORNO), t.ret(20, 1, 4, 3, "#4aa75f"), t.ret(20, 1, 2, 1, "#7cc25a"), t.ret(21, 0, 1, 2, "#a39a4c")
     return t
 
 
@@ -212,7 +212,7 @@ def composteira():
 
 
 def espantalho():
-    t = Tela(40, 46)
+    t = Tela(40, 46, 3)
     t.ret(18, 30, 4, 16, CONTORNO), t.ret(19, 30, 2, 15, "#8a5742"), t.ret(19, 30, 1, 15, "#b57a52")
     # palha escapando das mangas e da barra
     for x, y, dx, dy in ((4, 21, -4, -2), (4, 23, -4, 1), (5, 24, -3, 4), (35, 21, 4, -2), (35, 23, 4, 1), (34, 24, 3, 4)):
@@ -265,7 +265,7 @@ def colmeia():
 
 
 def abelha(asa):
-    t = Tela(9, 8)
+    t = Tela(9, 8, 1)
     t.carimbo(0, 0, [["..WW.WW..", "..WWWWW..", "...WWW...", ".KKKKKKK.", "KYYKYKYKK", "KYYKYKYYK", ".KKKKKKK."],
                      [".........", ".WWW.....", "WWWWW....", ".KKKKKKK.", "KYYKYKYKK", "KYYKYKYYK", ".KKKKKKK."]][asa], {"W": "#f4fbff", "Y": "#ffe36b", "K": CONTORNO})
     return t
@@ -310,7 +310,7 @@ def maozinha():
 
 # ------------------------------------------------------------------ cenario solto
 def raposa(acordada=False):
-    t = Tela(30, 22)
+    t = Tela(30, 22, 1)
     lar = ["#a84a12", "#d96a18", "#fb8b1e", "#ffb04a"]
     t.peca(t.elipse(17, 14, 11, 6.6), lar)
     if acordada:
@@ -330,7 +330,7 @@ def raposa(acordada=False):
 
 def panetone(comidas=0):
     """Panetone de berinjela. Cada fatia que sai mostra mais do miolo; na ultima sobra o papel."""
-    t = Tela(24, 22)
+    t = Tela(24, 22, 1)
     papel = ["#5f3020", "#8a4a2a", "#b87038", "#dc9c58"]
     corte = [22, 17, 12, 7, 0][comidas]
     if corte:
@@ -353,7 +353,7 @@ def panetone(comidas=0):
             if topo + y < 18:
                 t.px(corte + x, int(topo + y), c)
     # o pratinho de papel fica ate o fim, com as migalhas de quem ja comeu
-    t.ret(0, 19, 24, 3, CONTORNO), t.ret(1, 20, 22, 1, "#fff6ea"), t.ret(3, 21, 18, 1, "#c3a98c")
+    t.ret(0, 19, 24, 3, CONTORNO), t.ret(2, 22, 20, 1, CONTORNO), t.ret(1, 20, 22, 1, "#fff6ea"), t.ret(3, 21, 18, 1, "#c3a98c")
     for x, y, c in ((22, 18, "#eab865"), (19, 18, "#ffe9b0"), (15, 18, "#eab865"), (11, 18, "#8a6bdb"), (8, 18, "#ffe9b0"), (4, 18, "#eab865")):
         if comidas and x > corte + (3 if corte else 0):
             t.px(x, y, c)
@@ -386,8 +386,8 @@ def projetil(ang, cor="roxo"):
     t = Tela(11, 11)
     t.peca(t.elipse(5.5, 5.8, 2.7, 4.1, ang), cor)
     a = np.deg2rad(ang)
-    x, y = 5.5 + np.sin(a) * 4, 5.8 - np.cos(a) * 4
-    t.ret(int(round(x)) - 1, int(round(y)) - 1, 2, 2, "#4aa75f")
+    x, y = 5.5 + np.sin(a) * 3.6, 5.8 - np.cos(a) * 3.6
+    t.ret(int(round(x - 1)), int(round(y - 1)), 2, 2, "#4aa75f")
     return t
 
 
@@ -395,7 +395,7 @@ def dourada():
     t = Tela(24, 28)
     t.peca(t.elipse(11, 17.5, 7, 9, 16), "ouro", brilho="#ffffff", corte_brilho=0.72)
     t.peca(uniao(t.elipse(14.5, 7.4, 6, 2.6, 16), t.capsula(10, 8, 8.6, 12, 1.4, 0.6), t.capsula(15, 9, 15, 13, 1.4, 0.6), t.capsula(19, 9, 20.6, 12, 1.4, 0.6)), "verde")
-    t.peca(t.curva((15, 6), (15, 2), (18, 1.6), 1.2), "caule")
+    t.peca(t.curva((15, 6), (15, 2.6), (18, 2.2), 1.2), "caule")
     t.ret(8, 16, 1, 2, "#7a4a14"), t.ret(12, 17, 1, 2, "#7a4a14"), t.carimbo(8, 20, ["K..K", ".KK."], {"K": "#7a4a14"})
     return t
 
@@ -475,7 +475,7 @@ def espuma(n):
 
 
 def aviao():
-    t = Tela(46, 24)
+    t = Tela(46, 24, 1)
     t.peca(t.poligono([(38, 3), (45, 3), (43, 14), (34, 13)]), "vermelho")
     t.peca(uniao(t.capsula(9, 14, 40, 12, 5, 2.6)), "amarelo", brilho="#ffffff")
     t.ret(14, 3, 18, 3, CONTORNO), t.ret(15, 4, 16, 1, "#f46a5c"), t.ret(12, 17, 22, 3, CONTORNO), t.ret(13, 18, 20, 1, "#f46a5c")
@@ -516,21 +516,21 @@ def bola():
     t.ret(6, 6, 8, 1, "#ffffff")
     for x in (7, 9, 11, 13):
         t.ret(x, 5, 1, 3, "#ffffff")
-    t.ret(17, 5, 3, 2, "#4aa75f")
+    t.ret(17, 4, 3, 4, CONTORNO), t.ret(17, 5, 2, 2, "#4aa75f")
     return t
 
 
 def drink():
-    t = Tela(18, 24)
+    t = Tela(18, 24, 2)
     t.pol([(1, 4), (16, 4), (9, 13), (8, 13)], CONTORNO), t.pol([(3, 5), (14, 5), (9, 12), (8, 12)], "#8a6bdb")
     t.ret(3, 5, 12, 1, "#d8c8ff"), t.ret(8, 13, 2, 7, "#dff4ff"), t.ret(7, 13, 1, 7, CONTORNO), t.ret(10, 13, 1, 7, CONTORNO)
     t.ret(4, 20, 10, 2, "#dff4ff"), t.ret(3, 19, 4, 1, CONTORNO), t.ret(11, 19, 4, 1, CONTORNO), t.ret(3, 22, 12, 1, CONTORNO), t.ret(3, 20, 1, 2, CONTORNO), t.ret(14, 20, 1, 2, CONTORNO)
-    t.lin(11, 6, 15, 0, "#dca772"), t.peca(t.elipse(15, 2, 1.8), "roxo")
+    t.lin(11, 6, 15, 0, "#dca772"), t.peca(t.elipse(15, 2, 2), "roxo")
     return t
 
 
 def cafe():
-    t = Tela(22, 20)
+    t = Tela(22, 20, 1)
     t.peca(menos(t.elipse(17.5, 12, 3.4, 3.4), t.elipse(17.5, 12, 1.6, 1.6)), "branco")
     t.peca(t.poligono([(3, 8), (17, 8), (15, 18), (5, 18)]), "branco")
     t.peca(t.elipse(10, 8, 7, 1.9), ["#231410", "#3a2018", "#5a3424"], volume=0.4)
@@ -625,7 +625,7 @@ def icone_superclique():
 def icone_pesticida():
     t = Tela(14, 20)
     t.peca(t.caixa(2, 6, 12, 19, 2), "verde", brilho="#ffffff")
-    t.peca(t.caixa(4, 2.4, 10, 6, 1), "metal"), t.ret(6, 0, 3, 2, "#ffffff"), t.ret(5, 0, 1, 2, CONTORNO), t.ret(9, 0, 1, 2, CONTORNO)
+    t.peca(t.caixa(4, 2.4, 10, 6, 1), "metal"), t.ret(5, 0, 5, 3, CONTORNO), t.ret(6, 1, 3, 1, "#ffffff")
     t.ret(3, 9, 8, 3, "#ff2f57"), t.px(4, 14, PRETO), t.px(9, 14, PRETO), t.carimbo(4, 15, ["K....K", ".KKKK."], ROSTO)
     return t
 
@@ -708,7 +708,7 @@ PARTICULAS = {
     "medalha": (["R.R", "RRR", ".Y.", "YYY", ".Y."], {"R": "#ff4a5a", "Y": "#ffe36b"}),
     "tampinha": ([".CCC.", "CRRRC", "CRYRC", "CRRRC", ".CCC."], {"C": "#dfe5ee", "R": "#d8394a", "Y": "#ffe36b"}),
     "novelo": ([".CCR..", "CRCCR.", "CCRCR.", "RCCRR.", ".RRR.C", "...C.C", "....C."], {"C": "#cf9bee", "R": "#8a3fb4"}),
-    "petala": ([".RR", "RRR", "RR."], {"R": "#ff5a8a"}),
+    "petala": ([".L.L.", "LLLLL", ".LYL.", "LLLLL", ".L.L."], {"L": "#cf9bee", "Y": "#ffe36b"}),
     "moeda": ([".YYY.", "YYWYY", "YWYYO", "YYYYO", ".YOO."], {"Y": "#ffe36b", "W": "#ffffff", "O": "#c07f1e"}),
     "parafuso": (["C.C.C", ".CCC.", "CC.CC", ".CCC.", "C.C.C"], {"C": "#c4d3e2"}),
     "chama": (["..P..", ".PP..", ".PLP.", "PLLP.", "PLWLP", ".PLP."], {"P": "#b03ae0", "L": "#e79bff", "W": "#ffffff"}),
@@ -718,7 +718,8 @@ PARTICULAS = {
     "runa_2": ([".A.", "A.A", "AAA", "A.A"], {"A": "#ffe36b"}),
     "zero": (["GGG", "G.G", "G.G", "G.G", "GGG"], {"G": "#7dff8a"}), "um": ([".G.", "GG.", ".G.", ".G.", "GGG"], {"G": "#7dff8a"}),
     "mais": ([".V.", "VVV", ".V."], {"V": "#0f380f"}),
-    "folha_0": (["..LL", ".LLL", "LLL.", "L..."], {"L": "#fb8b1e"}), "folha_1": (["..LL", ".LLL", "LLL.", "L..."], {"L": "#d8394a"}),
+    "folha": (["..LL", ".LLL", "LLL.", "L..."], {"L": "#7cc25a"}),
+    "pata": (["..P.P..", "P.P.P.P", "P.....P", "..PPP..", ".PPPPP.", ".PP.PP."], {"P": "#fff1d6"}),
     "z": (["WWWW", "..W.", ".W..", "WWWW"], {"W": "#ffffff"}),
     "dente": (["WWW", "WWW", "W.W"], {"W": "#ffffff"}),
     "coracao": (["R.R", "RRR", "RRR", ".R."], {"R": "#ff5a8a"}),

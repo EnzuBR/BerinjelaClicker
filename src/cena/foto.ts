@@ -34,7 +34,7 @@ export function fotoDoJornal(regiao: number, e: Estado, largura = LARGURA_FOTO, 
     const s = FERIDA[chefe.truque] ?? chefe.sprite
     if (QUADROS[s]) desenhar(p, s, cx + 2, chao - 57)
   }
-  p.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto: pose(regiao) }), cx - 36 - MEIO, chao - PE)
+  p.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto: pose(regiao), virado: true }), cx - 36 - MEIO, chao - PE)
   // recorte de jornal: em três tons, sem o contorno de papel os dois sumiriam no fundo escuro
   const [papelzinho, r] = novaTela(largura, altura)
   r.drawImage(gente, 0, 0)

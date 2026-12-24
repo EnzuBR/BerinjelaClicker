@@ -4,6 +4,7 @@ import numpy as np
 from pixelkit import CONTORNO, PRETO, RAMPAS, ROSTO, Tela, menos, uniao
 
 W, H = 58, 60  # base dos pes em y = 57
+FOLGA = 12  # frigideira, halter e penteado passam do quadro, e saem inteiros
 
 # Peles que so um chefe tem. Quem repinta o mundo nos ciclos seguintes (src/cena/atlas.ts) acha cada uma pela cor exata,
 # entao o fogo do Berro e o queijo do Combo nao podem usar as mesmas.
@@ -14,7 +15,7 @@ PAO = ["#7a3419", "#b95820", "#ea8a2d", "#ffb84b", "#ffe08b"]
 
 
 def tela(w=W, h=H):
-    return Tela(w, h)
+    return Tela(w, h, FOLGA)
 
 
 def cabeca(t, cx, cy, rx=9, ry=8.5, pele="pele", orelhas=True):
@@ -261,8 +262,8 @@ def kleber_fit(pose="normal"):
     return t
 
 
-def jurado(quem, aceso=False):
-    """Bustos atras da bancada, 30 de largura cada."""
+def jurado(quem):
+    """Bustos atras da bancada, 30 de largura cada: lado a lado, as tres viram uma so."""
     t = tela(32, 44)
     cx = 16
     if quem == "lagrima":
@@ -298,8 +299,12 @@ def jurado(quem, aceso=False):
         t.carimbo(cx - 6, 16, ["KKKKK.KKKKK", "K.K.KKK.K.K", "KKKKK.KKKKK"], {"K": PRETO, ".": None})
         t.px(cx - 4, 17, PRETO), t.px(cx + 3, 17, PRETO)
         t.ret(cx - 2, 23, 4, 1, PRETO)
-    if aceso:
-        t.contornar("#ffe36b")
+    # a bancada, com a nota que cada um da pra tudo
+    t.apagar(0, 36, 32, 20)
+    t.ret(1, 35, 30, 9, CONTORNO), t.ret(2, 36, 28, 7, "#8a5742"), t.ret(2, 36, 28, 1, "#dca772"), t.ret(2, 37, 28, 1, "#b57a52"), t.ret(2, 42, 28, 1, "#5f3a3a")
+    nota, placa = {"lagrima": (["#.###", "#.#.#", "#.#.#", "#.#.#", "#.###"], "#df66a0"), "berro": (["#.#.#", "#.#.#", "#.#.#", ".....", "#.#.#"], "#d8394a"),
+                   "jejum": ([".###.", ".#.#.", ".#.#.", ".#.#.", ".###."], "#56688a")}[quem]
+    t.ret(12, 36, 9, 7, placa), t.carimbo(14, 37, nota, {"#": "#ffffff"})
     return t
 
 
@@ -309,7 +314,7 @@ def rei_do_agro(pose="normal"):
     pernas(t, cx, 47, 5, "azul", "madeira", r=3.2)
     xadrez = suave(t, [(cx, 35, 12.5, 10), (cx, 42, 13.5, 9)])
     m = t.peca(xadrez, "vermelho")
-    for y, x in zip(*np.where(m)):
+    for x, y in t.pontos(m):
         if (x % 5 == 0) != (y % 5 == 0):
             t.px(x, y, "#fff1d6")
         elif x % 5 == 0:
@@ -452,7 +457,7 @@ def madame_fouet(pose="normal"):
     arames = [t.curva((cx, -0.5), (cx + dx * 2.1, 2.5), (cx + (1.6 if dx > 0 else -1.6 if dx < 0 else 0), 12.5), 0.62) for dx in (-9, -4.4, 0, 4.4, 9)]
     m = t._baixar((uniao(*arames) < 0).astype(float)) >= 0.3
     t._anel(m, CONTORNO)
-    for y, x in zip(*np.where(m)):
+    for x, y in t.pontos(m):
         t.px(x, y, "#f4fbff" if x < cx + 2 else "#a9bdd6")
     cabeca(t, cx, 21, 7.8, 8.4, "pele_escura")
     t.peca(np.maximum(t.elipse(cx, 17.5, 8.8, 5.4), t.Y - 17), "preto")

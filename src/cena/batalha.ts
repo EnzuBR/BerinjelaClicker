@@ -5,7 +5,7 @@ import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque 
 import { danoFazenda, forca } from '../jogo/economia'
 import { alvoUrgente, APRESENTA, forcaDaFazenda, LUGAR, PAPEIS, TEMPO_REFRI, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
-import { desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
+import { chapado, desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, type Pincel } from './atlas'
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
@@ -381,7 +381,7 @@ export class Batalha {
     const e = v.jogo.e
     const rosto = ate.find((f) => f.quem === 'beri')?.rosto ?? (depois && chefe.truque !== 'ultima' ? 'contente' : 'neutra')
     sombra(g, LUGAR.heroi, LUGAR.chao + 1, 24)
-    g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto }), LUGAR.heroi - MEIO, LUGAR.chao - PE - pulo(atual.quem === 'beri'))
+    g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto, virado: true }), LUGAR.heroi - MEIO, LUGAR.chao - PE - pulo(atual.quem === 'beri'))
     v.part.desenhar(g)
   }
 
@@ -444,8 +444,8 @@ export class Batalha {
     if (l.fim === 'derrota' && !v.calmo) y -= Math.abs(Math.sin(t * 9)) * 4 // comemora
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
     if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
-    if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#ffe36b'), Math.round(x) + dx, Math.round(y) + dy)
-    if (this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), Math.round(x), Math.round(y))
+    if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) chapado(g, nome, '#ffe36b', Math.round(x) + dx, Math.round(y) + dy)
+    if (this.clarao > 0) chapado(g, nome, '#ffffff', x, y)
     else desenhar(g, nome, x, y)
   }
 
@@ -489,12 +489,12 @@ export class Batalha {
       const py = LUGAR.chao - 43 - pulo
       if (l.jeito === 'bravo' && aceso) this.bufar(v, l, x, py + 4)
       sombra(g, x, LUGAR.chao + 1, 20)
-      if (aceso && this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), px, py)
+      if (aceso && this.clarao > 0) chapado(g, nome, '#ffffff', px, py)
       else {
         desenhar(g, nome, px, py)
         if (!aceso && !l.fim) {
           g.globalAlpha = 0.55
-          g.drawImage(silhueta(nome, '#1a1230'), px, py)
+          chapado(g, nome, '#1a1230', px, py)
           g.globalAlpha = 1
         }
       }
@@ -514,7 +514,7 @@ export class Batalha {
     const e = v.jogo.e
     const k = Math.min(1, this.bote / 0.16)
     const avanco = l.atordoado > 0 ? 0 : Math.round(Math.sin(Math.PI * k) * 9)
-    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(l) })
+    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(l), virado: true })
     let x = LUGAR.heroi + vindo + avanco - MEIO
     let y = LUGAR.chao - PE
     if (l.atordoado > 0) x += Math.floor(t * 20) % 2 ? 1 : -1
@@ -522,7 +522,7 @@ export class Batalha {
     sombra(g, LUGAR.heroi + vindo, LUGAR.chao + 1, 24)
     const baixo = !v.calmo && !l.fim && Math.sin(t * 3 + 1) > 0 ? 1 : 0
     g.drawImage(im, x, y + baixo, LADO, LADO - baixo)
-    if (l.atordoado > 0) for (let i = 0; i < 3; i++) noMeio(g, 'p_estrela', LUGAR.heroi + Math.cos(t * 5 + i * 2.1) * 13, 108 + Math.sin(t * 5 + i * 2.1) * 3)
+    if (l.atordoado > 0) for (let i = 0; i < 3; i++) noMeio(g, 'p_estrela', LUGAR.heroi - 2 + Math.cos(t * 5 + i * 2.1) * 13, 108 + Math.sin(t * 5 + i * 2.1) * 3)
   }
 
   private alvo(v: Visao, l: Luta, a: Alvo): void {
@@ -531,8 +531,7 @@ export class Batalha {
     const quica = v.calmo ? 0 : Math.round(Math.sin(t * 6 + a.id) * 1.5)
     switch (a.tipo) {
       case 'fruta':
-        noMeio(g, FRUTAS[a.dado], a.x, a.y, Math.floor(a.idade * 9) % 2 === 1)
-        if (!v.calmo && a.idade > 0.35) mira(g, a, t)
+        mira(g, a, v.calmo ? 0 : t)
         break
       case 'conta':
         noMeio(g, a.dado ? `conta_${a.dado}` : 'conta', a.x, a.y + quica - Math.round((1 - chega) * 40))

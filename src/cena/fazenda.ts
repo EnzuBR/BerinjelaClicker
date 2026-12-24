@@ -13,7 +13,7 @@ import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
 import type { Dourada, Jogo, Visita } from '../jogo/motor'
 import { NIVEL, type Dificuldade } from '../jogo/palpite'
-import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
+import { chapado, desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
 import { Fogos } from './fogos'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
@@ -772,21 +772,21 @@ export class Fazenda {
     const s = skinAtual(e.skin)
     if (ato === 3) this.luz(g)
     const dormindo = this.semClicar > 45
-    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.prosa ? this.prosa.falas.findLast((f) => f.quem === 'beri')?.rosto ?? 'neutra' : this.rosto(v, ato), parado: dormindo })
     const k = Math.min(1, this.batida / 0.24)
     const onda = Math.sin(Math.PI * k) * (k < 1 ? 1 : 0)
     let sx = 1
     let sy = 1
     let dx = 0
     let dy = 0
-    let vira = false
+    // quem vem conversar para à direita dela
+    let virado = this.prosa !== null || v.jogo.caso?.aberto === true
     switch (s.reacao) {
       case 'amassa': sx += 0.15 * onda; sy -= 0.17 * onda; break
       case 'pula': dy = -11 * onda; sy += 0.06 * onda; break
-      case 'gira': sx = k < 1 ? Math.max(0.12, Math.abs(Math.cos(Math.PI * k))) : 1; vira = k < 0.5; break
+      case 'gira': sx = k < 1 ? Math.max(0.12, Math.abs(Math.cos(Math.PI * k))) : 1; virado ||= k < 0.5; break
       case 'treme': dx = k < 1 ? (Math.floor(k * 8) % 2 ? 2 : -2) : 0; sy -= 0.05 * onda; break
       case 'flutua': dy = -5 * onda - 3 - Math.round(Math.sin(t * 2.2) * 2); break
-      case 'danca': dx = Math.round(3 * Math.sin(2 * Math.PI * k) * (k < 1 ? 1 : 0)); vira = this.batidas % 2 === 1; dy = -3 * onda; break
+      case 'danca': dx = Math.round(3 * Math.sin(2 * Math.PI * k) * (k < 1 ? 1 : 0)); virado ||= this.batidas % 2 === 1; dy = -3 * onda; break
     }
     if (this.vez === 'beri' && !v.calmo) dy -= saltinho(t)
     // a Mãozinha empurra, mas não acorda ninguém
@@ -799,13 +799,8 @@ export class Fazenda {
     const h = Math.round(LADO * sy)
     const x = Math.round(dx - MEIO * sx)
     const y = Math.round(CHAO + dy - PE * sy)
-    if (vira) {
-      g.save()
-      g.translate(x + w, y)
-      g.scale(-1, 1)
-      g.drawImage(im, 0, 0, w, h)
-      g.restore()
-    } else g.drawImage(im, x, y, w, h)
+    const rosto = this.prosa ? this.prosa.falas.findLast((f) => f.quem === 'beri')?.rosto ?? 'neutra' : this.rosto(v, ato)
+    g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto, parado: dormindo, virado }), x, y, w, h)
     if (dormindo && !v.calmo) {
       const z = (t * 0.6) % 1
       noMeio(g, 'p_z', 13 + z * 9, CHAO - 38 - z * 16)
@@ -852,10 +847,13 @@ export class Fazenda {
       if (Math.random() < v.dt * 7) part.soltar('p_brilho', x + (Math.random() - 0.5) * 22, y + (Math.random() - 0.5) * 24, 1, 'sobe', { total: 0.6 })
     }
     const q = QUADROS.dourada
-    const w = Math.round(q[6] * cresce)
-    const h = Math.round(q[7] * cresce)
-    if (cresce < 1) g.drawImage(silhueta('dourada', '#fff6b8'), Math.round(x - w / 2), Math.round(y - h / 2), w, h)
-    else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
+    if (cresce < 1) {
+      g.save()
+      g.translate(Math.round(x), Math.round(y))
+      g.scale(cresce, cresce)
+      chapado(g, 'dourada', '#fff6b8', -q[6] / 2, -q[7] / 2)
+      g.restore()
+    } else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
     if (v.tecla) tecla(g, 'X', x + 20, y)
   }
 }
@@ -879,7 +877,7 @@ function comBorda(g: Pincel, nome: string, x: number, y: number, espelhar = fals
   g.save()
   g.translate(Math.round(x), Math.round(y))
   if (espelhar) g.scale(-1, 1)
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#fff6b8'), dx - mx, dy - my)
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) chapado(g, nome, '#fff6b8', dx - mx, dy - my)
   desenhar(g, nome, -mx, -my)
   g.restore()
 }

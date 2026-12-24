@@ -3,6 +3,7 @@
 Uso: npm run arte   (precisa de Python 3.10+, Pillow e numpy)
 """
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -15,10 +16,26 @@ import gente
 import inimigos
 import mapas
 import visitas
+from pixelkit import CONTORNO, cor
 
 RAIZ = Path(__file__).parents[2]
 SAIDA = RAIZ / "src" / "arte"
 PUBLICO = RAIZ / "public"
+
+
+#: o que encosta na borda de proposito: o toldo emenda no do lado, a mesa tapa o pe da cadeira e o fogo escuro da Forma Final acaba ali mesmo
+ENCOSTA = re.compile(r"toldo_|cadeira|skin_sombria_tras")
+
+
+def conferir_bordas(quadros):
+    """Cor que nao e contorno encostada na beirada da folha: o resto do desenho ficou de fora. Falta folga (ver Tela)."""
+    cortados = []
+    for n, t in quadros.items():
+        dentro = t.a & (t.rgb != np.array(cor(CONTORNO))).any(-1)
+        if not ENCOSTA.match(n) and (dentro[[0, -1]].any() or dentro[:, [0, -1]].any()):
+            cortados.append(n)
+    if cortados:
+        raise SystemExit("desenho cortado na borda do quadro: " + ", ".join(cortados))
 
 
 def aparar(im):
@@ -31,8 +48,8 @@ def aparar(im):
 
 def empacotar(quadros, largura=1024, folga=1):
     """Prateleiras: mais alto primeiro. Simples e suficiente pra ~200 sprites."""
-    itens = [(n, t.imagem()) for n, t in quadros.items()]
-    itens = [(n, *aparar(im), im.width, im.height) for n, im in itens]
+    # o recuo e contado do canto do quadro: quem passou da borda de cima ou da esquerda tem recuo negativo
+    itens = [(n, im, ox - t.folga, oy - t.folga, t.w, t.h) for n, t in quadros.items() for im, ox, oy in [aparar(t.imagem())]]
     itens.sort(key=lambda i: (-i[1].height, -i[1].width, i[0]))
     x = y = linha = 0
     pos, iguais = {}, {}
@@ -116,7 +133,7 @@ def cartao_social(q):
         fundo.colar(coisas.pe_berinjela(i % 3), x, y)
     ch = gente.chefoes()
     fundo.colar(ch["neide_normal"], 176, 98)
-    fundo.colar(beri.montar(q, skin="imperatriz"), 88, 108)
+    fundo.colar(beri.montar(q, skin="imperatriz", virado=True), 88, 108)
     im = fundo.imagem().crop((40, 50, 280, 176)).convert("RGB")
     f = fonte("jersey-10", 40)
     texto(im, 120, 6, "BERINJELA", f, "#ffffff", "#231c35")
@@ -130,6 +147,7 @@ def main():
 
     q = beri.quadros()
     quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **visitas.visitas(), **coisas.coisas()}
+    conferir_bordas(quadros)
     folha, tabela = empacotar(quadros)
     folha.save(SAIDA / "atlas.png", optimize=True)
     linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in tabela.items())
