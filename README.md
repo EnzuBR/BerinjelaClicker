@@ -8,7 +8,7 @@ As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou dis
 
 É um clicker: você clica na berinjela, colhe berinjela e compra quem colha por você. A colheita paga uma guerra. São doze regiões, da cozinha da Dona Neide até o resto do mundo, e cada chefe se defende de um jeito. Tem a hora de parar de clicar por causa da frigideira, a conta do garçom que come o seu tempo, o formulário do deputado que só vale se for carimbado na ordem.
 
-Entre uma briga e outra aparece gente na horta: fiscal atrás de um cafezinho, um sujeito que vende terreno na lua, formiga levando a colheita. Dá pra ignorar todo mundo.
+Entre uma briga e outra aparece gente na horta: fiscal atrás de um cafezinho, um sujeito que vende terreno na lua, formiga levando a colheita, chefe que perdeu e quer revanche. Dá pra ignorar todo mundo.
 
 A história tem três atos e um final (dois, na verdade). Leva de oito a catorze horas, conforme o seu ritmo. Com o jogo fechado quem cuida da horta é a raposa, depois que você contrata ela. E depois do final dá pra replantar, com outro legume no poder.
 
@@ -18,7 +18,7 @@ A história tem três atos e um final (dois, na verdade). Leva de oito a catorze
 
 Cada chefe que cai sai na capa do jornal, e a capa sai do jogo como imagem, pronta pro grupo. O link que vai junto leva o seu tempo, pra quem receber tentar bater.
 
-As 25 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
+As 26 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
 
 O jogo salva sozinho no navegador. Pra levar a horta pra outro aparelho, é só copiar o código do save na aba Mais.
 

@@ -37,8 +37,11 @@ const PULO = 46
 const SALTO = 22
 /** as cores do veredito na aba Batalha (banca.css) */
 const COR_DO_NIVEL: Record<Dificuldade, string> = { moleza: '#7fe89a', parelho: '#ffe14d', apertado: '#ffc64d', dificil: '#ff9f5a', suicidio: '#ff8d9a' }
-/** altura do pé dentro do quadro de uma escaramuça */
-const PE_INIMIGO = 39
+/** altura do pé dentro do quadro, pela altura do quadro: capanga ou visita, jurado e chefe */
+const PE_NO_QUADRO: Record<number, number> = { 42: 39, 44: 43, 60: 57 }
+const peDe = (sprite: string): number => PE_NO_QUADRO[QUADROS[sprite][7]]
+/** De quem está com o pé em `y`, onde o balão encosta: logo acima da cabeça. */
+const boca = (sprite: string, y: number): number => y - peDe(sprite) + QUADROS[sprite][5] - 3
 /** até onde vai o céu */
 const HORIZONTE = 88
 /** quanto tempo o figurante fica com o balão, e de quanto em quanto tempo ele tem assunto */
@@ -191,7 +194,8 @@ export class Fazenda {
     const [rx, ry] = this.lugar('raposa', hw)
     if (temRaposa(jogo.e) && Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
     const [kx, ky] = this.lugar('caso', hw)
-    if (Math.abs(x - kx) < 22 && y > ky - 52 && this.deProposito('caso', v.t) && jogo.caso && !jogo.caso.aberto && jogo.caso.idade > CHEGOU) return 'caso'
+    const { caso } = jogo
+    if (Math.abs(x - kx) < 22 && y > ky - 13 - (caso ? peDe(caso.sprite) : 39) && this.deProposito('caso', v.t) && caso && !caso.aberto && caso.idade > CHEGOU) return 'caso'
     const [cx, cy] = this.lugar('celeiro', hw)
     if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
     const { amigo, papo } = this
@@ -378,7 +382,7 @@ export class Fazenda {
     const pulo = v.calmo ? 0 : k < 1 ? (Math.floor(q.idade * 9) % 2) * 2 : Math.floor(t * 2) % 2
     sombra(g, x, y + 1, 28)
     const nome = this.quadroDaVisita(v.jogo.e, q)
-    desenhar(g, nome, x - QUADROS[nome][6] / 2, y - PE_INIMIGO - pulo, true)
+    desenhar(g, nome, x - QUADROS[nome][6] / 2, y - peDe(nome) - pulo, true)
   }
 
   /** Primeiro ele diz a que veio. Depois fica a plaquinha, até a pessoa topar. */
@@ -387,7 +391,7 @@ export class Fazenda {
     const { g, hw, t, jogo } = v
     const e = jogo.e
     const [x, y] = this.lugar('visita', hw)
-    const topo = y - PE_INIMIGO + QUADROS[this.quadroDaVisita(e, q)][5] - 3
+    const topo = boca(this.quadroDaVisita(e, q), y)
     if (q.idade < FALOU) {
       // se ela já estava falando, ou a tela está gritando o que a dourada deu, a visita espera a vez
       if (this.falaResta <= 0 && !v.part.gritando) balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
@@ -428,27 +432,37 @@ export class Fazenda {
     }
   }
 
+  /** Chefe é largo: na tela estreita ele encosta na beirada, em vez de passar dela. */
+  private ondeCaso(sprite: string, hw: number): [number, number] {
+    const [x, y] = this.lugar('caso', hw)
+    const [, , w, , ox, , fw] = QUADROS[sprite]
+    return [Math.min(x, hw - 1 - Math.ceil(ox + w - fw / 2)), y]
+  }
+
   /** Entra e sai pela direita, e para do outro lado dela: o da esquerda é de quem veio brigar. */
   private quemApareceu(v: Visao): void {
-    const { g, hw, t, calmo } = v
+    const { g, hw, t, dt, calmo, part } = v
     const { sprite, entrou, saiu } = this.ator!
-    const [x0, y] = this.lugar('caso', hw)
+    const [x0, y] = this.ondeCaso(sprite, hw)
     const longe = calmo ? 0 : saiu ? saiu / SAIU : Math.max(0, 1 - entrou / CHEGOU)
     const x = Math.round(x0 + longe * (hw - x0 + 24))
     const pulo = calmo ? 0 : longe ? (Math.floor(entrou * 9) % 2) * 2 : this.vez === 'chefe' ? saltinho(t) : Math.floor(t * 2) % 2
-    sombra(g, x, y + 1, 28)
-    desenhar(g, sprite, x - QUADROS[sprite][6] / 2, y - PE_INIMIGO - pulo, saiu > 0)
     const { caso } = v.jogo
+    const topo = y - peDe(sprite) - pulo
+    // quem veio cobrar revanche já chega soltando fumaça
+    if (caso?.tipo === 'revanche' && !caso.saldo && !calmo && Math.random() < dt * 5) part.soltar('p_fumaca', x, topo + 6, 1, 'sobe', { total: 0.7 })
+    sombra(g, x, y + 1, QUADROS[sprite][7] === 60 ? 42 : 28)
+    desenhar(g, sprite, x - QUADROS[sprite][6] / 2, topo, saiu > 0)
     if (longe || caso?.tipo !== 'vendedor' || !caso.suando || caso.saldo) return
-    noMeio(g, 'p_gota', x + 8, y - PE_INIMIGO + 8 - pulo + (calmo ? 0 : ((t * 0.8) % 1) * 10))
+    noMeio(g, 'p_gota', x + 8, topo + 8 + (calmo ? 0 : ((t * 0.8) % 1) * 10))
   }
 
   /** De longe ele diz a que veio. Depois só espera, até a pessoa ir ver. */
   private chamada(v: Visao, c: Caso): void {
     if (c.idade < CHEGOU || c.aberto) return
     const { g, hw, t, jogo } = v
-    const [x, y] = this.lugar('caso', hw)
-    const topo = y - PE_INIMIGO + QUADROS[c.sprite][5] - 3
+    const [x, y] = this.ondeCaso(c.sprite, hw)
+    const topo = boca(c.sprite, y)
     const bate = v.calmo ? 0 : Math.floor(t * 3) % 2
     if (c.idade >= FALOU) balao(g, '!', x, topo - bate, hw, v.livre)
     else if (this.falaResta <= 0 && !v.part.gritando) balao(g, c.chamada, x, topo, hw, v.livre, 84)
@@ -469,8 +483,7 @@ export class Fazenda {
     const texto = falar(f.texto, ciclo)
     const seta = letras < texto.length ? undefined : v.calmo ? 0 : Math.floor(t * 2.5) % 2
     const [cx, cy] = this.lugar('caso', hw)
-    const topo = cy - PE_INIMIGO + QUADROS[`visita_${quem}`][5] - 3
-    const [x, y] = f.quem === 'beri' ? [0, CHAO - 45] : f.quem === 'voz' ? [hw + 30, cy - 34] : [cx, topo]
+    const [x, y] = f.quem === 'beri' ? [0, CHAO - 45] : f.quem === 'voz' ? [hw + 30, cy - 34] : [cx, boca(`visita_${quem}`, cy)]
     balao(g, texto, x, y, hw, v.topo, 124, { letras, seta, nome: f.quem === 'beri' ? '' : nomeNaProsa(quem, ciclo, f) })
   }
 

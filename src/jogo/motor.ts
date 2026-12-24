@@ -15,7 +15,7 @@ import * as eco from './economia'
 import { CASO_VEM, DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
-import { armas, palpite, type Palpite } from './palpite'
+import { armas, palpite, vidaBrava, type Palpite } from './palpite'
 
 export type EfeitoDourado = TipoBonus | 'achado' | 'chuva'
 
@@ -67,6 +67,8 @@ export interface ResultadoLuta {
   gemas: number
   /** quanto da vida ainda faltava, de 0 a 1 */
   faltou: number
+  /** se foi revanche: quantos segundos durou, o recorde que a pessoa já tinha contra ele e o tempo que veio no link de alguém */
+  revanche: { tempo: number; antes: number | null; desafio: number | null } | null
   /** segundos até voltar sozinho pra fazenda */
   resta: number
   total: number
@@ -95,6 +97,8 @@ export type EventoJogo =
   /** a pessoa fechou o jogo no meio da briga, e só agora voltou */
   | { tipo: 'largou'; regiao: number; etapa: number }
   | { tipo: 'regiaoCaiu'; regiao: number }
+  /** a última das onze */
+  | { tipo: 'tampinhas'; skin: string }
   | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
   /** `vez`: quantas vezes já mexeram com ela. `ganhou`: foi agora que a skin dela saiu */
@@ -187,7 +191,7 @@ export class Jogo {
   }
   set luta(l: Luta | null) {
     this.naTela = l
-    this.e.briga = l && 'valendo'
+    this.e.briga = l && (l.jeito === 'bravo' ? 'revanche' : 'valendo')
   }
 
   // ---------------------------------------------------------------- cenas
@@ -448,17 +452,26 @@ export class Jogo {
     const e = this.e
     if ((this.luta && !this.resultado) || this.cena || e.regioes >= QTD_REGIOES) return
     this.fecharResultado()
+    const comecar = (): void => this.comecarLuta(novaLuta(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), eco.forca(e).tempoLuta, campanha.jeitoDoChefe(e)))
     const chave = `ciclo:antes:${e.regioes}`
     if (e.etapa >= 3 && !viu(e, chave)) {
       const depois = (): void => {
         marcarVisto(e, chave)
-        this.comecarLuta()
+        comecar()
       }
       this.mostrar({ tipo: 'dialogo', falas: dialogo(e.regioes, 'antes', e.ciclo), regiao: e.regioes, depois })
-    } else this.comecarLuta()
+    } else comecar()
   }
 
-  private comecarLuta(): void {
+  /** De novo com um chefe que já caiu: ele vem com pressa e com o truque torcido, e não vale região. */
+  revanche(regiao: number): void {
+    const e = this.e
+    if ((this.luta && !this.resultado) || this.cena || !campanha.revancheAberta(e) || !campanha.caidos(e).includes(regiao)) return
+    this.fecharResultado()
+    this.comecarLuta(novaLuta(regiao, 3, vidaBrava(e, regiao), eco.forca(e).tempoLuta, 'bravo'))
+  }
+
+  private comecarLuta(l: Luta): void {
     const e = this.e
     const apresentado = this.visita !== null
     this.visita = null
@@ -472,8 +485,8 @@ export class Jogo {
     this.contaAgora = 0
     this.respiro = 0
     e.contadores.batalhas++
-    this.luta = novaLuta(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), eco.forca(e).tempoLuta)
-    this.avisar({ tipo: 'lutaComecou', regiao: e.regioes, etapa: e.etapa, apresentado })
+    this.luta = l
+    this.avisar({ tipo: 'lutaComecou', regiao: l.regiao, etapa: l.etapa, apresentado })
   }
 
   /** O próximo inimigo não espera a pessoa descobrir a aba: se a briga está ao alcance, ele vem até a fazenda. */
@@ -492,15 +505,16 @@ export class Jogo {
 
   fugir(): void {
     if (!this.luta || this.luta.fim) return
+    // quem largou uma revanche não tem que crescer pra nada: o próximo da fila já pode vir
+    this.sossego = this.luta.jeito === 'bravo' ? SOSSEGO.venceu : SOSSEGO.perdeu
     this.luta = null
-    this.sossego = SOSSEGO.perdeu
     this.avisar({ tipo: 'lutaFechou' })
   }
 
   /** Sai da cena da briga e volta pra fazenda. */
   fecharResultado(): void {
     if (!this.resultado) return
-    this.sossego = this.resultado.venceu ? SOSSEGO.venceu : SOSSEGO.perdeu
+    this.sossego = this.resultado.venceu || this.resultado.revanche ? SOSSEGO.venceu : SOSSEGO.perdeu
     this.resultado = null
     this.luta = null
     // a missão que a vitória cumpriu espera a fazenda aparecer
@@ -543,7 +557,7 @@ export class Jogo {
       if (r.resta <= 0) this.fecharResultado()
       return
     }
-    if (l.fim === 'derrota' || !l.chefe) return this.apurar(l)
+    if (l.fim === 'derrota' || !l.chefe || l.jeito === 'bravo') return this.apurar(l)
     if (this.fechando === 0) {
       this.fechando = l.truque === 'ultima' ? 2.4 : FECHAMENTO
       this.avisar({ tipo: 'lutaDecidida', resultado: l.fim, chefe: true })
@@ -552,15 +566,18 @@ export class Jogo {
     if (this.fechando <= 0) this.tomarRegiao(l)
   }
 
-  /** Escaramuça vencida, ou qualquer derrota: o prêmio cai na hora e a cena da briga conta como foi. */
+  /** Escaramuça vencida, revanche ou qualquer derrota: o prêmio cai na hora e a cena da briga conta como foi. */
   private apurar(l: Luta): void {
     const e = this.e
     const venceu = l.fim === 'vitoria'
-    const premio = venceu ? campanha.vencerBatalha(e).premio : { berinjelas: 0, gemas: 0 }
+    const revanche = l.jeito === 'bravo' ? this.apurarRevanche(l, venceu) : null
+    const premio = revanche ? { berinjelas: 0, gemas: revanche.gemas } : venceu ? campanha.vencerBatalha(e).premio : { berinjelas: 0, gemas: 0 }
     if (!venceu) {
       e.contadores.derrotas++
-      e.apanhou++
-      this.feito = null // o que era hora de chamar deixou de ser
+      if (!revanche) {
+        e.apanhou++
+        this.feito = null // o que era hora de chamar deixou de ser
+      }
     }
     if (!l.chefe && l.decorrido > 5) {
       // cada um clica no seu ritmo. Quem brigou com preguiça porque era moleza não ficou mais lento: descer pesa menos
@@ -568,15 +585,28 @@ export class Jogo {
       e.ritmo += (medido - e.ritmo) * (medido > e.ritmo ? 0.5 : 0.2)
     }
     const total = venceu ? ESPERA_VITORIA : ESPERA_DERROTA
-    this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, resta: total, total, parado: false }
+    this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, revanche, resta: total, total, parado: false }
     e.briga = 'decidida'
     this.avisar({ tipo: 'lutaDecidida', resultado: l.fim!, chefe: l.chefe })
+  }
+
+  /** Vale o relógio, o de quem mandou o link também. O resto do jogo nem fica sabendo que ela aconteceu. */
+  private apurarRevanche(l: Luta, venceu: boolean): NonNullable<ResultadoLuta['revanche']> & { gemas: number } {
+    const e = this.e
+    if (!venceu) return { tempo: Math.round(l.decorrido), antes: e.bravas[l.regiao], desafio: null, gemas: 0 }
+    const { tempo, desafio } = campanha.cronometrar(e, l.regiao, l.decorrido)
+    const { gemas, antes, skin } = campanha.vencerRevanche(e, l.regiao, tempo)
+    if (l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
+    if (skin) this.avisar({ tipo: 'tampinhas', skin })
+    return { tempo, antes, desafio, gemas }
   }
 
   /** Quem fecha o jogo com o chefe já no chão venceu: a região é dela, sem esperar a comemoração acabar. */
   encerrarChefe(): void {
     const l = this.luta
-    if (l?.chefe && l.fim && l.fim !== 'derrota') this.tomarRegiao(l)
+    if (!l?.chefe || !l.fim || l.fim === 'derrota' || this.resultado) return
+    if (l.jeito === 'bravo') this.apurar(l)
+    else this.tomarRegiao(l)
   }
 
   /** O chefe caiu, ou a pessoa parou de clicar no último: daqui em diante é história. */
@@ -675,6 +705,7 @@ export class Jogo {
   responder(aceitou: boolean): void {
     const c = this.caso
     if (!c || c.tipo === 'prosa' || !c.aberto || c.saldo) return
+    if (c.tipo === 'revanche' && aceitou) return this.revanche(c.regiao)
     if (aceitou && this.e.berinjelas < c.preco) return this.avisar({ tipo: 'semSaldo' })
     const saldo = resolver(this.e, c, aceitou, this.r)
     c.saldo = saldo

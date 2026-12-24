@@ -111,6 +111,7 @@
 }
 .desfecho-tempo { position: absolute; inset: 0 0 auto; height: 4px; background: #ffe14d; transform-origin: left; transition: transform 0.1s linear; }
 .desfecho h2 { padding-right: 48px; font-size: 30px; line-height: 30px; }
+.desfecho p strong { color: #ffe14d; white-space: nowrap; }
 .desfecho .ganhos { justify-content: start; gap: 4px 20px; }
 .fechar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; }
 @media (hover: hover) { .fechar:hover { background: #3f3359; } }
@@ -136,7 +137,7 @@
   .desfecho h2 { padding: 0; }
   .fechar { top: calc(50% - 22px); right: 8px; }
 }
-/* perdeu feio: dois caminhos, lado a lado */
+/* dois caminhos, lado a lado */
 @container palco (max-width: 699px) {
   .desfecho:has(.botao ~ .botao) { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
   .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1 / -1; }
@@ -263,11 +264,15 @@
 }
 /* celular pequeno deitado, com as barras do navegador à mostra */
 @media (max-height: 299px) {
+  .desfecho h2 { font-size: 20px; line-height: 24px; }
   .missao:not(.missao-feita) .missao-n { display: none; }
 }
 @media (max-height: 260px) and (orientation: landscape) {
   /* a vida num canto e o tempo no outro: o meio é do que o chefe levanta */
   .luta-topo { grid-template-columns: 208px 1fr 172px; width: calc(100% - 24px); background: none; box-shadow: none; }
+  /* do segundo ciclo em diante o nome cresce, e o número é o que menos faz falta */
+  .luta-nome { white-space: nowrap; }
+  .luta-nome span { display: none; }
   .luta-tempo { grid-column: 3; }
   .proposta { top: 44px; padding: 4px 8px 8px; }
   .proposta strong { display: none; }

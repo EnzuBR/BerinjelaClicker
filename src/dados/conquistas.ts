@@ -1,4 +1,5 @@
 // Conquistas. Cada uma rende +1% de produção pra sempre.
+import { REVANCHES, tampinhas } from '../jogo/campanha'
 import { producaoBase } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
 import { PROSAS } from './acontecimentos'
@@ -81,6 +82,8 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'antiaerea', nome: 'Artilharia antiaérea', descricao: 'Derrube 10 aviões', icone: 'aviao', quando: (e) => e.contadores.avioes >= 10 },
   { id: 'fiado', nome: 'Fiado', descricao: 'Deixe a conta na mesa por 10 segundos seguidos', icone: 'conta', secreta: true, quando: (e) => e.contadores.contaPendurada >= 10 },
   { id: 'persistente', nome: 'Brasileira não desiste nunca', descricao: 'Perca 10 batalhas', icone: 'i_coracao', quando: (e) => e.contadores.derrotas >= 10 },
+  { id: 'revanche', nome: 'Perdeu duas vezes', descricao: 'Ganhe uma revanche', icone: 'i_tampinha', quando: (e) => tampinhas(e) >= 1 },
+  { id: 'tampinhas', nome: 'De longe ninguém vê', descricao: 'Junte as onze tampinhas', icone: 'i_tampinha', quando: (e) => tampinhas(e) >= REVANCHES },
   { id: 'sem_suar', nome: 'Sem suar a casca', descricao: 'Derrote um chefe em menos da metade do tempo', icone: 'i_ampulheta' },
   // dourada
   { id: 'd1', nome: 'Amarelou', descricao: 'Pegue {uma} {l} {dourada}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 1 },

@@ -44,20 +44,22 @@ Perto do fim de cada região a horta quase para de crescer, porque o que tinha p
 
 Cada chefe tem um truque só, que dá pra vencer com um dedo. Quem ensina é o desenho e o som, sem frase de dica: na hora boa ele ganha um contorno dourado e o golpe sai amarelo, na hora ruim o golpe sai apagado, e o que precisa de mais de um toque mostra quantos faltam. A frase existe só pro leitor de tela.
 
-| Região | Chefe | O que ele faz |
-|---|---|---|
-| Cozinha | Dona Neide | levanta a frigideira, e aí é hora de parar |
-| Feira | Seu Osvaldo | joga fruta, que volta nele se levar um clique no ar |
-| Boteco | Garçom Jair | traz a conta, que acelera o relógio até ser paga, e dá troco |
-| Restaurante | Chef Gaston | se cobre de espuma, que amortece os golpes e a fazenda |
-| Academia | Kléber Fit | abre a guarda quando levanta a barra, e com ela embaixo só as pernas ficam de fora |
-| Estúdio | Os Três Jurados | só um está com a luz acesa |
-| Agro | Rei do Agro | manda um avião em cima da fazenda |
-| Brasília | Deputado Alcatra | tem imunidade até carimbarem os papéis na ordem |
-| Fritópolis | Tio Combo | tem camadas: uma só sente clique, outra só sente a fazenda |
-| Vilarejo | La Nonna | enche o seu prato e se cura se você não comer |
-| Cúpula | Madame Fouet | põe propostas em votação, e tem que ler |
-| A última | Dona Neide | você já conhece |
+| Região | Chefe | O que ele faz | Pra quem volta |
+|---|---|---|---|
+| Cozinha | Dona Neide | levanta a frigideira, e aí é hora de parar | finge que vai levantar |
+| Feira | Seu Osvaldo | joga fruta, que volta nele se levar um clique no ar | já começa com duas |
+| Boteco | Garçom Jair | traz a conta, que acelera o relógio até ser paga, e dá troco | cobra os 10% por cima |
+| Restaurante | Chef Gaston | se cobre de espuma, que amortece os golpes e a fazenda | a espuma racha em duas |
+| Academia | Kléber Fit | abre a guarda quando levanta a barra, e com ela embaixo só as pernas ficam de fora | para a barra no peito, e às vezes ela desce de novo |
+| Estúdio | Os Três Jurados | só um está com a luz acesa | trocam de cadeira |
+| Agro | Rei do Agro | manda um avião em cima da fazenda | manda dois, um de cada lado |
+| Brasília | Deputado Alcatra | tem imunidade até carimbarem os papéis na ordem | os papéis mudam de lugar a cada carimbo |
+| Fritópolis | Tio Combo | tem camadas: uma só sente clique, outra só sente a fazenda | vem de dois andares |
+| Vilarejo | La Nonna | enche o seu prato e se cura se você não comer | serve o segundo sem perguntar |
+| Cúpula | Madame Fouet | põe propostas em votação, e tem que ler | metade foi escrita ao contrário |
+| A última | Dona Neide | você já conhece | |
+
+A última coluna é o truque torcido, que vale do segundo ciclo em diante. Ele existe pra enganar quem está jogando de memória, e não pra deixar o chefe mais duro: pra quem presta atenção dá quase o mesmo trabalho.
 
 A Dona Neide perdoa quem só martela, que ela é a primeira. Do segundo chefe em diante, sem o truque não passa nem quem tem um terço a mais de força, e um teste confere isso. Também ninguém fica só assistindo:
 
@@ -70,6 +72,16 @@ O veredito, de "Moleza" a "Nem tenta", não sai de uma conta. O jogo simula seis
 
 Apanhar cresce com a história. Quem joga bem perde uma vez ou nenhuma de cada chefe do bairro, umas duas de cada chefe do mundo, e no Brasil fica no meio. Quem regula é a hora do convite (`CHAMA`, em `src/jogo/palpite.ts`): no bairro o chefe só vem quando o jogo ganhou cinco das seis brigas simuladas, e no mundo basta uma. Depois de apanhar, a pessoa cresce mais um pouco antes de ser chamada de novo. Lutar antes da hora sempre pode.
 
+### Revanche
+
+É pra quem já sabe o chefe de cor: ele entra com a pressa que teria na metade da vida, e com o truque torcido. Quem abre é a Dona Neide, que aparece na horta cobrando a louça depois que o bairro cai. Dali em diante todos os que já perderam ficam à mão na aba Batalha.
+
+A resistência sai da força que a pessoa tem na hora (`vidaBrava`, em `src/jogo/palpite.ts`). O jogo procura o quanto derrubaria alguém de mão mais lenta que não erra nada, e o chefe vem com quase isso. Então crescer não ajuda, martelar não resolve, e quem tem reflexo de gente comum não fica de fora.
+
+Ela não vale região nem mexe na campanha. A primeira vitória em cada um paga 500 gemas e uma tampinha, das que viraram medalha no primeiro ato, e as onze viram um cinturão. Daí pra frente é contra o próprio relógio, ou contra o de quem mandou o link. A da última cozinha já disse o que tinha pra dizer, e não volta.
+
+### Perder
+
 Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha. Quem trocou de aba no meio da briga volta com a contagem de três antes de ela continuar. E na última cozinha ninguém comemora.
 
 ## Quem aparece na horta
@@ -79,6 +91,7 @@ Do meio de uma região em diante dava pra ficar quinze minutos sem ver nada novo
 - Praga: formiga no bairro, gafanhoto no Brasil, boato no mundo. Cada bicho espantado larga o que estava levando, e quem não deixa passar nenhum ganha um prêmio.
 - Juca do Rolo, que vende terreno na lua. O dinheiro volta quatro vezes maior ou não volta, e o cartão avisa antes. Três de cada cinco golpes ele aplica suando. Isso o jogo não conta pra ninguém.
 - Fiscal. No começo ele quer um cafezinho e dá uma Safra Boa em troca. No terceiro ato é ele que vem pagar.
+- Chefe que perdeu e quer revanche. O motivo de cada um está em `src/dados/regioes.ts`, em `volta`.
 
 Só se arrisca quem quer. Ignorar, recusar ou fechar o cartão não custa nada, e quem ficou esperando vai embora sozinho. Também não vem ninguém na primeira cozinha da vida, que já tem novidade de sobra, nem enquanto a dourada está na tela.
 
@@ -125,7 +138,7 @@ Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta 
 
 ## O replantio
 
-Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Cada ciclo tem dois números (`DUREZA`), um pra história toda e outro só pra última cozinha, onde não tem construção nova pra estrear. O `calibrar` acha os dois jogando com quem não plantou gene nenhum, porque escolher mal não pode fazer o segundo ciclo durar mais que o primeiro. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Cada ciclo tem dois números (`DUREZA`), um pra história toda e outro só pra última cozinha, onde não tem construção nova pra estrear. O `calibrar` acha os dois jogando com quem não plantou gene nenhum, porque escolher mal não pode fazer o segundo ciclo durar mais que o primeiro. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
 
 ## Escrevendo texto novo
 

@@ -342,10 +342,32 @@ def noel():
     return t, f
 
 
+def cinturao():
+    f = Tela(W, H)
+    pesto = ["#2c5c30", "#3f8c45", "#5aa84e", "#8ccf62"]
+    # roupao de quem sobe no ringue, aberto no peito e com a gola dourada
+    for y in range(29, 41):
+        v = 7 - (y - 29)
+        vestir(f, y, y + 1, pesto, xs=(0, 25 - v) if v > 0 else (0, W))
+        if v > 0:
+            vestir(f, y, y + 1, pesto, xs=(25 + v, W))
+            f.px(24 - v, y, "#ffe36b"), f.px(25 + v, y, "#ffe36b")
+    vestir(f, 40, 41, ["#c98a22", "#f2bd36", "#ffe36b", "#ffe36b"])
+    # faixa na testa
+    f.ret(20, 20, 13, 2, "#d8394a"), f.ret(20, 20, 13, 1, "#f46a5c")
+    # o cinturao: a tampinha grande no meio, com o friso cinza, e uma de cada lado
+    vestir(f, 34, 39, ["#1a1428", "#231c35", "#37304d", "#4d4568"])
+    miuda = [".CCC.", "CRRRC", "CRYRC", "CRRRC", ".CCC."]
+    cores = {"C": "#dfe5ee", "R": "#d8394a", "D": "#9c2340", "Y": "#ffe36b", "K": CONTORNO}
+    f.carimbo(13, 34, miuda, cores), f.carimbo(30, 34, miuda, cores)
+    f.carimbo(18, 30, ["....KKKKK....", "..KKCRCRCKK..", ".KCRRRRRRRCK.", ".KRRRRYRRRRK.", "KCRRRRYRRRRCK", "KRRRYYYYYRRRK", "KCRRRYYYRRRCK", "KRRRRYYYRRRDK", "KCRRYYRYYRDCK", ".KRRRRRRRDDK.", ".KCRRRRRDDCK.", "..KKCRCRCKK..", "....KKKKK...."], cores)
+    return None, f
+
+
 FANTASIAS = {
     "cangaceira": cangaceira, "junina": junina, "carnaval": carnaval, "torcedora": torcedora, "praia": praia,
     "general": general, "imperatriz": imperatriz, "astronauta": astronauta, "mecha": mecha, "sombria": sombria,
-    "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa, "noel": noel,
+    "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa, "noel": noel, "cinturao": cinturao,
 }
 
 

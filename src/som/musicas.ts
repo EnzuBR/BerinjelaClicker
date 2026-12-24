@@ -15,7 +15,7 @@ export interface Musica {
   transpor?: number
 }
 
-export type NomeMusica = 'bairro' | 'brasil' | 'mundo' | 'batalha' | 'chefe' | 'ultima' | 'final'
+export type NomeMusica = 'bairro' | 'brasil' | 'mundo' | 'batalha' | 'chefe' | 'brava' | 'ultima' | 'final'
 
 // ------------------------------------------------------------------ ato 1: baião em sol, com o dó sustenido que ele merece
 const BAIAO = 'T..T..t.T..T..t.'
@@ -143,6 +143,9 @@ const batalha: Musica = {
 
 const chefe: Musica = { ...batalha, bpm: 164, transpor: 3, bateria: ['[K.K.S...K.K.S..K]7 K.K.S.K.S.S.SSSS [K.K.S...K.K.S..K]7 KKK.SSS.KSKSSSSS', '[hhHhhhHhhhHhhhHh]16'] }
 
+/** A revanche: a mesma briga, sem parar pra respirar. */
+const brava: Musica = { ...chefe, bpm: 184, transpor: 5 }
+
 // ------------------------------------------------------------------ a caixinha de música da cozinha
 const CANTIGA = `
   o5 d4 g4 g8a8 b4 | a4 g4 e4 d4 | g4. a8 b4 >d4 | <b1 |
@@ -179,7 +182,7 @@ const final: Musica = {
   bateria: ['[................]8 [T..T..t.T..T..t.]8', '[................]4 [h.Hhh.Hhh.Hhh.Hh]12'],
 }
 
-export const MUSICAS: Record<NomeMusica, Musica> = { bairro, brasil, mundo, batalha, chefe, ultima, final }
+export const MUSICAS: Record<NomeMusica, Musica> = { bairro, brasil, mundo, batalha, chefe, brava, ultima, final }
 
 // ------------------------------------------------------------------ vinhetas (tocam uma vez)
 export type NomeVinheta = 'vitoria' | 'derrota' | 'conquista' | 'regiao' | 'plantao' | 'dourada' | 'ato'

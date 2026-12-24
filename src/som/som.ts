@@ -50,6 +50,7 @@ export type Efeito =
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
   | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'psiu' | 'apito' | 'praga' | 'ponto' | 'agora' | 'furia' | 'fogo'
+  | 'finta' | 'riso' | 'esforco'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -395,6 +396,10 @@ export class Som {
       case 'especial': seq('p25', [74, 81, 86], 0.035, 0.09, 0.1); r({ dura: 0.1, volume: 0.13, tipo: 'lowpass', f: 3000, ate: 500 }); break
       case 'toin': for (const [f, v] of [[1230, 0.1], [1745, 0.07], [2610, 0.045], [3390, 0.03]]) t({ onda: 'square', f, dura: 0.5, volume: v * 0.55, corpo: 0.02 }); r({ dura: 0.02, volume: 0.17, f: 3000 }); break
       case 'frigideira': r({ dura: 0.12, volume: 0.2, tipo: 'bandpass', f: 700, ate: 2200 }); t({ onda: 'square', f: 900, dura: 0.09, volume: 0.07, quando: 0.08, corpo: 0.1 }); break
+      // o vento da frigideira sem o ferro no fim: de ouvido também dá pra saber
+      case 'finta': r({ dura: 0.2, volume: 0.3, tipo: 'bandpass', f: 500, ate: 2900, q: 1.6 }); break
+      case 'riso': seq('p25', [79, 76, 79, 74], 0.075, 0.06, 0.08); break
+      case 'esforco': t({ onda: 'sawtooth', f: 118, ate: 166, dura: 0.7, volume: 0.09, ataque: 0.06, corpo: 0.9, vibrato: 0.07 }); break
       case 'arremesso': r({ dura: 0.18, volume: 0.45, tipo: 'bandpass', f: 600, ate: 2400, q: 2 }); break
       case 'splat': r({ dura: 0.18, volume: 0.28, tipo: 'lowpass', f: 1400, ate: 260 }); t({ onda: 'sine', f: 170, ate: 60, dura: 0.16, volume: 0.25 }); break
       case 'estouro': r({ dura: 0.08, volume: 0.2, tipo: 'lowpass', f: 3200, ate: 600 }); t({ onda: 'p25', f: 520, ate: 1040, dura: 0.06, volume: 0.09 }); break

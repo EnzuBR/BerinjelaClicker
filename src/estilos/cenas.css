@@ -113,7 +113,7 @@
 .troca dt { color: #8a2333; }
 .escolha { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 /* texto curto não deixa uma palavra sozinha na última linha */
-.ato-cartao p, .bilhete:not(.bilhete-largo) p, .desfecho p { text-wrap: balance; }
+.ato-cartao p, .bilhete:not(.bilhete-largo) p, .desfecho :is(h2, p) { text-wrap: balance; }
 .banco-fundo, .replantio { place-items: start center; }
 .banco-fundo > *, .replantio > * { margin-block: auto; }
 

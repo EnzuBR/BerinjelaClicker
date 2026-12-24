@@ -89,8 +89,8 @@ export interface Estado {
   apanhou: number
   /** segundos jogados desde que este inimigo é o próximo */
   cerco: number
-  /** a briga na tela: valendo, ou já decidida e contando como foi */
-  briga: 'valendo' | 'decidida' | null
+  /** a briga na tela: valendo região, já decidida e contando como foi, ou uma revanche, que ninguém cobra de quem largou no meio */
+  briga: 'valendo' | 'decidida' | 'revanche' | null
   historia: Historia | null
   ciclo: number
   sementes: number
@@ -124,6 +124,8 @@ export interface Estado {
   recordes: (number | null)[]
   /** segundos de briga até cada chefe cair, na vez mais rápida */
   tempos: (number | null)[]
+  /** o mesmo na revanche. Quem tem tempo aqui já entregou a tampinha */
+  bravas: (number | null)[]
   desafio: Desafio | null
   salvoEm: number
   /** cliques por segundo no meio da briga, medidos nas escaramuças: é com eles que o veredito é feito */
@@ -164,6 +166,7 @@ export function novoEstado(agora = 0): Estado {
     tempoCiclo: 0,
     recordes: Array.from({ length: 12 }, () => null),
     tempos: Array.from({ length: 12 }, () => null),
+    bravas: Array.from({ length: 12 }, () => null),
     desafio: null,
     salvoEm: agora,
     ritmo: RITMO,

@@ -187,7 +187,8 @@ describe('textos', () => {
     }
   })
   it('o que se grita de longe sai do jeito que está escrito', () => {
-    for (const t of [...acontecimentos.JUCA.chamadas, acontecimentos.FISCAL.chamada]) expect(t).not.toContain('{')
+    const revanches = REGIOES.flatMap(({ chefe }) => chefe.volta?.chamada ?? [])
+    for (const t of [...acontecimentos.JUCA.chamadas, acontecimentos.FISCAL.chamada, acontecimentos.REVANCHE.chamada, ...revanches]) expect(t).not.toContain('{')
   })
   it('existe capa de jornal pra cada região que cai antes do fim, duas páginas de diário a mais e um emprego pra cada chefe', () => {
     expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
@@ -200,7 +201,7 @@ describe('sprites', () => {
   it('ids não se repetem', () => {
     ;[CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, SKINS, REGIOES].forEach(unicos)
     // negócio e fiscalização dividem a mesma lista do que já se viu, com quem veio trazer
-    unicos([...Object.values(acontecimentos.NEGOCIOS).flat(), ...Object.values(acontecimentos.FISCALIZACOES).flat(), ...['praga', 'vendedor', 'fiscal', 'prosa'].map((id) => ({ id }))])
+    unicos([...Object.values(acontecimentos.NEGOCIOS).flat(), ...Object.values(acontecimentos.FISCALIZACOES).flat(), ...['praga', 'vendedor', 'fiscal', 'prosa', 'revanche', ...REGIOES.map((_, r) => `volta_${r}`)].map((id) => ({ id }))])
   })
   it('todo ícone existe no atlas', () => {
     CONSTRUCOES.forEach((c) => existe(c.sprite))
@@ -222,6 +223,13 @@ describe('sprites', () => {
       existe(g.chefe.sprite)
       for (const f of [...g.chefe.antes, ...g.chefe.depois]) if (f.sprite) existe(f.sprite)
     }
+  })
+  it('todo chefe tem uma pegadinha pra quem volta, menos a da última cozinha, e o que ela põe na tela existe', () => {
+    for (const { chefe } of REGIOES) {
+      expect(Boolean(chefe.torcida), chefe.nome).toBe(chefe.truque !== 'ultima')
+      expect(Boolean(chefe.volta), chefe.nome).toBe(chefe.truque !== 'ultima')
+    }
+    ;['neide_finge', 'kleber_meio', 'conta_1', 'conta_2', 'espuminha', 'i_tampinha'].forEach(existe)
   })
   it('quem aparece na horta tem desenho', () => {
     for (const { quem } of acontecimentos.PROSAS) existe(`visita_${quem}`)

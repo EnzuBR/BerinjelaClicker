@@ -9,6 +9,7 @@ import { CAPAS, CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, JOR
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
+import { REVANCHES, tampinhas } from '../jogo/campanha'
 import * as eco from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, de, duracao, longo } from '../jogo/numeros'
@@ -192,6 +193,7 @@ function Numeros() {
     [fala('{Douradas} que foram embora'), curto(c.douradasPerdidas)],
     ['Batalhas vencidas', curto(c.vitorias)],
     ['Batalhas perdidas', curto(c.derrotas)],
+    ...(tampinhas(e) ? [['Tampinhas', `${tampinhas(e)} de ${REVANCHES}`] as [string, string]] : []),
     ['Vezes que a frigideira fez TÓIN', curto(c.toins)],
     ...([['Bichos e boatos espantados', c.bichos], ['Negócios com o Juca', c.negocios], ['Golpes do Juca', c.golpes], ['Cafezinhos pagos', c.propinas]] as const)
       .flatMap(([nome, n]): [string, string][] => (n ? [[nome, curto(n)]] : [])),

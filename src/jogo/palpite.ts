@@ -1,9 +1,10 @@
 // Antes de brigar, o jogo joga a batalha umas vezes sozinho e conta como foi.
 // É daqui que sai o "Moleza / Parelho / Apertado / Difícil / Nem tenta" da aba Batalha, e a hora de o inimigo vir chamar.
-import { atoDaRegiao, PROPOSTAS, QTD_REGIOES } from '../dados/regioes'
+import { atoDaRegiao, PROPOSTAS, QTD_REGIOES, REGIOES } from '../dados/regioes'
+import { jeitoDoChefe } from './campanha'
 import { danoClique, danoFazenda, forca } from './economia'
 import { RITMO, type Estado } from './estado'
-import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type Alvo } from './luta'
+import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type Alvo, type Jeito } from './luta'
 import { sorteador, type Sorteio } from './numeros'
 
 export interface Perfil {
@@ -18,10 +19,12 @@ export interface Perfil {
 }
 /** Alguém prestando atenção, sem ser de outro mundo. */
 export const COMUM: Perfil = { cps: RITMO, reacao: 0.45, mira: 0.25, pontaria: 0.7 }
-/** segundos pra ler uma proposta e resolver o que fazer com ela */
-const LEITURA = 1.2
+/** segundos pra ler uma proposta e resolver o que fazer com ela, e uma escrita ao contrário */
+const LEITURA = { comum: 1.2, torcida: 2 }
 /** as poses em que o chefe está atrás de ferro, e quem presta atenção para de bater */
-const FERRO: ReadonlySet<string> = new Set(['defesa', 'velha_defesa', 'baixo'])
+const FERRO: ReadonlySet<string> = new Set(['defesa', 'velha_defesa', 'baixo', 'meio'])
+/** e as que enganam quem ainda não reparou: a frigideira que não cobriu nada */
+const ENGANA: ReadonlySet<string> = new Set(['finge'])
 
 /** Quanto do truque de um chefe a pessoa já sacou, de 0 a 1. Aumenta durante a briga, cada vez que ele aparece. */
 export interface Nocao {
@@ -31,23 +34,24 @@ const APRENDE = 0.1
 /** segundos sem entender até olhar de novo */
 const DEMORA = 1.5
 
-/** O que a pessoa leva pra batalha. */
+/** O que a pessoa leva pra batalha, e com que cara o chefe está esperando. */
 export interface Armas {
   clique: number
   ataque: number
   critico: number
   tempo: number
   casca: boolean
+  jeito?: Jeito
 }
 
 export function armas(e: Estado): Armas {
   const f = forca(e)
-  return { clique: danoClique(e, f), ataque: danoFazenda(e, f), critico: f.critico, tempo: f.tempoLuta, casca: f.cascaGrossa }
+  return { clique: danoClique(e, f), ataque: danoFazenda(e, f), critico: f.critico, tempo: f.tempoLuta, casca: f.cascaGrossa, jeito: jeitoDoChefe(e) }
 }
 
 /** Joga uma batalha inteira. Devolve o tempo gasto ou null se perdeu. Sem `nocao`, já conhece o chefe de cor. */
 export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r: Sorteio, p: Perfil = COMUM, nocao?: Nocao): number | null {
-  const l = novaLuta(regiao, etapa, hp, x.tempo)
+  const l = novaLuta(regiao, etapa, hp, x.tempo, x.jeito)
   const a: Ajuda = { clique: x.clique, ataque: x.ataque, critico: x.critico, cascaGrossa: x.casca, r, emitir: () => {} }
   // o que a pessoa acha que está vendo: a cena muda, e ela leva um tempo de reação pra acompanhar
   let pose = l.pose
@@ -76,8 +80,9 @@ export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r:
       quando = l.decorrido
       pega = o.tipo === 'ponto' ? r() < p.pontaria : sacar()
     }
-    if (!pega || (o.tipo === 'veto' && PROPOSTAS[l.proposta].boa)) return null
-    return o.idade < (o.tipo === 'veto' ? LEITURA : p.reacao) ? null : o
+    const texto = o.tipo === 'veto' ? PROPOSTAS[l.proposta] : null
+    if (!pega || texto?.boa) return null
+    return o.idade < (texto ? LEITURA[texto.torcida ? 'torcida' : 'comum'] : p.reacao) ? null : o
   }
   let proximo = 0
   const dt = 0.05
@@ -86,7 +91,7 @@ export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r:
     if (l.fim) break
     atraso = l.pose === pose && l.fase === fase ? 0 : atraso + dt
     if (atraso >= p.reacao) {
-      if (FERRO.has(l.pose) || l.truque === 'jurados') entendeu = sacar()
+      if (FERRO.has(l.pose) || ENGANA.has(l.pose) || l.truque === 'jurados') entendeu = sacar()
       pose = l.pose
       fase = l.fase
       atraso = 0
@@ -103,9 +108,28 @@ export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r:
     }
     proximo += 1 / p.cps
     if (alvo) cliqueLuta(l, alvo.x, alvo.y, a, alvo)
-    else if (l.truque !== 'jurados' && !(entendeu && FERRO.has(pose))) cliqueLuta(l, LUGAR.chefe, 200, a, null)
+    else if (l.truque !== 'jurados' && !(entendeu ? FERRO : ENGANA).has(pose)) cliqueLuta(l, LUGAR.chefe, 200, a, null)
   }
   return l.fim === 'vitoria' ? l.decorrido : null
+}
+
+/** A régua da revanche: alguém de mão mais lenta, que não erra nada. Ninguém fica de fora por causa do reflexo, e quem é rápido ganha no relógio. */
+const REGUA: Perfil = { ...COMUM, reacao: 0.7, mira: 0.4 }
+/** quanto da maior resistência que a régua derruba o chefe traz */
+const APERTO = 0.95
+/** Na revanche o chefe vem do tamanho de quem aceita: a resistência sai da força que a pessoa tem agora, e o que decide é o jeito. */
+export function vidaBrava(e: Estado, regiao: number): number {
+  const x: Armas = { ...armas(e), jeito: 'bravo' }
+  const p: Perfil = { ...REGUA, cps: e.ritmo }
+  const derruba = (hp: number): boolean => [11, 108, 205, 302].every((s) => robozada(regiao, 3, hp, x, sorteador(s), p) !== null)
+  let a = 0
+  let b = (x.clique * p.cps * 3 + x.ataque * 2) * (REGIOES[regiao].tempo + x.tempo)
+  for (let i = 0; i < 9; i++) {
+    const meio = (a + b) / 2
+    if (derruba(meio)) a = meio
+    else b = meio
+  }
+  return Math.max(1, Math.ceil(a * APERTO))
 }
 
 export type Dificuldade = 'moleza' | 'parelho' | 'apertado' | 'dificil' | 'suicidio'

@@ -5,6 +5,13 @@ from pixelkit import CONTORNO, PRETO, RAMPAS, ROSTO, Tela, menos, uniao
 
 W, H = 58, 60  # base dos pes em y = 57
 
+# Peles que so um chefe tem. Quem repinta o mundo nos ciclos seguintes (src/cena/atlas.ts) acha cada uma pela cor exata,
+# entao o fogo do Berro e o queijo do Combo nao podem usar as mesmas.
+BERRO = ["#9c2341", "#e1594b", "#ff8b6f", "#ffb89b"]
+AGRO = ["#b0503c", "#e08a66", "#f7b48e", "#ffd9b8"]
+JEJUM = ["#8a7a6a", "#c9b49a", "#ecdcc4", "#fff4e2"]
+PAO = ["#7a3419", "#b95820", "#ea8a2d", "#ffb84b", "#ffe08b"]
+
 
 def tela(w=W, h=H):
     return Tela(w, h)
@@ -50,7 +57,7 @@ def dona_neide(pose="normal", velha=False):
            ["#e7c9b0", "#fbe6cf", "#fff6ea"] if not velha else ["#cfc6d6", "#e6dfee", "#f6f1fb"], volume=0.7)
     for i, (x, y) in enumerate(((21, 35), (29, 34), (33, 40), (24, 42), (18, 46), (30, 47), (36, 47), (25, 49))):
         t.carimbo(x - 1, y - 1, [".F.", "FYF", ".F."], {"F": ("#d8394a", "#df66a0", "#8a6bdb")[i % 3], "Y": "#ffe36b"})
-    if pose != "defesa":
+    if pose not in ("defesa", "finge"):
         braco(t, (cx - 12, 33), (cx - 18, 38), (cx - 15, 44), vestido)
     cy = 19
     # coque e cabelo
@@ -65,6 +72,8 @@ def dona_neide(pose="normal", velha=False):
     t.px(cx, cy + 1, "#7a2440" if not velha else "#6b6d88")
     if pose == "ferida":
         t.carimbo(cx - 2, cy + 6, [".KKK.", "K...K"], ROSTO)
+    elif pose == "finge":  # lingua de fora
+        t.carimbo(cx - 3, cy + 5, ["KKKKKKK", ".KWWWK.", "..KVK..", "..KVK..", "...K..."], ROSTO)
     elif velha:
         t.carimbo(cx - 2, cy + 6, ["K...K", ".KKK."], ROSTO)
     else:
@@ -85,6 +94,17 @@ def dona_neide(pose="normal", velha=False):
         t.peca(t.elipse(cx - 17, 25, 11, 12), "preto", brilho="#a9b0c2", corte_brilho=0.86)
         t.peca(t.elipse(cx - 17, 25, 8.2, 9.2), ["#2e2740", "#474060", "#5f587c"], volume=0.4)
         t.ret(cx - 18, 36, 3, 8, "#8a5742"), t.ret(cx - 19, 36, 1, 8, CONTORNO), t.ret(cx - 15, 36, 1, 8, CONTORNO)
+        t.peca(t.elipse(cx - 16.5, 41, 2.8), "pele", pele=True)
+        braco(t, (cx + 12, 33), (cx + 18, 38), (cx + 14, 43), vestido)
+    elif pose == "finge":  # a mesma frigideira, de perfil: passou na frente e nao cobriu nada
+        braco(t, (cx - 12, 33), (cx - 19, 36), (cx - 17, 38), vestido)
+        t.ret(cx - 18, 34, 3, 9, "#8a5742"), t.ret(cx - 19, 34, 1, 9, CONTORNO), t.ret(cx - 15, 34, 1, 9, CONTORNO)
+        fundo = Tela(W, H)
+        fundo.ret(cx - 18, 14, 3, 20, "#474060"), fundo.ret(cx - 18, 14, 1, 20, "#5f587c"), fundo.ret(cx - 16, 14, 1, 20, "#1a1526")
+        for y in (12, 34):
+            fundo.ret(cx - 22, y, 5, 2, "#474060"), fundo.ret(cx - 22, y, 5, 1, "#a9b0c2" if y == 12 else "#5f587c")
+        fundo.contornar()
+        t.colar(fundo)
         t.peca(t.elipse(cx - 16.5, 41, 2.8), "pele", pele=True)
         braco(t, (cx + 12, 33), (cx + 18, 38), (cx + 14, 43), vestido)
     else:
@@ -197,7 +217,7 @@ def chef_gaston(pose="normal"):
 
 # ------------------------------------------------------------------ ato 2
 def kleber_fit(pose="normal"):
-    """pose 'alto': halter no alto, hora de bater. 'baixo': contraido."""
+    """pose 'alto': halter no alto, hora de bater. 'baixo': contraido. 'meio': parou no peito, e ninguem sabe se sobe."""
     t = tela()
     cx = 28
     pernas(t, cx, 48, 4, "preto", "vermelho", r=2.2)
@@ -206,12 +226,15 @@ def kleber_fit(pose="normal"):
     t.carimbo(cx - 5, 37, ["K.K.KKK", "KK..K..", "K.K.KK.", "K.K.K.."], {"K": "#7a3418"})
     cy = 18
     cabeca(t, cx, cy, 7.4, 7.6, "pele_media")
+    if pose == "meio":  # segurando o ar
+        for x in (cx - 6, cx + 4):
+            t.ret(x, 19, 3, 2, "#ff5a4a")
     t.peca(np.maximum(t.elipse(cx, 14, 8, 6.4), t.Y - 13), "preto", linha=True)
     t.ret(cx - 7, 13, 15, 2, "#ff2f57"), t.px(cx - 6, 13, "#ffa58a")
     olhos(t, cx - 3, cx + 3, 17)
     t.ret(cx - 4, 16, 2, 1, PRETO), t.ret(cx + 3, 16, 2, 1, PRETO)
-    if pose == "baixo":
-        t.carimbo(cx - 3, 21, ["KKKKKKK", "KWKWKWK", "KKKKKKK"], ROSTO)
+    if pose in ("baixo", "meio"):
+        t.carimbo(cx - 3, 21 - (pose == "meio"), ["KKKKKKK", "KWKWKWK", "KKKKKKK"], ROSTO)
     elif pose == "ferida":
         t.carimbo(cx - 2, 21, [".KKK.", "KMMMK", ".KKK."], ROSTO)
     else:
@@ -227,6 +250,10 @@ def kleber_fit(pose="normal"):
         halter(6)
         for s in (-1, 1):
             braco(t, (cx + s * 14, 31), (cx + s * 21, 24), (cx + s * 15, 9), None, "pele_media", r=4.0, rm=2.9, nu=True)
+    elif pose == "meio":
+        halter(25)
+        for s in (-1, 1):
+            braco(t, (cx + s * 14, 32), (cx + s * 24, 40), (cx + s * 16, 27), None, "pele_media", r=4.2, rm=2.9, nu=True)
     else:
         halter(33)
         for s in (-1, 1):
@@ -252,7 +279,7 @@ def jurado(quem, aceso=False):
             t.px(cx - 6 + i * 2, 33 + (1 if 1 < i < 5 else 0), "#ffe36b")
     elif quem == "berro":
         t.peca(suave(t, [(cx, 40, 12, 9)]), "preto")
-        cabeca(t, cx, 20, 9, 8.8, ["#9c2340", "#e0584a", "#ff8a6e", "#ffb79a"])
+        cabeca(t, cx, 20, 9, 8.8, BERRO)
         # cabeca quente, literalmente
         fogo = uniao(t.curva((9, 15), (3, 9), (8, 3), 4.2, 0.6), t.curva((16, 13), (12, 6), (17, -1), 5.4, 0.6),
                      t.curva((23, 15), (29, 10), (24, 2), 4.2, 0.6), np.maximum(t.elipse(cx, 15, 9.8, 6), t.Y - 15.5))
@@ -266,7 +293,7 @@ def jurado(quem, aceso=False):
     else:  # jejum: nunca comeu nada
         t.peca(suave(t, [(cx, 41, 7.5, 9)]), "cinza")
         t.peca(t.caixa(cx - 4, 26, cx + 4, 33, 1), "cinza")
-        cabeca(t, cx, 18, 6.2, 9.6, ["#8a7a6a", "#c9b49a", "#ecdcc4", "#fff4e2"])
+        cabeca(t, cx, 18, 6.2, 9.6, JEJUM)
         t.peca(np.maximum(t.elipse(cx, 11, 7, 6), t.Y - 11), "preto", linha=True)
         t.carimbo(cx - 6, 16, ["KKKKK.KKKKK", "K.K.KKK.K.K", "KKKKK.KKKKK"], {"K": PRETO, ".": None})
         t.px(cx - 4, 17, PRETO), t.px(cx + 3, 17, PRETO)
@@ -289,9 +316,9 @@ def rei_do_agro(pose="normal"):
             t.px(x, y, "#5a1530")
     t.ret(cx - 12, 47, 25, 3, "#5f3a3a"), t.ret(cx - 5, 45, 11, 7, CONTORNO), t.ret(cx - 4, 46, 9, 5, "#f0b429"), t.ret(cx - 4, 46, 9, 1, "#fffbd0")
     t.carimbo(cx - 2, 47, ["K.K.K", ".KKK.", "..K.."], {"K": "#7a4a14"})  # fivela com um boi
-    braco(t, (cx - 12, 32), (cx - 20, 37), (cx - 12, 43), "vermelho", ["#b0503c", "#e08a66", "#f7b48e", "#ffd9b8"])
-    braco(t, (cx + 12, 32), (cx + 20, 37), (cx + 12, 43), "vermelho", ["#b0503c", "#e08a66", "#f7b48e", "#ffd9b8"])
-    cabeca(t, cx, 21, 8.8, 8.4, ["#b0503c", "#e08a66", "#f7b48e", "#ffd9b8"])
+    braco(t, (cx - 12, 32), (cx - 20, 37), (cx - 12, 43), "vermelho", AGRO)
+    braco(t, (cx + 12, 32), (cx + 20, 37), (cx + 12, 43), "vermelho", AGRO)
+    cabeca(t, cx, 21, 8.8, 8.4, AGRO)
     for i in range(9):  # correntinha
         t.px(cx - 4 + i, 29 + (1 if 1 < i < 7 else 0) + (1 if i == 4 else 0), "#ffe066")
     # chapelao
@@ -344,7 +371,7 @@ def tio_combo(camada=0, pose="normal"):
     t = tela()
     cx = 28
     pernas(t, cx, 46, 6, "vermelho", "azul", r=2.6)
-    t.peca(t.elipse(cx, 46, 16, 5.5), "laranja")  # pao de baixo
+    t.peca(t.elipse(cx, 46, 16, 5.5), PAO)  # pao de baixo
     if camada <= 2:
         t.peca(t.caixa(cx - 17, 37, cx + 17, 44, 3), ["#3a1a14", "#5a2a1c", "#7d3e28", "#a05a3a"])  # carne
     else:
@@ -354,7 +381,7 @@ def tio_combo(camada=0, pose="normal"):
         for i in range(12):
             t.peca(t.elipse(cx - 16.5 + i * 3, 34.5 + (i % 2), 2.5, 2), "verde", volume=0.6)
     if camada == 0:
-        t.peca(np.maximum(t.elipse(cx, 33, 17.5, 15), t.Y - 33), "laranja")
+        t.peca(np.maximum(t.elipse(cx, 33, 17.5, 15), t.Y - 33), PAO)
         for x, y in ((18, 24), (24, 21), (33, 21), (39, 25), (30, 25), (14, 29), (42, 30)):
             t.ret(x, y, 2, 1, "#fff6b8")
     fy = 28 if camada == 0 else (39 if camada >= 2 else 36)
@@ -451,11 +478,11 @@ def madame_fouet(pose="normal"):
 
 def chefoes():
     q = {
-        "neide_normal": dona_neide(), "neide_defesa": dona_neide("defesa"), "neide_ferida": dona_neide("ferida"),
+        "neide_normal": dona_neide(), "neide_defesa": dona_neide("defesa"), "neide_finge": dona_neide("finge"), "neide_ferida": dona_neide("ferida"),
         "osvaldo_normal": seu_osvaldo(), "osvaldo_ataque": seu_osvaldo("ataque"), "osvaldo_ferida": seu_osvaldo("ferida"),
         "jair_normal": garcom_jair(), "jair_ferida": garcom_jair("ferida"),
         "gaston_normal": chef_gaston(), "gaston_ferida": chef_gaston("ferida"),
-        "kleber_alto": kleber_fit("alto"), "kleber_baixo": kleber_fit("baixo"), "kleber_ferida": kleber_fit("ferida"),
+        "kleber_alto": kleber_fit("alto"), "kleber_meio": kleber_fit("meio"), "kleber_baixo": kleber_fit("baixo"), "kleber_ferida": kleber_fit("ferida"),
         "jurado_lagrima": jurado("lagrima"), "jurado_berro": jurado("berro"), "jurado_jejum": jurado("jejum"),
         "agro_normal": rei_do_agro(), "agro_ferida": rei_do_agro("ferida"),
         "deputado_normal": deputado(), "deputado_ferida": deputado("ferida"),

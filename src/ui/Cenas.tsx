@@ -8,7 +8,7 @@ import * as quadrinhos from '../cena/quadrinhos'
 import type { Ilustracao } from '../cena/quadrinhos'
 import { VISITANTES } from '../dados/acontecimentos'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
-import { textoDaCapa } from '../dados/desafio'
+import { saldoDoDesafio, textoDaCapa } from '../dados/desafio'
 import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES, type Fala } from '../dados/regioes'
@@ -229,7 +229,7 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
           {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
           {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
           {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{inteira(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {inteira(antes)}.</span></li>}
-          {tempo !== null && desafio !== null && <li class="ganho-largo"><Sprite nome="i_espada" escala={2} /><span>Desafio {tempo < desafio ? 'vencido' : tempo > desafio ? 'perdido' : 'empatado'}: <strong>{tempo}s</strong>, contra {desafio}s.</span></li>}
+          {tempo !== null && desafio !== null && <li class="ganho-largo"><Sprite nome="i_espada" escala={2} /><span>Desafio {saldoDoDesafio(tempo, desafio)}: <strong>{tempo}s</strong>, contra {desafio}s.</span></li>}
         </ul>
         <Botao foco aoClicar={avancar}>Ver o jornal</Botao>
       </div>

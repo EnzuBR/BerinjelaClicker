@@ -79,9 +79,9 @@ interface Opcoes {
   contar?: (t: number, texto: string) => void
 }
 
-/** O que dá pra adivinhar do truque de um chefe só de olhar pra ele. A última já é conhecida. */
-const NOVIDADE = 0.3
-const primeiraVez = (e: Estado): Nocao | undefined => (e.ciclo > 1 || REGIOES[e.regioes]?.chefe.truque === 'ultima' ? undefined : { quanto: NOVIDADE })
+/** O que dá pra adivinhar do truque de um chefe só de olhar pra ele, no primeiro ciclo e no segundo, quando a pegadinha é nova e o resto não. A última já é conhecida. */
+const NOVIDADE = [0.3, 0.6]
+const primeiraVez = (e: Estado): Nocao | undefined => (e.ciclo > NOVIDADE.length || REGIOES[e.regioes]?.chefe.truque === 'ultima' ? undefined : { quanto: NOVIDADE[e.ciclo - 1] })
 
 /** Renda média por segundo: fazenda mais os cliques de quem joga metade do tempo. */
 function rendaMedia(e: Estado, t: number, cps: number, f = eco.forca(e)): number {

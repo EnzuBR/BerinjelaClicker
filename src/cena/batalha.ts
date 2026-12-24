@@ -3,7 +3,7 @@ import { ULTIMA } from '../dados/historia'
 import { falar, legumeDoCiclo } from '../dados/legumes'
 import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { danoFazenda, forca } from '../jogo/economia'
-import { alvoUrgente, APRESENTA, forcaDaFazenda, LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, TROCO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { alvoUrgente, APRESENTA, forcaDaFazenda, LUGAR, PAPEIS, TEMPO_REFRI, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
 import { balao } from './balao'
@@ -19,6 +19,8 @@ const PREFIXO: Record<TipoTruque, string> = {
 }
 const JURADOS = ['jurado_lagrima', 'jurado_berro', 'jurado_jejum']
 const FRUTAS = ['tomate', 'mamao', 'banana']
+/** o que ele grita a cada papel que põe na mesa */
+const COBRANCA = ['A CONTA!', 'OS 10%!', 'O COUVERT!']
 const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a'], ['#f2bd36', '#ffe36b', '#fff6b8']]
 /** até onde desce o balão do chefe */
 const BALAO = 98
@@ -56,6 +58,8 @@ export class Batalha {
   private proximoTiro = 0
   private fala = ''
   private falaResta = 0
+  /** as provocações que já saíram nesta briga */
+  private disse = new Set<string>()
   private queda = 0
   /** já acertou um ponto fraco desde que abriu o jogo */
   private acertou = false
@@ -78,10 +82,11 @@ export class Batalha {
     this.susto = 0
     this.carimbos = []
     this.contado = 0
-    const g = REGIOES[l.regiao]
-    // a escaramuça não tem diálogo: o inimigo se apresenta num balão
-    if (l.chefe || apresentado) this.dizer('', 0)
-    else this.dizer(falar(g.inimigos[l.etapa].fala, ciclo), APRESENTA)
+    this.disse.clear()
+    const { chefe, inimigos } = REGIOES[l.regiao]
+    // a escaramuça e a revanche não têm conversa antes: quem entra se apresenta num balão
+    const diz = l.jeito === 'bravo' ? chefe.volta!.entrada : l.chefe || apresentado ? '' : inimigos[l.etapa].fala
+    this.dizer(falar(diz, ciclo), APRESENTA)
   }
 
   private piscar({ calmo }: Visao, segundos: number): void {
@@ -93,6 +98,13 @@ export class Batalha {
   dizer(s: string, segundos: number): void {
     this.fala = s
     this.falaResta = segundos
+  }
+
+  /** Ele tira sarro de quem caiu na pegadinha: a primeira vez sempre, e depois de vez em quando. */
+  private provocar(s: string): void {
+    if (this.falaResta > 0 || (this.disse.has(s) && Math.random() > 0.3)) return
+    this.disse.add(s)
+    this.dizer(s, 1.6)
   }
 
   /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. Se tem balão aberto ali, sai embaixo dele. */
@@ -165,10 +177,10 @@ export class Batalha {
         part.estilhaco(['#ffffff', '#dfe5ee', '#ffd4e6'], ev.x!, ev.y!, 5, 0.7)
         return 0.05
       case 'contaChegou':
-        this.gritar(v, 'A CONTA!', 0, 90, '#ff7a8a')
+        this.gritar(v, COBRANCA[ev.parte ?? 0], 0, 90, '#ff7a8a')
         return 0.3
       case 'contaPaga':
-        this.gritar(v, `PAGO +${TROCO}s`, ev.x!, ev.y! - 16, '#7dffb0')
+        this.gritar(v, `PAGO +${PAPEIS[ev.parte ?? 0]}s`, ev.x!, ev.y! - 16, '#7dffb0')
         part.soltar('p_moeda', ev.x!, ev.y!, 6)
         return 0
       case 'aviaoVem':
@@ -204,6 +216,9 @@ export class Batalha {
       case 'camada':
         part.estilhaco(['#dca772', '#7cc25a', '#ffe36b'], LUGAR.chefe, 126, 24, 1.5)
         return 0.9
+      case 'outroPao':
+        this.dizer('Por mais um real, vem outro pão!', 2.4)
+        return 0
       case 'refrescou':
         this.gritar(v, 'AHHH!', ev.x!, ev.y! - 18, '#8fd4ff')
         return 0
@@ -211,6 +226,9 @@ export class Batalha {
         this.susto = 1
         this.gritar(v, 'MANGIA!', LUGAR.chefe - 10, 92, '#ffb84a', 1.2)
         return 0.6
+      case 'repete':
+        this.gritar(v, 'REPETE!', ev.x!, ev.y! - 18, '#ffb84a', 1.2)
+        return 0.3
       case 'pratoLimpo':
         this.gritar(v, 'PRATO LIMPO', ev.x!, ev.y! - 18, '#7dffb0')
         return 0
@@ -230,6 +248,15 @@ export class Batalha {
         return 0
       case 'frigideira':
         if (l?.truque !== 'ultima' && this.falaResta <= 0 && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
+        return 0
+      case 'caiuNaFinta':
+        this.provocar('Parou por quê?')
+        return 0
+      case 'barraMeio':
+        part.soltar('p_gota', LUGAR.chefe, 106, 4, 'salto')
+        return 0
+      case 'falhou':
+        this.provocar('Era só aquecimento.')
         return 0
       case 'guardaAberta':
       case 'barraAlta':
@@ -265,11 +292,16 @@ export class Batalha {
       part.soltar('p_estrela', LUGAR.chefe, 116, 8)
     }
     if (!r) return
-    // o que ele guardava cai no chão da cozinha
-    for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
-    part.soltar('i_gema', LUGAR.chefe, 118, 4, 'salto')
-    part.numero(`+${curto(r.berinjelas)}`, LUGAR.chefe, 116, '#e3c8ff', 2, 14)
-    part.numero(`+${curto(r.gemas)}`, LUGAR.chefe, 128, '#ff9cf0', 2, 14)
+    // o que ele guardava cai no chão da cozinha. Na revanche ele já não tem mais nada, só a tampinha
+    if (r.revanche?.antes === null) part.soltar('i_tampinha', LUGAR.chefe, 112, 3, 'salto')
+    if (r.berinjelas) {
+      for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
+      part.numero(`+${curto(r.berinjelas)}`, LUGAR.chefe, 116, '#e3c8ff', 2, 14)
+    }
+    if (r.gemas) {
+      part.soltar('i_gema', LUGAR.chefe, 118, 4, 'salto')
+      part.numero(`+${curto(r.gemas)}`, LUGAR.chefe, 128, '#ff9cf0', 2, 14)
+    }
   }
 
   // ---------------------------------------------------------------- desenho
@@ -395,6 +427,8 @@ export class Batalha {
     let y = LUGAR.chao - pe
     if (!v.calmo && !l.fim) y += Math.sin(t * 2.4) > 0 ? 1 : 0
     if (this.toin > 0) x += Math.floor(this.toin * 40) % 2 ? 2 : -2
+    if (l.pose === 'meio' && !v.calmo) x += Math.floor(t * 24) % 2
+    if (l.jeito === 'bravo') this.bufar(v, l, x + q[6] / 2, y + 6)
     if (l.fim === 'vitoria') {
       const some = Math.floor(this.queda * 14) % 2 === 1
       if (!l.chefe && naCasaDela(l.regiao)) {
@@ -413,6 +447,11 @@ export class Batalha {
     if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#ffe36b'), Math.round(x) + dx, Math.round(y) + dy)
     if (this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), Math.round(x), Math.round(y))
     else desenhar(g, nome, x, y)
+  }
+
+  /** Quem quer revanche passa a briga inteira soltando fumaça. */
+  private bufar({ calmo, dt, part }: Visao, l: Luta, x: number, y: number): void {
+    if (!calmo && !l.fim && Math.random() < dt * 5) part.soltar('p_fumaca', x, y, 1, 'sobe', { total: 0.7 })
   }
 
   /** A imunidade parlamentar, visível a olho nu. */
@@ -443,9 +482,12 @@ export class Batalha {
       }
       const nome = JURADOS[a.dado]
       const q = QUADROS[nome]
-      const pulo = l.fim === 'vitoria' ? Math.round(Math.abs(Math.sin(t * 12 + a.dado)) * 5) : aceso && !v.calmo && Math.floor(t * 5) % 2 ? 1 : 0
+      // trocando de cadeira, vai aos pulinhos
+      const corre = !v.calmo && a.para !== undefined && Math.abs(a.para[0] - a.x) > 1
+      const pulo = l.fim === 'vitoria' ? Math.round(Math.abs(Math.sin(t * 12 + a.dado)) * 5) : corre ? Math.round(Math.abs(Math.sin(t * 16)) * 5) : aceso && !v.calmo && Math.floor(t * 5) % 2 ? 1 : 0
       const px = Math.round(x - q[6] / 2 + (aceso ? this.tranco * 3 : 0))
       const py = LUGAR.chao - 43 - pulo
+      if (l.jeito === 'bravo' && aceso) this.bufar(v, l, x, py + 4)
       sombra(g, x, LUGAR.chao + 1, 20)
       if (aceso && this.clarao > 0) g.drawImage(silhueta(nome, '#ffffff'), px, py)
       else {
@@ -493,18 +535,20 @@ export class Batalha {
         if (!v.calmo && a.idade > 0.35) mira(g, a, t)
         break
       case 'conta':
-        noMeio(g, 'conta', a.x, a.y + quica - Math.round((1 - chega) * 40))
+        noMeio(g, a.dado ? `conta_${a.dado}` : 'conta', a.x, a.y + quica - Math.round((1 - chega) * 40))
         pontinhos(g, a)
         break
       case 'espuma':
-        noMeio(g, `espuma_${a.dado}`, a.x, a.y + quica)
+        noMeio(g, a.vidaMax > 1 ? `espuma_${a.dado}` : 'espuminha', a.x, a.y + quica)
         pontinhos(g, a)
         break
-      case 'aviao':
-        noMeio(g, 'aviao', a.x, a.y)
-        if (!v.calmo && Math.random() < 0.3) v.part.soltar('p_fumaca', a.x + 22, a.y + 2, 1, 'sobe', { vx: 12, vy: -4, total: 0.5 })
+      case 'aviao': {
+        const lado = a.lado ?? -1
+        noMeio(g, 'aviao', a.x, a.y, lado > 0)
+        if (!v.calmo && Math.random() < 0.3) v.part.soltar('p_fumaca', a.x - lado * 22, a.y + 2, 1, 'sobe', { vx: -lado * 12, vy: -4, total: 0.5 })
         pontinhos(g, a)
         break
+      }
       case 'formulario': {
         const y = a.y - Math.round((1 - chega) * 30)
         noMeio(g, a.vida > 0 ? 'formulario' : 'carimbado', a.x, y)
@@ -519,14 +563,14 @@ export class Batalha {
       case 'prato': {
         const p = pratoDe('prato_pasta', legumeDoCiclo(v.jogo.e.ciclo))
         g.drawImage(p, Math.round(a.x - p.width / 2), Math.round(a.y + quica - p.height / 2))
-        relogio(g, a, TEMPO_PRATO)
+        relogio(g, a, a.dado)
         pontinhos(g, a)
         break
       }
       case 'veto': {
         const aperta = PROPOSTAS[l.proposta] ? Math.floor(t * 4) % 2 : 0
         noMeio(g, 'veto', a.x, a.y + aperta)
-        relogio(g, a, TEMPO_VOTO)
+        relogio(g, a, a.dado)
         break
       }
       case 'ponto':
@@ -588,9 +632,10 @@ function relogio(g: Pincel, a: Alvo, total: number): void {
   g.fillRect(x, y, Math.round(30 * k), 3)
 }
 
-/** Quantos toques ainda faltam. */
+/** Quantos toques ainda faltam, pro que precisa de mais de um. */
 function pontinhos(g: Pincel, a: Alvo): void {
   const n = a.vidaMax
+  if (n < 2) return
   const x = Math.round(a.x - (n * 4) / 2)
   const y = Math.round(a.y - a.raio - 7)
   g.fillStyle = '#231c35'

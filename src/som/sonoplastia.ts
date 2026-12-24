@@ -20,7 +20,7 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
     // acabou: a vinheta toca sozinha, e a música da fazenda volta um pouco antes da pessoa
     const r = jogo.resultado
     if (l.fim) return r && r.total - r.resta > 3 ? DO_ATO[atoDaRegiao(e.regioes)] : null
-    return l.chefe && l.truque !== 'ultima' ? 'chefe' : 'batalha'
+    return !l.chefe || l.truque === 'ultima' ? 'batalha' : l.jeito === 'bravo' ? 'brava' : 'chefe'
   }
   switch (c?.tipo) {
     case 'abertura': return 'ultima'
@@ -36,7 +36,7 @@ const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
   contaPaga: 'contaPaga', espumou: 'espuma', plop: 'plop', barraAlta: 'barraAlta', barraBaixa: 'barraBaixa', luzMudou: 'luz', reprovado: 'reprovado', aviaoVem: 'aviaoVem',
   aviaoHit: 'aviaoHit', aviaoCaiu: 'explosao', veneno: 'veneno', carimbo: 'carimbo', filaErrada: 'erro', imune: 'imune', imunidadeCaiu: 'livre', imunidadeVoltou: 'imune',
   camada: 'camada', mole: 'mole', refrescou: 'refresco', garfada: 'garfada', pratoLimpo: 'limpo', mangia: 'mangia', votacao: 'martelo', vetado: 'carimbo', sancao: 'erro',
-  aprovado: 'aprovado', vetouBom: 'erro', baixouPanela: 'silencio', ultimoGolpe: 'silencio',
+  aprovado: 'aprovado', vetouBom: 'erro', baixouPanela: 'silencio', ultimoGolpe: 'silencio', finta: 'finta', caiuNaFinta: 'riso', barraMeio: 'esforco', falhou: 'barraBaixa', repete: 'martelo',
 }
 
 export function sonorizar(jogo: Jogo, som: Som): void {
@@ -71,7 +71,7 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       // na casa dela, ganhar é em silêncio
       case 'lutaDecidida': if (!naCasaDela(jogo.luta!.regiao)) som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
       case 'raposa': som.efeito('raposa'); break
-      case 'caso': som.efeito(ev.caso.tipo === 'vendedor' ? 'psiu' : ev.caso.tipo === 'fiscal' ? 'apito' : 'visita'); break
+      case 'caso': som.efeito(ev.caso.tipo === 'vendedor' ? 'psiu' : ev.caso.tipo === 'fiscal' ? 'apito' : ev.caso.tipo === 'revanche' ? 'furia' : 'visita'); break
       case 'casoAbriu': som.efeito('abrir'); break
       case 'casoFim': som.efeito(ev.saldo.bom === null ? 'fechar' : !ev.saldo.bom ? 'erro' : ev.saldo.safra ? 'carimbo' : 'contaPaga'); break
       case 'praga': som.efeito('praga'); break

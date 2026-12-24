@@ -93,6 +93,17 @@ export const FISCALIZACOES: PorAto<Fiscalizacao[]> = {
   ],
 }
 
+// ------------------------------------------------------------------ o chefe que perdeu e não se conforma. O motivo de cada um está com ele, em regioes.ts
+export const REVANCHE = {
+  nome: 'Revanche',
+  chamada: 'Quero revanche!',
+  /** o que a pessoa precisa saber antes de aceitar */
+  conta: 'Vem do seu tamanho, mais rápido e de truque novo. Perder não custa nada.',
+  aceitar: 'Pode vir',
+  recusar: 'Hoje não',
+  recusada: 'Você sabe onde me achar: na aba Batalha.',
+}
+
 // ------------------------------------------------------------------ quem só veio conversar, uma vez por região, ali na horta mesmo
 export type Visitante = 'narrador' | 'narrador_novo' | 'neide' | 'alho'
 /** `voz`: a altura do blá-blá-blá */

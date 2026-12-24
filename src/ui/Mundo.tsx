@@ -1,14 +1,14 @@
 // O mapa da conquista, a próxima briga e o que já caiu.
 import { useEffect, useRef } from 'preact/hooks'
 import { ALTURA_MAPA, LARGURA_MAPA, pintarMapa, type VistaMapa } from '../cena/mapa'
-import { nomeDoChefe } from '../dados/historia'
+import { chefeNaFrase, nomeDoChefe } from '../dados/historia'
 import { atoDaRegiao, NOME_ATO, QTD_REGIOES, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
-import { cerco, recompensaBatalha, sementesDoReplantio, vidaInimigo } from '../jogo/campanha'
+import { caidos, cerco, PREMIO_REVANCHE, recompensaBatalha, revancheAberta, REVANCHES, sementesDoReplantio, tampinhas, vidaInimigo } from '../jogo/campanha'
 import { forca, temGene } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, duracao } from '../jogo/numeros'
 import { NIVEL, type Dificuldade } from '../jogo/palpite'
-import { Botao, calmo, Sprite } from './pecas'
+import { Botao, calmo, soltar, Sprite } from './pecas'
 import { app, fala, irPara, useTique } from './vivo'
 
 /** Mapa do ato em escala inteira. */
@@ -90,6 +90,37 @@ function Dominado({ e }: { e: Estado }) {
   )
 }
 
+/** Quem caiu e não se conformou: um toque e já é briga. */
+function Revanches({ e }: { e: Estado }) {
+  const quem = caidos(e)
+  if (!revancheAberta(e) || !quem.length) return null
+  const { jogo } = app
+  const emLuta = jogo.luta !== null && !jogo.resultado
+  const tenho = tampinhas(e)
+  return (
+    <section class="revanches" aria-label="Revanche">
+      <h3 class="faixa"><span>Revanche</span><span>{tenho} de {REVANCHES}</span></h3>
+      <p>{tenho < REVANCHES ? `Vêm do seu tamanho, mais rápidos e de truque novo. Quem perde paga ${PREMIO_REVANCHE} gemas e uma tampinha.` : 'As onze tampinhas são suas. Agora é contra o relógio.'}</p>
+      <ul class="cabides">
+        {quem.map((i) => {
+          const marca = e.bravas[i]
+          return (
+            <li key={i}>
+              <button
+                type="button" class="cabide" aria-disabled={emLuta} aria-label={`Revanche com ${chefeNaFrase(i, e.ciclo)}. ${marca === null ? 'Ainda falta a tampinha.' : `Seu recorde: ${marca} segundos.`}`}
+                onClick={(ev) => { soltar(ev); if (emLuta) app.som.efeito('semSaldo'); else jogo.revanche(i) }}
+              >
+                <Sprite nome={REGIOES[i].chefe.sprite} escala={1} />
+                {marca === null ? <span class="etiqueta etiqueta-cabe">Lutar</span> : <span class="etiqueta etiqueta-tem"><Sprite nome="i_tampinha" escala={1} /> {marca}s</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 export function Mundo() {
   useTique('lento')
   const e = app.jogo.e
@@ -102,6 +133,7 @@ export function Mundo() {
         <Mapa vista={(t) => ({ regioes: app.jogo.e.regioes, t })} rotulo={`Mapa: ${NOME_ATO[ato]}, ${tomadas} de 4 regiões tomadas`} />
         <figcaption><span>{NOME_ATO[ato]}</span><span>{tomadas} de 4</span></figcaption>
       </figure>
+      <Revanches e={e} />
       <ol class="regioes" aria-label="Regiões">
         {REGIOES.map((g, i) => {
           const minha = i < e.regioes

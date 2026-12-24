@@ -1,9 +1,10 @@
 // A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
 import { BONUS_POR_SEMENTE } from '../dados/genetica'
 import { DUREZA, QTD_REGIOES, REGIOES } from '../dados/regioes'
-import { SKIN_DA_REGIAO, SKINS_DO_CICLO } from '../dados/skins'
+import { SKIN_DA_REGIAO, SKIN_DAS_TAMPINHAS, SKINS_DO_CICLO } from '../dados/skins'
 import { producaoBase, temGene, temRaposa } from './economia'
-import { novoEstado, type Estado } from './estado'
+import { novoEstado, viu, type Estado } from './estado'
+import type { Jeito } from './luta'
 import { bonito } from './numeros'
 
 /**
@@ -24,6 +25,9 @@ export const cerco = (e: Estado): number => Math.min(0.6, e.cerco / 6000)
 /** Quanta resistência tem o inimigo da vez. */
 export const vidaInimigo = (e: Estado, regiao: number, etapa: number): number =>
   Math.ceil(bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e, regiao)) * (1 - cerco(e)))
+
+/** Na segunda vez que a pessoa bate na porta, o chefe já sabe o que ela sabe. */
+export const jeitoDoChefe = (e: Estado): Jeito => (e.ciclo > 1 ? 'torcido' : 'comum')
 
 export interface Premio {
   berinjelas: number
@@ -86,6 +90,29 @@ export function cronometrar(e: Estado, regiao: number, durou: number): { tempo: 
   return { tempo, desafio: deles }
 }
 
+// ---------------------------------------------------------------- revanche
+/** Quantos chefes topam lutar de novo. A da última cozinha já disse o que tinha pra dizer. */
+export const REVANCHES = QTD_REGIOES - 1
+/** gemas pela primeira vitória em cada um. Depois dela o que vale é o tempo */
+export const PREMIO_REVANCHE = 500
+/** Abre quando o primeiro vem pedir. Quem já terminou uma vez não espera convite. */
+export const revancheAberta = (e: Estado): boolean => e.ciclo > 1 || e.regioes >= QTD_REGIOES || viu(e, 'caso:revanche')
+/** Quem já caiu neste ciclo, e por isso tem o que cobrar. */
+export const caidos = (e: Estado): number[] => Array.from({ length: Math.min(e.regioes, REVANCHES) }, (_, regiao) => regiao)
+export const tampinhas = (e: Estado): number => e.bravas.filter((t) => t !== null).length
+
+/** A revanche não toma região nenhuma. `antes`: o recorde da pessoa contra ele, se já tinha um. */
+export function vencerRevanche(e: Estado, regiao: number, tempo: number): { gemas: number; antes: number | null; skin: string | null } {
+  const antes = e.bravas[regiao]
+  const gemas = antes === null ? PREMIO_REVANCHE : 0
+  e.gemas += gemas
+  e.contadores.vitorias++
+  e.bravas[regiao] = Math.min(tempo, antes ?? Infinity)
+  const skin = tampinhas(e) >= REVANCHES && !e.skins.includes(SKIN_DAS_TAMPINHAS) ? SKIN_DAS_TAMPINHAS : null
+  if (skin) e.skins.push(skin)
+  return { gemas, antes, skin }
+}
+
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
 export const COLHEITA_REFERENCIA = 1.5e20
 
@@ -116,6 +143,7 @@ export function replantar(e: Estado): Estado {
   n.panetone = e.panetone
   n.recordes = [...e.recordes]
   n.tempos = [...e.tempos]
+  n.bravas = [...e.bravas]
   n.desafio = e.desafio
   n.colhidasSempre = e.colhidasSempre
   n.ritmo = e.ritmo

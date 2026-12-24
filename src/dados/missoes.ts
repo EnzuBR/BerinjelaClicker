@@ -101,8 +101,8 @@ export const PORTAS: Record<'batalha' | 'skins' | 'trofeus' | 'banco', Porta> = 
 /** Depois da fila, o serviço não acaba nunca. */
 export const MISSOES_SEM_FIM: Missao[] = [
   mais('cliques', 2000, 500, 'Dê mais 2.000 cliques', { noFim: 'Dê mais 2.000 cliques. Já é tudo seu' }),
-  mais('douradas', 5, 500, 'Pegue mais 5 {ls} {douradas}', { noFim: 'Pegue mais 5 {ls} {douradas}. Já eram suas' }),
-  mais('vitorias', 4, 500, 'Vença mais 4 batalhas', { noFim: 'Vença mais 4 batalhas. Só replantando', aba: 'batalha' }),
+  mais('douradas', 5, 500, 'Pegue mais 5 {ls} {douradas}', { noFim: 'Pegue mais 5 {douradas}. Já eram suas' }),
+  mais('vitorias', 4, 500, 'Vença mais 4 batalhas', { noFim: 'Vença mais 4 batalhas. Peça revanche', aba: 'batalha' }),
   mais('criticos', 100, 500, 'Acerte mais 100 cliques críticos', { noFim: 'Acerte mais 100 cliques críticos. Em quem?' }),
 ]
 

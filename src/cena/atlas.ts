@@ -89,9 +89,10 @@ function tingirTela(c: Tela, g: Pincel, quem: Legume): void {
   g.putImageData(im, 0, 0)
 }
 
-// tons de pele usados nos sprites de gente (pixelkit.py)
-const PELES = ['#a35a45', '#d48a63', '#f2b98a', '#ffdcb0', '#6e3b2a', '#9d5f3f', '#c98a5c', '#e8b483', '#452420', '#6b3d2e', '#925a40', '#b87a56']
-const PASSOS = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]
+// tons de pele usados nos sprites de gente (pixelkit.py), e os que só um chefe tem (gente.py): o Rei do Agro, dois jurados e o pão do Tio Combo
+const PELES = ['#a35a45', '#d48a63', '#f2b98a', '#ffdcb0', '#6e3b2a', '#9d5f3f', '#c98a5c', '#e8b483', '#452420', '#6b3d2e', '#925a40', '#b87a56',
+  '#b0503c', '#e08a66', '#f7b48e', '#ffd9b8', '#9c2341', '#e1594b', '#ff8b6f', '#ffb89b', '#8a7a6a', '#c9b49a', '#ecdcc4', '#fff4e2', '#7a3419', '#b95820', '#ea8a2d', '#ffb84b', '#ffe08b']
+const PASSOS = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 0, 1, 2, 3]
 const RAMPA: Record<string, string[]> = {
   berinjela: ['#4b4796', '#6352ad', '#8a6bdb', '#a689f2'],
   abobrinha: ['#2c6b38', '#3f8c45', '#5aa84e', '#a9dc6e'],

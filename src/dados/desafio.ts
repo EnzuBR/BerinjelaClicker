@@ -46,6 +46,9 @@ export function provocacao({ regiao, segundos }: Desafio, meu: number | null): s
   return `${feito}. ${meu > segundos ? `Você levou ${meu}s.` : 'Você também.'}`
 }
 
+/** Como acabou o desafio que veio no link. */
+export const saldoDoDesafio = (meu: number, deles: number): string => (meu < deles ? 'vencido' : meu > deles ? 'perdido' : 'empatado')
+
 /** O que vai escrito com a capa do jornal. `deles`: o tempo que a pessoa tinha recebido pra bater. */
 export function textoDaCapa(regiao: number, ciclo: number, tempo: number | null, deles: number | null): string {
   const saiu = `Saiu na ${falar(JORNAL[atoDaRegiao(regiao)].nome, ciclo)}: "${falar(CAPAS[regiao].manchete, ciclo)}".`

@@ -6,6 +6,9 @@ import { entre, type Sorteio } from './numeros'
 
 export type TipoAlvo = 'fruta' | 'conta' | 'espuma' | 'jurado' | 'aviao' | 'formulario' | 'refri' | 'prato' | 'veto' | 'ponto'
 
+/** `torcido`: o chefe já conhece a pessoa (do segundo ciclo em diante) e pôs mais uma pegadinha no truque dele. `bravo`: a revanche, que é isso e a pressa de quem já perdeu metade da vida. */
+export type Jeito = 'comum' | 'torcido' | 'bravo'
+
 export interface Alvo {
   id: number
   tipo: TipoAlvo
@@ -17,6 +20,10 @@ export interface Alvo {
   idade: number
   /** duração, número do formulário, índice do jurado, tipo de fruta... */
   dado: number
+  /** pra onde ele está indo, se trocou de lugar */
+  para?: [number, number]
+  /** pra que lado o avião voa */
+  lado?: 1 | -1
 }
 
 export type EventoLuta =
@@ -30,9 +37,12 @@ export type EventoLuta =
       tipo:
         | 'toin' | 'frigideira' | 'guardaAberta' | 'furia' | 'arremesso' | 'contaChegou' | 'contaPaga' | 'espumou' | 'plop' | 'barraAlta' | 'barraBaixa' | 'luzMudou'
         | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'aviaoCaiu' | 'veneno' | 'carimbo' | 'filaErrada' | 'imune' | 'imunidadeCaiu' | 'imunidadeVoltou' | 'camada' | 'mole'
-        | 'refrescou' | 'garfada' | 'pratoLimpo' | 'mangia' | 'votacao' | 'vetado' | 'sancao' | 'aprovado' | 'vetouBom' | 'baixouPanela' | 'ultimoGolpe' | 'nada'
+        | 'refrescou' | 'garfada' | 'pratoLimpo' | 'repete' | 'mangia' | 'votacao' | 'vetado' | 'sancao' | 'aprovado' | 'vetouBom' | 'baixouPanela' | 'ultimoGolpe' | 'nada'
+        | 'finta' | 'caiuNaFinta' | 'barraMeio' | 'falhou' | 'outroPao'
       x?: number
       y?: number
+      /** qual papel do Jair chegou ou foi pago: a conta, os 10% ou o couvert */
+      parte?: number
     }
 
 export interface Luta {
@@ -40,6 +50,7 @@ export interface Luta {
   etapa: number
   chefe: boolean
   truque: TipoTruque | null
+  jeito: Jeito
   hp: number
   hpMax: number
   tempo: number
@@ -68,7 +79,7 @@ export interface Luta {
   mao: [number, number]
   /** toques na tela, acertando ou não */
   cliques: number
-  /** texto da proposta em votação, ou qual perna está à mostra */
+  /** texto da proposta em votação, qual perna está à mostra, ou em que camada do sanduíche a briga está */
   proposta: number
   decorrido: number
   fim: null | 'vitoria' | 'derrota' | 'paz'
@@ -91,14 +102,14 @@ export const LUGAR = { heroi: -37, chefe: 24, chao: 156 }
 const DOI = { fruta: 0.022, aviao: 0.055, refri: 0.03, prato: 0.045, veto: 0.035 }
 const PASSO_JURADO = 28
 
-export function novaLuta(regiao: number, etapa: number, hp: number, tempoExtra = 0): Luta {
+export function novaLuta(regiao: number, etapa: number, hp: number, tempoExtra = 0, jeito: Jeito = 'comum'): Luta {
   const g = REGIOES[regiao]
   const chefe = etapa >= 3
   const tempo = (chefe ? g.tempo : TEMPO_ESCARAMUCA) + tempoExtra
   const l: Luta = {
-    regiao, etapa: Math.min(etapa, 3), chefe, truque: chefe ? g.chefe.truque : null,
+    regiao, etapa: Math.min(etapa, 3), chefe, truque: chefe ? g.chefe.truque : null, jeito,
     hp, hpMax: hp, tempo, tempoMax: tempo, correndo: true,
-    alvos: [], proximoId: 1, fase: 0, relogio: 0, pose: '', poseDura: 0, atordoado: 0, fazendaParada: 0, semClicar: 0, aberta: 0, teimou: 0, furia: false, seguidos: 0, mao: [LUGAR.chefe, 130], cliques: 0,
+    alvos: [], proximoId: 1, fase: 0, relogio: 0, pose: '', poseDura: 0, atordoado: 0, fazendaParada: 0, semClicar: 0, aberta: 0, teimou: 0, furia: jeito === 'bravo', seguidos: 0, mao: [LUGAR.chefe, 130], cliques: 0,
     proposta: 0, decorrido: 0, fim: null,
   }
   truqueDe(l).comecar?.(l)
@@ -111,6 +122,9 @@ function novoAlvo(l: Luta, tipo: TipoAlvo, x: number, y: number, raio: number, v
   return a
 }
 
+const torce = (l: Luta): boolean => l.jeito !== 'comum'
+/** Com o truque torcido vem mais coisa pra acertar, e cada uma dói menos nele. */
+const parte = (l: Luta, inteira: number): number => (torce(l) ? inteira * 0.6 : inteira)
 const tirar = (l: Luta, a: Alvo): void => { l.alvos = l.alvos.filter((o) => o !== a) }
 const doTipo = (l: Luta, tipo: TipoAlvo): Alvo[] => l.alvos.filter((a) => a.tipo === tipo)
 const posar = (l: Luta, pose: string, dura = Infinity): void => { l.pose = pose; l.poseDura = dura }
@@ -138,6 +152,16 @@ function doer(l: Luta, parte: number, a: Ajuda): void {
   const valor = l.hpMax * parte
   ferir(l, valor)
   a.emitir({ tipo: 'golpeEspecial', valor, x: LUGAR.chefe, y: 110 })
+}
+
+/** pixels por segundo de quem troca de lugar */
+const PASSADA = 130
+function andar(o: Alvo, dt: number): void {
+  if (!o.para) return
+  const [dx, dy] = [o.para[0] - o.x, o.para[1] - o.y]
+  const k = Math.min(1, (PASSADA * dt) / (Math.hypot(dx, dy) || 1))
+  o.x += dx * k
+  o.y += dy * k
 }
 
 interface Truque {
@@ -205,7 +229,9 @@ function fechar(l: Luta): void {
   l.semClicar = -0.5
   l.teimou = 0
 }
-/** Bateu em ferro: não machuca ninguém, e quem insiste fica com a mão formigando. `teima`: até quantos segundos a mais ele segura a guarda por causa disso. */
+/** até quantos segundos a mais ele segura a guarda por causa de quem não para de bater nela */
+const TEIMA = 12
+/** Bateu em ferro: não machuca ninguém, e quem insiste fica com a mão formigando. */
 function noFerro(l: Luta, teima: number, a: Ajuda): number {
   a.emitir({ tipo: 'toin' })
   if (l.semClicar < 0) return 0
@@ -218,67 +244,92 @@ function noFerro(l: Luta, teima: number, a: Ajuda): number {
   return 0
 }
 
-/** A frigideira sobe e desce, nas duas vezes em que a Dona Neide aparece. */
+/** quanto dura a ameaça: a frigideira que só passa na frente, a barra que para no peito */
+const AMEACA = 0.8
+/** Quem conhece a pessoa ameaça antes, metade das vezes. E metade das ameaças é verdade. Fase 0 é o normal, 1 é o outro lado do truque, 2 é a ameaça. */
+const proximaFase = (l: Luta, a: Ajuda): number => (l.fase === 1 ? 0 : l.fase === 0 && torce(l) && a.r() < 0.5 ? 2 : l.fase === 2 && a.r() < 0.5 ? 0 : 1)
+
+/** A frigideira sobe e desce, nas duas vezes em que a Dona Neide aparece. Só na primeira ela finge. */
 function panela(l: Luta, dt: number, a: Ajuda, baixa: string, alta: string): void {
   l.aberta = Math.max(0, l.aberta - dt)
   l.relogio -= dt
   if (l.relogio > 0) return
-  l.fase = l.fase ? 0 : 1
+  const antes = l.fase
+  const finge = torce(l) && l.truque !== 'ultima'
+  l.fase = finge ? proximaFase(l, a) : 1 - antes
+  if (l.fase === 2) {
+    // passou na frente e não cobriu nada: quem não parou bate dobrado
+    l.relogio = l.aberta = AMEACA
+    posar(l, 'finge')
+    a.emitir({ tipo: 'finta' })
+    return
+  }
   if (l.fase) {
-    l.relogio = l.furia ? entre(1, 2, a.r) : entre(1.7, 2.3, a.r)
+    l.relogio = (l.furia ? entre(1, 2, a.r) : entre(1.7, 2.3, a.r)) + (finge ? 0.6 : 0)
     l.aberta = 0
     fechar(l)
   } else {
     l.relogio = l.furia ? entre(2.2, 3.4, a.r) : entre(3.4, 4.8, a.r)
-    l.aberta = GUARDA_ABERTA
+    if (antes === 1) l.aberta = GUARDA_ABERTA
+    else l.relogio *= 0.6
   }
   posar(l, l.fase ? alta : baixa)
-  a.emitir({ tipo: l.fase ? 'frigideira' : 'guardaAberta' })
+  if (l.fase || antes === 1) a.emitir({ tipo: l.fase ? 'frigideira' : 'guardaAberta' })
+  else if (l.semClicar > AMEACA / 2) a.emitir({ tipo: 'caiuNaFinta' })
 }
 
-/** Na primeira vez ela perdoa quem insiste. Na última, espera a pessoa parar. */
+/** Ela perdoa quem ainda está aprendendo. De quem voltou, cobra, e na última cozinha espera a pessoa parar. */
 const naPanela = (l: Luta, teima: number, a: Ajuda): number => (l.fase === 1 ? noFerro(l, teima, a) : l.aberta > 0 ? 2 : 1)
 
 export const DURACAO_FRUTA = 1.9
 /** segundos com a fruta erguida, pra dar tempo de ver qual vem. A segunda sai logo atrás */
 const ERGUE = 0.7
 const ATRAS = 0.45
-/** de onde ela sai, e onde a outra espera a vez */
-export const MAO_DO_FEIRANTE = { alta: [6, 108], baixa: [42, 116] }
-/** pagar a conta dá troco, em segundos */
-export const TROCO = 3
+/** de onde ela sai, e onde as outras esperam a vez: na outra mão, e em cima do chapéu */
+const FEIRANTE: [number, number][] = [[6, 108], [42, 116], [24, 97]]
+/** cliques pra pagar cada papel (a conta, os 10% e o couvert), que são também os segundos que voltam de troco. E até qual deles ele vai */
+export const PAPEIS = [3, 2, 1]
+const COBRA: Record<Jeito, number> = { comum: 1, torcido: 2, bravo: 3 }
 /** onde o Kléber apoia o que sobrou do treino */
 const PERNAS = [16, 31]
-export const TEMPO_VOTO = 3
-export const TEMPO_PRATO = 3.8
-export const TEMPO_AVIAO = 3.8
+const TEMPO_AVIAO = 3.8
 export const TEMPO_REFRI = 3.2
+/** segundos pra ler uma proposta comum, e uma escrita por advogado */
+const TEMPO_VOTO = { comum: 3, torcido: 3.8 }
+/** cliques e segundos de cada porção: a primeira e, pra quem volta, a que ela põe sem perguntar */
+const PORCAO = { cliques: 10, segundos: 3.8 }
+const REPETE = { cliques: 6, segundos: 2.6 }
+/** De que é cada camada do Tio Combo: 0 pão, 1 salada, 2 carne. Quem volta encontra ele em dobro. */
+const CAMADAS = { comum: [0, 1, 2], dobro: [0, 1, 0, 1, 2] }
+const camadasDe = (l: Luta): number[] => (torce(l) ? CAMADAS.dobro : CAMADAS.comum)
+/** Quanto de espuma está na frente. A que rachou vale meia. */
+const espumaDe = (l: Luta): number => doTipo(l, 'espuma').reduce((soma, e) => soma + (e.vidaMax > 1 ? 1 : 0.5), 0)
 
 const TRUQUES: Record<TipoTruque, Truque> = {
-  // 1. Dona Neide: panela pra cima, para de clicar. Panela pra baixo, o primeiro segundo vale o dobro.
+  // 1. Dona Neide: panela pra cima, para de clicar. Panela pra baixo, o primeiro segundo vale o dobro. Torcido: ela finge que vai se cobrir.
   frigideira: {
     comecar: (l) => { l.relogio = 4; posar(l, 'normal') },
     passo: (l, dt, a) => panela(l, dt, a, 'normal', 'defesa'),
-    clique: (l, a) => naPanela(l, 0, a),
+    clique: (l, a) => naPanela(l, torce(l) ? TEIMA : 0, a),
   },
 
-  // 2. Seu Osvaldo: fruta voando. Acerte no ar ou leve na cara.
+  // 2. Seu Osvaldo: fruta voando. Acerte no ar ou leve na cara. Torcido: já começa com duas.
   tomates: {
     comecar: (l) => { l.relogio = 1.5; posar(l, 'normal') },
     passo(l, dt, a) {
       l.relogio -= dt
       if (l.relogio <= 0) {
         // idade negativa: ainda está na mão dele
-        const qtd = l.furia && a.r() < 0.7 ? 2 : 1
+        const qtd = Number(torce(l)) + (l.furia && a.r() < 0.7 ? 2 : 1)
         for (let i = 0; i < qtd; i++) novoAlvo(l, 'fruta', 0, 0, 13, 1, Math.floor(a.r() * 3)).idade = -ERGUE - i * ATRAS
         l.relogio = entre(2.3, 3.2, a.r)
         posar(l, 'ataque', ERGUE + (qtd - 1) * ATRAS + 0.3)
       }
-      const [x0, y0] = MAO_DO_FEIRANTE.alta
+      const [[x0, y0]] = FEIRANTE
       const naMao = doTipo(l, 'fruta').filter((f) => f.idade < 0)
       for (const f of doTipo(l, 'fruta')) {
         if (f.idade < 0) {
-          ;[f.x, f.y] = f === naMao[0] ? MAO_DO_FEIRANTE.alta : MAO_DO_FEIRANTE.baixa
+          ;[f.x, f.y] = FEIRANTE[naMao.indexOf(f)]
           continue
         }
         // o primeiro quadro no ar
@@ -295,11 +346,11 @@ const TRUQUES: Record<TipoTruque, Truque> = {
     alvo(l, f, a) {
       tirar(l, f)
       a.emitir({ tipo: 'estouro', x: f.x, y: f.y, fruta: f.dado })
-      doer(l, DOI.fruta, a)
+      doer(l, parte(l, DOI.fruta), a)
     },
   },
 
-  // 3. Garçom Jair: com a conta na mesa, o tempo corre 3x mais rápido. Quem paga recebe troco.
+  // 3. Garçom Jair: com a conta na mesa, o tempo corre 3x mais rápido. Quem paga recebe troco. Torcido: depois da conta vêm os 10%, e o bravo ainda lembra do couvert.
   conta: {
     comecar: (l) => { l.relogio = 5; posar(l, 'normal') },
     passo(l, dt, a) {
@@ -309,7 +360,7 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       }
       l.relogio -= dt
       if (l.relogio > 0) return
-      novoAlvo(l, 'conta', entre(-22, 4, a.r), entre(98, 116, a.r), 17, 3)
+      novoAlvo(l, 'conta', entre(-22, 4, a.r), entre(98, 116, a.r), 17, PAPEIS[0])
       l.relogio = l.furia ? entre(3.2, 4.6, a.r) : entre(5, 7, a.r)
       a.emitir({ tipo: 'contaChegou' })
     },
@@ -317,49 +368,65 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       c.vida--
       if (c.vida > 0) return a.emitir({ tipo: 'plop', x: c.x, y: c.y })
       tirar(l, c)
-      l.tempo = Math.min(l.tempoMax, l.tempo + TROCO)
-      a.emitir({ tipo: 'contaPaga', x: c.x, y: c.y })
+      l.tempo = Math.min(l.tempoMax, l.tempo + PAPEIS[c.dado])
+      a.emitir({ tipo: 'contaPaga', x: c.x, y: c.y, parte: c.dado })
+      const proximo = c.dado + 1
+      if (proximo >= COBRA[l.jeito]) return
+      // longe do dedo, que ninguém paga sem olhar, e sem tapar o rosto dele
+      novoAlvo(l, 'conta', c.x + (c.x < -24 ? 24 : -24), 214 - c.y, 17, PAPEIS[proximo], proximo)
+      a.emitir({ tipo: 'contaChegou', parte: proximo })
     },
   },
 
-  // 4. Chef Gaston: espuma amortece tudo até ser estourada.
+  // 4. Chef Gaston: espuma amortece tudo até ser estourada. Torcido: cada uma racha em duas.
   espuma: {
     comecar: (l) => { l.relogio = 3; posar(l, 'normal') },
     passo(l, dt, a) {
       l.relogio -= dt
       if (l.relogio > 0) return
       const lugares = [[12, 112], [38, 116], [26, 136], [4, 134], [46, 138]]
-      const qtd = l.furia ? 3 : 2
-      for (let i = 0; i < qtd && doTipo(l, 'espuma').length < 5; i++) {
+      const qtd = (l.furia ? 3 : 2) - Number(torce(l))
+      for (let i = 0; i < qtd && espumaDe(l) < 5; i++) {
         const livres = lugares.filter(([x, y]) => !l.alvos.some((o) => Math.hypot(o.x - x, o.y - y) < 8))
         if (!livres.length) break
         const [x, y] = livres[Math.floor(a.r() * livres.length)]
         novoAlvo(l, 'espuma', x, y, 14, 2, Math.floor(a.r() * 2))
       }
-      l.relogio = entre(4.4, 5.6, a.r)
+      // a que racha dá mais trabalho, e o trabalho tem que valer a pena
+      l.relogio = entre(4.4, 5.6, a.r) * (torce(l) ? 1.35 : 1)
       a.emitir({ tipo: 'espumou' })
     },
-    clique: (l) => Math.max(0.15, 1 - 0.3 * doTipo(l, 'espuma').length),
-    fazenda: (l) => Math.max(0.4, 1 - 0.14 * doTipo(l, 'espuma').length),
+    clique: (l) => Math.max(torce(l) ? 0.08 : 0.15, 1 - 0.3 * espumaDe(l)),
+    fazenda: (l) => Math.max(torce(l) ? 0.2 : 0.4, 1 - (torce(l) ? 0.2 : 0.14) * espumaDe(l)),
     alvo(l, e, a) {
       e.vida--
       a.emitir({ tipo: 'plop', x: e.x, y: e.y })
-      if (e.vida <= 0) tirar(l, e)
+      if (e.vida > 0) return
+      tirar(l, e)
+      if (torce(l) && e.vidaMax > 1) for (const lado of [-1, 1]) novoAlvo(l, 'espuma', e.x, e.y, 13, 1).para = [Math.min(50, e.x + lado * 16), e.y - lado * 5]
     },
   },
 
   // 5. Kléber Fit: o contrário da Dona Neide. Barra no alto, peito aberto. Barra embaixo é ferro, e sobram as pernas, que ele nunca treina.
+  // Torcido: às vezes ela para no peito, treme, e desce de novo.
   halter: {
     comecar: (l) => { l.relogio = 2.6; l.fase = 1; posar(l, 'alto') },
     passo(l, dt, a) {
       l.relogio -= dt
       if (l.relogio <= 0) {
-        l.fase = l.fase ? 0 : 1
-        l.relogio = l.furia ? (l.fase ? 1.7 : entre(1.8, 2.8, a.r)) : l.fase ? 2.4 : entre(2.8, 3.8, a.r)
+        const antes = l.fase
+        l.fase = proximaFase(l, a)
         l.alvos = []
-        if (!l.fase) fechar(l)
-        posar(l, l.fase ? 'alto' : 'baixo')
-        a.emitir({ tipo: l.fase ? 'barraAlta' : 'barraBaixa' })
+        if (l.fase === 2) {
+          l.relogio = AMEACA
+          posar(l, 'meio')
+          a.emitir({ tipo: 'barraMeio' })
+        } else {
+          l.relogio = l.furia ? (l.fase ? 1.7 : entre(1.8, 2.8, a.r)) : l.fase ? 2.4 : entre(2.8, 3.8, a.r)
+          if (antes === 1) fechar(l)
+          posar(l, l.fase ? 'alto' : 'baixo')
+          a.emitir({ tipo: l.fase ? 'barraAlta' : antes === 2 ? 'falhou' : 'barraBaixa' })
+        }
       }
       const [p] = doTipo(l, 'ponto')
       if (p && p.idade >= p.dado) {
@@ -371,11 +438,11 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       l.proposta = 1 - l.proposta
       novoAlvo(l, 'ponto', PERNAS[l.proposta], 149, 10, 1, 1.5).idade = -0.4
     },
-    clique: (l, a) => (l.fase ? 3 : noFerro(l, 12, a)),
+    clique: (l, a) => (l.fase === 1 ? 3 : noFerro(l, TEIMA, a)),
     alvo: noPonto,
   },
 
-  // 6. Jurados: só vale o da luz acesa.
+  // 6. Jurados: só vale o da luz acesa. Torcido: quando ela muda, dois deles trocam de cadeira.
   jurados: {
     comecar(l) {
       for (let i = 0; i < 3; i++) novoAlvo(l, 'jurado', LUGAR.chefe - 4 + (i - 1) * PASSO_JURADO, 130, 15, 1, i)
@@ -388,6 +455,11 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       l.fase = (l.fase + 1 + Math.floor(a.r() * 2)) % 3
       l.relogio = l.furia ? 1.8 : 2.5
       l.semClicar = -0.5 // respiro: o dedo que já estava descendo quando a luz mudou não tem culpa
+      if (torce(l)) {
+        const quieto = Math.floor(a.r() * 3)
+        const [um, dois] = doTipo(l, 'jurado').filter((j) => j.dado !== quieto)
+        ;[um.para, dois.para] = [dois.para ?? [dois.x, dois.y], um.para ?? [um.x, um.y]]
+      }
       a.emitir({ tipo: 'luzMudou' })
     },
     clique(_l, a) {
@@ -406,15 +478,16 @@ const TRUQUES: Record<TipoTruque, Truque> = {
     },
   },
 
-  // 7. Rei do Agro: avião pulverizador. Se passar, a fazenda para e ela tosse junto.
+  // 7. Rei do Agro: avião pulverizador. Se passar, a fazenda para e ela tosse junto. Torcido: vêm dois, um de cada lado.
   aviao: {
     comecar: (l) => { l.relogio = 4; posar(l, 'normal') },
     passo(l, dt, a) {
       const voando = doTipo(l, 'aviao')
       for (const v of voando) {
         const t = v.idade / v.dado
-        v.x = 86 - 172 * t
-        v.y = 86 + 4 * Math.sin(v.idade * 4)
+        const lado = v.lado ?? -1
+        v.x = lado * (172 * t - 86)
+        v.y = (lado < 0 ? 86 : 104) + 4 * Math.sin(v.idade * 4)
         if (t >= 1) {
           tirar(l, v)
           l.fazendaParada = a.cascaGrossa ? 2 : 4
@@ -425,7 +498,9 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       if (voando.length) return
       l.relogio -= dt
       if (l.relogio > 0) return
-      novoAlvo(l, 'aviao', 86, 86, 21, 4, l.furia ? 3 : TEMPO_AVIAO)
+      const dura = l.furia ? 3 : TEMPO_AVIAO
+      novoAlvo(l, 'aviao', 86, 86, 21, torce(l) ? 3 : 4, dura)
+      if (torce(l)) Object.assign(novoAlvo(l, 'aviao', -86, 104, 21, 3, dura), { lado: 1, idade: -0.9 })
       l.relogio = l.furia ? entre(3.4, 4.8, a.r) : entre(5, 7, a.r)
       a.emitir({ tipo: 'aviaoVem' })
     },
@@ -434,11 +509,11 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       if (v.vida > 0) return a.emitir({ tipo: 'aviaoHit', x: v.x, y: v.y })
       tirar(l, v)
       a.emitir({ tipo: 'aviaoCaiu', x: v.x, y: v.y })
-      doer(l, DOI.aviao, a)
+      doer(l, parte(l, DOI.aviao), a)
     },
   },
 
-  // 8. Deputado Alcatra: imunidade parlamentar. Carimbe na ordem.
+  // 8. Deputado Alcatra: imunidade parlamentar. Carimbe na ordem. Torcido: a cada carimbo a papelada que falta muda de lugar.
   formularios: {
     comecar: (l) => { l.relogio = 1.2; l.fase = 0; posar(l, 'normal') },
     passo(l, dt, a) {
@@ -476,40 +551,48 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       }
       f.vida = 0
       a.emitir({ tipo: 'carimbo', x: f.x, y: f.y })
-      if (papeis.every((p) => p.vida <= 0)) {
+      const faltam = papeis.filter((p) => p.vida > 0)
+      if (!faltam.length) {
         l.alvos = l.alvos.filter((o) => o.tipo !== 'formulario')
         l.fase = 1
         l.relogio = 8
         a.emitir({ tipo: 'imunidadeCaiu' })
+      } else if (torce(l)) {
+        const lugares = faltam.map((p): [number, number] => p.para ?? [p.x, p.y])
+        faltam.forEach((p, i) => { p.para = lugares[(i + 1) % lugares.length] })
       }
     },
   },
 
-  // 9. Tio Combo: pão (clique), salada (fazenda), carne (tudo).
+  // 9. Tio Combo: pão (clique), salada (fazenda), carne (tudo). Torcido: debaixo da salada tem outro pão, com outra salada.
   camadas: {
     comecar: (l) => { l.relogio = 4; posar(l, '0') },
     passo(l, dt, a) {
+      const camadas = camadasDe(l)
       const p = l.hp / l.hpMax
-      const camada = p > 2 / 3 ? 0 : p > 1 / 3 ? 1 : 2
-      if (camada > l.fase) {
-        l.fase = camada
+      const qual = Math.min(camadas.length - 1, Math.floor((1 - p) * camadas.length + 1e-9))
+      if (qual > l.proposta) {
+        l.proposta = qual
+        l.fase = camadas[qual]
         l.relogio = 2.5
-        posar(l, String(camada))
+        posar(l, String(l.fase))
         l.alvos = []
         a.emitir({ tipo: 'camada' })
+        if (!l.fase) a.emitir({ tipo: 'outroPao' })
       }
       if (l.fase !== 1) return
       for (const g of doTipo(l, 'refri')) {
         if (g.idade < TEMPO_REFRI) continue
         tirar(l, g)
-        curar(l, Math.min(0.07, 2 / 3 - p), a)
+        // refresca, mas não recupera a camada que já perdeu
+        curar(l, Math.min(0.07, 1 - l.proposta / camadas.length - p), a)
         a.emitir({ tipo: 'refrescou', x: g.x, y: g.y })
       }
       if (doTipo(l, 'refri').length) return
       l.relogio -= dt
       if (l.relogio > 0) return
       novoAlvo(l, 'refri', entre(-10, 0, a.r), entre(104, 122, a.r), 17, 5)
-      l.relogio = entre(2.2, 3.2, a.r)
+      l.relogio = l.jeito === 'bravo' ? entre(1.2, 2, a.r) : entre(2.2, 3.2, a.r)
     },
     clique(l, a) {
       if (l.fase === 0) return 3
@@ -528,12 +611,12 @@ const TRUQUES: Record<TipoTruque, Truque> = {
     },
   },
 
-  // 10. La Nonna: limpe o prato ou ela se orgulha e se cura.
+  // 10. La Nonna: limpe o prato ou ela se orgulha e se cura. Torcido: quem limpa ganha outro na mesma hora.
   mangia: {
     comecar: (l) => { l.relogio = 5; posar(l, 'normal') },
     passo(l, dt, a) {
       for (const p of doTipo(l, 'prato')) {
-        if (p.idade < TEMPO_PRATO) return
+        if (p.idade < p.dado) return
         tirar(l, p)
         posar(l, 'normal')
         curar(l, 0.08, a)
@@ -542,7 +625,7 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       }
       l.relogio -= dt
       if (l.relogio > 0) return
-      novoAlvo(l, 'prato', -8, 116, 20, 10)
+      novoAlvo(l, 'prato', -8, 116, 20, PORCAO.cliques, PORCAO.segundos)
       posar(l, 'servindo')
       l.relogio = l.furia ? entre(3.6, 4.8, a.r) : entre(5, 6.5, a.r)
       a.emitir({ tipo: 'votacao' })
@@ -551,19 +634,23 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       p.vida--
       if (p.vida > 0) return a.emitir({ tipo: 'garfada', x: p.x, y: p.y })
       tirar(l, p)
+      doer(l, parte(l, DOI.prato), a)
+      if (torce(l) && p.vidaMax === PORCAO.cliques && !l.fim) {
+        novoAlvo(l, 'prato', -22, 102, 20, REPETE.cliques, REPETE.segundos)
+        return a.emitir({ tipo: 'repete', x: -22, y: 102 })
+      }
       posar(l, 'normal')
       a.emitir({ tipo: 'pratoLimpo', x: p.x, y: p.y })
-      doer(l, DOI.prato, a)
     },
   },
 
-  // 11. Madame Fouet: vete as propostas ruins, deixe passar as boas.
+  // 11. Madame Fouet: vete as propostas ruins, deixe passar as boas. Torcido: metade foi escrita ao contrário.
   votos: {
     comecar: (l) => { l.relogio = 4; posar(l, 'normal') },
     passo(l, dt, a) {
       const [v] = doTipo(l, 'veto')
       if (v) {
-        if (v.idade < TEMPO_VOTO) return
+        if (v.idade < v.dado) return
         tirar(l, v)
         posar(l, 'martelo', 0.6)
         if (PROPOSTAS[l.proposta].boa) {
@@ -578,8 +665,8 @@ const TRUQUES: Record<TipoTruque, Truque> = {
       l.relogio -= dt
       if (l.relogio > 0) return
       const antes = l.proposta
-      while (l.proposta === antes) l.proposta = Math.floor(a.r() * PROPOSTAS.length)
-      novoAlvo(l, 'veto', -12, 108, 21, 1)
+      while (l.proposta === antes || (PROPOSTAS[l.proposta].torcida && !torce(l))) l.proposta = Math.floor(a.r() * PROPOSTAS.length)
+      novoAlvo(l, 'veto', -12, 108, 21, 1, torce(l) ? TEMPO_VOTO.torcido : TEMPO_VOTO.comum)
       l.relogio = l.furia ? entre(1.8, 3, a.r) : entre(3, 4.5, a.r)
       a.emitir({ tipo: 'votacao' })
     },
@@ -636,7 +723,10 @@ export function passoLuta(l: Luta, dt: number, a: Ajuda): void {
     l.poseDura -= dt
     if (l.poseDura <= 0) posar(l, 'normal')
   }
-  for (const o of l.alvos) o.idade += dt
+  for (const o of l.alvos) {
+    o.idade += dt
+    andar(o, dt)
+  }
   if (l.chefe && !l.furia && l.hp <= l.hpMax / 2) {
     l.furia = true
     if (REGIOES[l.regiao].chefe.furia) a.emitir({ tipo: 'furia' })

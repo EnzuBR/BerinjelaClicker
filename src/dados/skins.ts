@@ -175,6 +175,11 @@ export const SKINS: Skin[] = [
     fantasia: 'noel', particulas: ['p_presente_0', 'p_presente_1', 'p_estrela'], voo: 'salto', som: 'sino', reacao: 'pula',
     falas: ['Ho ho ho. Com sotaque de horta.', 'Carvão eu só dou pra quem faz churrasco.', 'Tô suando desde outubro.', 'A chaminé era de um restaurante. Saí correndo.', 'Uva-passa? Retiro o presente.'],
   },
+  {
+    id: 'cinturao', nome: 'Peso-Pesto', grupo: 'secretas', preco: null, como: 'Junte as onze tampinhas', frase: 'Onze tampinhas, um cinturão e nenhuma modéstia.',
+    fantasia: 'cinturao', rosto: 'brava', particulas: ['p_tampinha', 'p_estrela'], voo: 'salto', som: 'sino', reacao: 'pula',
+    falas: ['Quem é o próximo?', 'No canto esquerdo, eu. No direito, o almoço.', 'Pesei hoje: trezentos gramas de respeito.', 'O juiz contou até dez. Eu, até onze.', 'Esse cinturão gruda na geladeira.'],
+  },
 ]
 
 /** A mais barata que ainda falta e já cabe no bolso. */
@@ -185,5 +190,7 @@ export const SKIN: ReadonlyMap<string, Skin> = new Map(SKINS.map((s) => [s.id, s
 
 /** Skins que a história dá de presente quando a região cai. */
 export const SKIN_DA_REGIAO: Record<number, string> = { 4: 'general', 6: 'mecha', 7: 'imperatriz', 8: 'astronauta', 10: 'sombria' }
+/** A de quem ganhou todas as revanches. */
+export const SKIN_DAS_TAMPINHAS = 'cinturao'
 /** Skins que cada ciclo libera ao começar. */
 export const SKINS_DO_CICLO: Record<number, string[]> = { 2: ['berinjela', 'abobrinha'], 3: ['beterraba'], 4: ['chuchu'], 5: ['jilo'] }

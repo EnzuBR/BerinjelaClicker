@@ -118,6 +118,13 @@
 .dominado .proxima-arte { place-items: center; }
 .dominado p { margin-top: 4px; }
 
+/* quem caiu e quer mais fica numa vitrine igual à das skins */
+.revanches { display: grid; gap: 8px; }
+.revanches .faixa { margin: 0; padding: 0; }
+.revanches .cabides { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); padding: 0; }
+.revanches .cabide { align-content: end; height: 100%; }
+.cabide[aria-disabled='true'] .etiqueta { background: var(--preco-fora); color: var(--preco-fora-letra); }
+
 .regioes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); color: var(--letra-fraca); }
 .regioes li.minha, .regioes li.agora { color: var(--letra); }
 .regioes strong, .regioes small { display: block; }

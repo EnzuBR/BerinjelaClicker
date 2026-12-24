@@ -371,6 +371,38 @@ def conta():
     return t
 
 
+def dez_por_cento():
+    """O segundo papel do Jair: opcional, diz ali embaixo."""
+    t = Tela(24, 22)
+    t.ret(1, 1, 22, 18, CONTORNO), t.ret(2, 2, 20, 16, "#fffdf2")
+    for i in range(10):
+        t.ret(2 + i * 2, 18 + (i % 2), 2, 1, "#fffdf2" if i % 2 else CONTORNO)
+    t.carimbo(4, 5, [".#..##..#..#", "##.#..#...#.", ".#.#..#..#..", ".#.#..#.#...", "###.##.#...#"], {"#": "#d8394a"})
+    t.ret(4, 13, 16, 1, "#8f94ad"), t.ret(4, 15, 10, 1, "#8f94ad")
+    return t
+
+
+def couvert():
+    """O terceiro: pao, manteiga e ninguem pediu."""
+    t = Tela(32, 24)
+    for x, y, a in ((9, 9, -24), (22, 8, 20), (15.5, 6.5, 0)):
+        t.peca(t.elipse(x, y, 6.6, 4.2, a), ["#8a5742", "#c98a4a", "#eab865", "#ffe0a0"])
+        t.lin(int(x) - 2, int(y) - 2, int(x) + 1, int(y) + 1, "#8a5742")
+    t.peca(t.poligono([(2, 11), (30, 11), (26, 22), (6, 22)]), "madeira")
+    for x in range(5, 28, 4):
+        t.ret(x, 13, 2, 2, "#5f3a3a"), t.ret(x + 2, 16, 2, 2, "#5f3a3a"), t.ret(x, 19, 2, 2, "#5f3a3a")
+    t.ret(1, 10, 30, 1, CONTORNO), t.ret(2, 11, 28, 2, "#dca772")
+    return t
+
+
+def espuminha():
+    t = Tela(22, 20)
+    t.peca(uniao(t.elipse(8, 11, 6, 6), t.elipse(14, 9, 6, 6), t.elipse(12, 13, 7, 5)), ["#c9b8e8", "#e6daf7", "#f8f2ff", "#ffffff"], volume=0.9)
+    for x, y in ((6, 9), (14, 6)):
+        t.ret(x, y, 2, 1, "#ffffff"), t.ret(x, y + 2, 2, 1, "#bfa8e2")
+    return t
+
+
 def espuma(n):
     t = Tela(30, 26)
     bolas = [((9, 14, 8, 7), (18, 11, 9, 8), (22, 17, 7, 6), (13, 19, 8, 5)), ((8, 15, 7, 7), (16, 9, 8, 7), (23, 14, 6, 7), (15, 19, 9, 5))][n]
@@ -569,6 +601,8 @@ ICONES = {
     "radinho": (["...........G.", "..........G..", ".........G...", "MMMMMMMMMMMMM", "MWWWWWMYYYYYM", "MWKKKWMYYRYYM", "MWKKKWMMMMMMM", "MWKKKWMKMKMKM", "MWWWWWMMMMMMM", "DDDDDDDDDDDDD"],
                 {"M": "#b57a52", "W": "#dca772", "K": "#3a2230", "Y": "#ffe36b", "R": "#ff2f57", "D": "#8a5742", "G": "#c4d3e2"}),
     "gorro": (["....RRRR....", "..RRRRRRRR..", ".RRRRRRDRRR.", ".RRRRRD..WWW", "WWWWWWWW.WWW", "WWWWWWWW.WWW", ".wwwwww....."], {"R": "#d8394a", "D": "#9c2340", "W": "#ffffff", "w": "#c3cadb"}),
+    # a medalha de quem ganha a revanche
+    "tampinha": (["..C.CCC.C..", ".CRRRRRRRC.", "CRRRRYRRRRC", ".RRRRYRRRR.", "CRRYYYYYRRC", "CRRRYYYRRDC", "CRRRYYYRRDC", ".RRYYRYYRD.", "CRRRRRRRDDC", ".CRRRRRDDC.", "..C.CCC.C.."], {"C": "#c4d3e2", "R": "#d8394a", "D": "#9c2340", "Y": "#ffe36b"}),
     "folha": (["....VVVV", "..VVVVVC", ".VVVVVCV", ".VVVVCVV", "VVVVCVV.", "VVVCVVV.", ".VCVVV..", ".C......", "C......."], {"V": "#7cc25a", "C": "#2f7a5c"}),
 }
 
@@ -588,6 +622,7 @@ PARTICULAS = {
     "bola": ([".WWW.", "WWKWW", "WKKKW", "WWKWW", ".WWW."], {"W": "#ffffff", "K": "#231c35"}),
     "gota": (["..A..", "..A..", ".AWA.", "AWAAA", ".AAA."], {"A": "#6fd0ff", "W": "#ffffff"}),
     "medalha": (["R.R", "RRR", ".Y.", "YYY", ".Y."], {"R": "#ff4a5a", "Y": "#ffe36b"}),
+    "tampinha": ([".CCC.", "CRRRC", "CRYRC", "CRRRC", ".CCC."], {"C": "#dfe5ee", "R": "#d8394a", "Y": "#ffe36b"}),
     "petala": ([".RR", "RRR", "RR."], {"R": "#ff5a8a"}),
     "moeda": ([".YYY.", "YYWYY", "YWYYO", "YYYYO", ".YOO."], {"Y": "#ffe36b", "W": "#ffffff", "O": "#c07f1e"}),
     "parafuso": (["C.C.C", ".CCC.", "CC.CC", ".CCC.", "C.C.C"], {"C": "#c4d3e2"}),
@@ -643,6 +678,7 @@ def coisas():
         "nuvem_0": nuvem(0), "nuvem_1": nuvem(1), "nuvem_2": nuvem(2),
         "pe_0": pe_berinjela(0), "pe_1": pe_berinjela(1), "pe_2": pe_berinjela(2),
         "dourada": dourada(), "tomate": tomate(), "mamao": mamao(), "banana": banana(), "conta": conta(),
+        "conta_1": dez_por_cento(), "conta_2": couvert(), "espuminha": espuminha(),
         "espuma_0": espuma(0), "espuma_1": espuma(1), "aviao": aviao(), "formulario": formulario(), "carimbado": carimbado(),
         "veto": veto(), "bola": bola(), "drink": drink(), "cafe": cafe(),
         "i_berinjela": icone_berinjela(), "i_gema": icone_gema(), "i_semente": icone_semente(),

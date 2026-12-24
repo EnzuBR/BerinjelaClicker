@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, passoLuta, TROCO, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
 import { armas as armasDe, COMUM, palpite, robozada, type Armas, type Dificuldade } from '../src/jogo/palpite'
 import { simularCampanha } from '../src/jogo/robo'
@@ -8,9 +8,9 @@ import { simularCampanha } from '../src/jogo/robo'
 const CHEFE = 3
 const regiao = (truque: string): number => REGIOES.findIndex((g) => g.chefe.truque === truque)
 
-function montar(truque: string, hp = 1e6): { l: Luta; a: Ajuda; ev: EventoLuta[]; ate: (f: () => boolean, max?: number) => void } {
+function montar(truque: string, hp = 1e6, jeito: Jeito = 'comum'): { l: Luta; a: Ajuda; ev: EventoLuta[]; ate: (f: () => boolean, max?: number) => void } {
   const ev: EventoLuta[] = []
-  const l = novaLuta(regiao(truque), CHEFE, hp)
+  const l = novaLuta(regiao(truque), CHEFE, hp, 0, jeito)
   const a: Ajuda = { clique: 10, ataque: 0, critico: 0, cascaGrossa: false, r: sorteador(3), emitir: (x) => ev.push(x) }
   const ate = (f: () => boolean, max = 30): void => {
     for (let t = 0; t < max && !f(); t += 0.05) passoLuta(l, 0.05, a)
@@ -155,7 +155,7 @@ describe('batalha', () => {
     const antes = l.tempo
     for (let i = 0; i < 3; i++) cliqueLuta(l, c.x, c.y, a)
     expect(l.alvos).toHaveLength(0)
-    expect(l.tempo - antes).toBeCloseTo(TROCO)
+    expect(l.tempo - antes).toBeCloseTo(PAPEIS[0])
   })
 
   it('4. espuma amortece o golpe, e o da fazenda também', () => {
@@ -387,6 +387,234 @@ describe('batalha', () => {
   })
 })
 
+describe('truque torcido', () => {
+  /** A briga com quem já conhece a pessoa, sem pressa nenhuma no relógio. */
+  const torcida = (truque: string, jeito: Jeito = 'torcido'): ReturnType<typeof montar> => {
+    const m = montar(truque, 1e6, jeito)
+    m.l.tempo = m.l.tempoMax = 1e5
+    return m
+  }
+  const bater = (l: Luta, a: Ajuda, o: Alvo, vezes = 1): void => { for (let i = 0; i < vezes; i++) cliqueLuta(l, o.x, o.y, a, o) }
+  /** O que vem depois da ameaça, em quarenta delas. */
+  const depoisDe = (pose: string, { l, ate }: ReturnType<typeof montar>): Set<string> =>
+    new Set(Array.from({ length: 40 }, () => {
+      ate(() => l.pose === pose, 90)
+      ate(() => l.pose !== pose)
+      return l.pose
+    }))
+
+  it('1. a frigideira só passou na frente: quem não parou bate dobrado', () => {
+    const m = torcida('frigideira')
+    const { l, a, ev, ate } = m
+    ate(() => l.pose === 'finge', 60)
+    noCorpo(l, a)
+    expect(l.hpMax - l.hp).toBe(20)
+    expect(l.atordoado).toBe(0)
+    // metade das vezes era verdade, e quem parou à toa ouve poucas e boas
+    expect(depoisDe('finge', m)).toEqual(new Set(['normal', 'defesa']))
+    expect(ev.filter((x) => x.tipo === 'caiuNaFinta').length).toBeGreaterThan(5)
+  })
+
+  it('1. e ela não perdoa mais: quem martela a frigideira segura a guarda fechada', () => {
+    const fechada = (jeito: Jeito): number => {
+      const { l, a, ate } = torcida('frigideira', jeito)
+      ate(() => l.pose === 'defesa', 60)
+      let durou = 0
+      for (; l.pose === 'defesa'; durou += 0.05) {
+        passoLuta(l, 0.05, a)
+        noCorpo(l, a)
+      }
+      return durou
+    }
+    expect(fechada('comum')).toBeLessThan(2.5)
+    expect(fechada('torcido')).toBeGreaterThan(10)
+  })
+
+  it('2. já vêm duas frutas de cada vez, cada uma numa mão; com pressa, três', () => {
+    for (const [jeito, quantas] of [['torcido', 2], ['bravo', 3]] as const) {
+      const { l, a, ate } = torcida('tomates', jeito)
+      let mais = 0
+      for (let i = 0; i < 12; i++) {
+        const naMao = (): Alvo[] => l.alvos.filter((o) => o.idade < 0)
+        ate(() => naMao().length > 0)
+        expect(new Set(naMao().map((o) => `${o.x}|${o.y}`)).size).toBe(naMao().length)
+        mais = Math.max(mais, naMao().length)
+        correr(l, a, 2)
+      }
+      expect(mais).toBe(quantas)
+    }
+  })
+
+  it('3. depois da conta vêm os 10%, em outro canto da mesa, e na revanche ainda tem o couvert. Cada papel devolve em segundos o que pediu em cliques', () => {
+    for (const [jeito, papeis] of [['torcido', [3, 2]], ['bravo', [3, 2, 1]]] as const) {
+      const { l, a, ev, ate } = torcida('conta', jeito)
+      l.tempo = 100
+      for (let vez = 0; vez < 20; vez++) {
+        ate(() => l.alvos.length > 0)
+        papeis.forEach((cliques, i) => {
+          const [papel] = l.alvos
+          const { tempo } = l
+          expect(l.alvos).toHaveLength(1)
+          expect(papel).toMatchObject({ dado: i, vida: cliques })
+          // do lado de cá dele, sem tapar o rosto, e dentro da tela mais estreita
+          expect(papel.x).toBeLessThanOrEqual(4)
+          expect(papel.x).toBeGreaterThan(-52)
+          bater(l, a, papel, cliques)
+          expect(l.tempo - tempo).toBeCloseTo(cliques)
+          // quem continua clicando no mesmo lugar não paga o próximo sem olhar
+          expect(alvoEm(l, papel.x, papel.y)).toBeNull()
+        })
+        expect(l.alvos).toEqual([])
+      }
+      expect(ev.filter((x) => x.tipo === 'contaPaga')).toHaveLength(20 * papeis.length)
+    }
+  })
+
+  it('4. a espuma racha em duas, que estouram com um clique e valem meia cada', () => {
+    const { l, a, ate } = torcida('espuma')
+    ate(() => l.alvos.length > 0)
+    const abafa = 1 - forcaDaFazenda(l)
+    const [grande] = l.alvos
+    bater(l, a, grande, 2)
+    expect(l.alvos).toHaveLength(2)
+    expect(1 - forcaDaFazenda(l)).toBeCloseTo(abafa)
+    correr(l, a, 0.3)
+    const [um, dois] = [...l.alvos]
+    expect(Math.abs(um.x - dois.x)).toBeGreaterThan(20)
+    bater(l, a, um)
+    bater(l, a, dois)
+    expect(l.alvos).toEqual([])
+    expect(forcaDaFazenda(l)).toBe(1)
+  })
+
+  it('5. a barra que para no peito ainda é ferro, e metade das vezes desce de novo', () => {
+    const m = torcida('halter')
+    const { l, a, ev, ate } = m
+    ate(() => l.pose === 'meio', 60)
+    const { hp } = l
+    expect(noCorpo(l, a)).toBe(false)
+    expect(l.hp).toBe(hp)
+    expect(ev.at(-1)?.tipo).toBe('toin')
+    expect(depoisDe('meio', m)).toEqual(new Set(['alto', 'baixo']))
+    expect(ev.filter((x) => x.tipo === 'falhou').length).toBeGreaterThan(5)
+  })
+
+  it('6. quando a luz muda, dois trocam de cadeira, e continua um em cada uma', () => {
+    const { l, a, ev, ate } = torcida('jurados')
+    const cadeiras = l.alvos.map((j) => j.x)
+    for (let i = 0; i < 20; i++) {
+      const antes = l.alvos.map((j) => Math.round(j.x))
+      const n = ev.length
+      ate(() => ev.length > n)
+      correr(l, a, 0.8)
+      const agora = l.alvos.map((j) => Math.round(j.x))
+      expect([...agora].sort((p, q) => p - q)).toEqual(cadeiras)
+      expect(agora.filter((x, k) => x !== antes[k])).toHaveLength(2)
+    }
+  })
+
+  it('7. vêm dois aviões, um de cada lado, e cada um cai com três', () => {
+    const { l, a, ev, ate } = torcida('aviao')
+    ate(() => l.alvos.filter((o) => o.idade > 0.3).length === 2)
+    const antes = l.alvos.map((o) => o.x)
+    passoLuta(l, 0.1, a)
+    expect(l.alvos.map((o, i) => Math.sign(o.x - antes[i])).sort()).toEqual([-1, 1])
+    const { hp } = l
+    for (const v of [...l.alvos]) bater(l, a, v, 3)
+    expect(l.alvos).toEqual([])
+    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.055 * 0.6 * 2)
+    // e basta um passar
+    ate(() => ev.some((x) => x.tipo === 'veneno'))
+    expect(l.fazendaParada).toBeGreaterThan(0)
+  })
+
+  it('8. a cada carimbo certo, os papéis que faltam trocam de lugar', () => {
+    const { l, a, ev, ate } = torcida('formularios')
+    ate(() => l.alvos.length > 0)
+    const faltam = (): string[] => l.alvos.filter((p) => p.vida > 0).map((p) => `${Math.round(p.x)},${Math.round(p.y)}`)
+    bater(l, a, alvoUrgente(l)!)
+    const antes = faltam()
+    correr(l, a, 0.8)
+    expect(faltam()).not.toEqual(antes)
+    expect([...faltam()].sort()).toEqual([...antes].sort())
+    for (let i = 0; i < 2; i++) bater(l, a, alvoUrgente(l)!)
+    expect(ev.at(-1)?.tipo).toBe('imunidadeCaiu')
+  })
+
+  it('9. debaixo da salada tem outro pão, com outra salada', () => {
+    const { l, a, ev } = torcida('camadas')
+    const passou = [l.fase]
+    for (const resta of [0.79, 0.59, 0.39, 0.19]) {
+      l.hp = l.hpMax * resta
+      passoLuta(l, 0.05, a)
+      passou.push(l.fase)
+    }
+    expect(passou).toEqual([0, 1, 0, 1, 2])
+    expect(ev.filter((x) => x.tipo === 'outroPao')).toHaveLength(1)
+  })
+
+  it('10. quem limpa o prato ganha outro na mesma hora, e só depois ela se dá por satisfeita', () => {
+    const { l, a, ev, ate } = torcida('mangia')
+    ate(() => l.alvos.length > 0)
+    bater(l, a, l.alvos[0], 10)
+    expect(ev.at(-1)?.tipo).toBe('repete')
+    expect(l.pose).toBe('servindo')
+    expect(l.alvos).toHaveLength(1)
+    bater(l, a, l.alvos[0], 6)
+    expect(ev.at(-1)?.tipo).toBe('pratoLimpo')
+    expect(l.alvos).toEqual([])
+  })
+
+  it('11. proposta escrita ao contrário só aparece pra quem já decorou as outras', () => {
+    const vieram = (jeito: Jeito): Set<number> => {
+      const { l, ate } = torcida('votos', jeito)
+      const s = new Set<number>()
+      for (let i = 0; i < 150; i++) {
+        ate(() => l.alvos.length > 0)
+        s.add(l.proposta)
+        ate(() => l.alvos.length === 0)
+      }
+      return s
+    }
+    expect([...vieram('comum')].filter((i) => PROPOSTAS[i].torcida)).toEqual([])
+    expect(vieram('torcido').size).toBe(PROPOSTAS.length)
+  })
+
+  it('12. na última cozinha ninguém finge nada', () => {
+    const { l, a, ev } = torcida('ultima', 'bravo')
+    correr(l, a, 90)
+    expect(ev.filter((x) => x.tipo === 'frigideira').length).toBeGreaterThan(5)
+    expect(ev.some((x) => x.tipo === 'finta')).toBe(false)
+  })
+
+  it('na revanche ele já entra com pressa, sem precisar avisar', () => {
+    for (const g of REGIOES) {
+      const { l, a, ev } = torcida(g.chefe.truque, 'bravo')
+      expect(l.furia).toBe(true)
+      l.hp = l.hpMax * 0.4
+      passoLuta(l, 0.05, a)
+      expect(ev.some((x) => x.tipo === 'furia'), g.chefe.nome).toBe(false)
+    }
+  })
+
+  it('com o truque torcido tudo que é pra acertar continua cabendo na tela do celular', () => {
+    for (const g of REGIOES) for (const jeito of ['torcido', 'bravo'] as const) {
+      const { l, a } = torcida(g.chefe.truque, jeito)
+      a.clique = 0.01
+      for (let i = 0; i < 1800; i++) {
+        passoLuta(l, 0.05, a)
+        for (const o of l.alvos.filter((x) => x.tipo !== 'aviao' && x.idade >= 0)) {
+          expect(Math.abs(o.x), `${g.chefe.nome}: ${o.tipo}`).toBeLessThanOrEqual(56)
+          expect(o.y).toBeGreaterThanOrEqual(80)
+          expect(o.raio).toBeGreaterThanOrEqual(o.tipo === 'ponto' ? 10 : 13)
+        }
+        const o = i % 5 ? null : alvoUrgente(l)
+        if (o) cliqueLuta(l, o.x, o.y, a, o)
+      }
+    }
+  })
+})
+
 describe('palpite', () => {
   const ORDEM: Dificuldade[] = ['moleza', 'parelho', 'apertado', 'dificil', 'suicidio']
   const armas = (clique: number, ataque = 0): Armas => ({ clique, ataque, critico: 0, tempo: 0, casca: false })
@@ -426,7 +654,7 @@ describe('palpite', () => {
 
   /** Bate no corpo do chefe, no mesmo lugar, sem olhar pra nada. */
   function martelar(regiao: number, hp: number, x: Armas, semente: number): boolean {
-    const l = novaLuta(regiao, CHEFE, hp, x.tempo)
+    const l = novaLuta(regiao, CHEFE, hp, x.tempo, x.jeito)
     const a: Ajuda = { clique: x.clique, ataque: x.ataque, critico: x.critico, cascaGrossa: x.casca, r: sorteador(semente), emitir: () => {} }
     for (let proximo = 0; !l.fim; proximo -= 0.05) {
       passoLuta(l, 0.05, a)
@@ -444,5 +672,17 @@ describe('palpite', () => {
     expect(vence(0, 1.15)).toBeGreaterThan(8)
     // a última conhece a pessoa há doze regiões, e quem cansa é ela
     for (let i = 1; i < REGIOES.length - 1; i++) expect(vence(i, 1.33), REGIOES[i].chefe.nome).toBe(0)
+  })
+
+  it('na volta não se vence martelando nem a primeira, e quem presta atenção vence todos', () => {
+    for (let i = 0; i < REGIOES.length - 1; i++) for (const jeito of ['torcido', 'bravo'] as const) {
+      const x = { ...armas(1, 3), jeito }
+      const ganhou = (f: (hp: number, s: number) => boolean, hp: number): number => Array.from({ length: 12 }, (_, s) => f(hp, s * 31 + 5)).filter(Boolean).length
+      // a maior resistência que quem conhece o truque derruba quase sempre
+      let hp = 50
+      while (ganhou((h, s) => robozada(i, CHEFE, h, x, sorteador(s)) !== null, hp * 1.1) >= 10) hp *= 1.1
+      expect(hp, REGIOES[i].chefe.nome).toBeGreaterThan(100)
+      expect(ganhou((h, s) => martelar(i, h, x, s), hp), `${REGIOES[i].chefe.nome} ${jeito}`).toBeLessThanOrEqual(1)
+    }
   })
 })

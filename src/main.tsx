@@ -12,12 +12,13 @@ import { DOURADA } from './cena/palco'
 import { FISCAL, JUCA, PRAGAS, PROSAS } from './dados/acontecimentos'
 import { CONQUISTA } from './dados/conquistas'
 import { lerDesafio } from './dados/desafio'
-import { nomeDoInimigo, nomeNaProsa } from './dados/historia'
+import { nomeDoChefe, nomeDoInimigo, nomeNaProsa } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
 import { SKIN } from './dados/skins'
 import { novoEstado } from './jogo/estado'
+import type { Caso } from './jogo/casos'
 import { AUSENCIA, Jogo } from './jogo/motor'
 import { curto, de } from './jogo/numeros'
 import { carregar, CHAVE, salvar } from './jogo/salvar'
@@ -27,8 +28,18 @@ import { App } from './ui/App'
 import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
 import { vigiarVoltar } from './ui/volta'
 
+function nomeDeQuemVeio(c: Caso, ciclo: number): string {
+  switch (c.tipo) {
+    case 'vendedor': return JUCA.nome
+    case 'fiscal': return fala(FISCAL.nome[c.ato])
+    case 'revanche': return nomeDoChefe(c.regiao, ciclo)
+    case 'prosa': return nomeNaProsa(PROSAS[c.regiao].quem, ciclo)
+  }
+}
+
 /** Traduz o que o jogo anuncia em aviso na tela. O que dá pra mostrar no lugar onde aconteceu não vira aviso. */
 function anunciar(jogo: Jogo): void {
+  const achou = (skin: string, texto: string): void => avisar({ tipo: 'sistema', titulo: fala(SKIN.get(skin)!.nome), texto: `Skin nova em Achados. ${texto}`, icone: 'i_camiseta' })
   jogo.ouvir((ev) => {
     switch (ev.tipo) {
       case 'missao': cumprir({ numero: ev.numero, texto: ev.quantas > 1 ? 'Você fez antes de alguém pedir.' : fala(ev.texto), premio: ev.premio, quantas: ev.quantas }); break
@@ -48,17 +59,14 @@ function anunciar(jogo: Jogo): void {
         break
       }
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
-      case 'caso': {
-        const { caso: c } = ev
-        ui.dito = `${c.tipo === 'vendedor' ? JUCA.nome : c.tipo === 'fiscal' ? fala(FISCAL.nome[c.ato]) : nomeNaProsa(PROSAS[c.regiao].quem, jogo.e.ciclo)} apareceu na horta. Aperte X pra atender.`
-        break
-      }
+      case 'caso': ui.dito = `${nomeDeQuemVeio(ev.caso, jogo.e.ciclo)} apareceu na horta. Aperte X pra atender.`; break
       case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
       case 'pragaFim': if (ev.limpou) ui.dito = `${PRAGAS[ev.ato].grito} Mais ${curto(ev.valor)}.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
-      case 'raposa': if (ev.ganhou) avisar({ tipo: 'sistema', titulo: SKIN.get('raposa')!.nome, texto: 'Skin nova em Achados. Ela nem viu você levando.', icone: 'i_camiseta' }); break
+      case 'raposa': if (ev.ganhou) achou('raposa', 'Ela nem viu você levando.'); break
+      case 'tampinhas': achou(ev.skin, 'Onze tampinhas, um cinturão.'); break
       case 'panetone':
-        if (ev.ganhou) avisar({ tipo: 'sistema', titulo: fala(SKIN.get('noel')!.nome), texto: 'Skin nova em Achados. Não inclui ar-condicionado.', icone: 'i_camiseta' })
+        if (ev.ganhou) achou('noel', 'Não inclui ar-condicionado.')
         else if (ev.valor) ui.dito = `Fatia de panetone: mais ${curto(ev.valor)}.`
         break
       case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break

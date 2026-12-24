@@ -1,7 +1,8 @@
-// O que acontece na horta entre uma briga e outra: praga, vendedor, fiscal e quem só veio conversar.
+// O que acontece na horta entre uma briga e outra: praga, vendedor, fiscal, chefe atrás de revanche e quem só veio conversar.
 // Aqui ficam as contas e os sorteios. O motor toca o relógio, a fazenda desenha, o cartão pergunta.
-import { FISCAL, FISCALIZACOES, JUCA, NEGOCIOS, PROSAS, type Fiscalizacao, type Negocio } from '../dados/acontecimentos'
-import { atoDaRegiao } from '../dados/regioes'
+import { FISCAL, FISCALIZACOES, JUCA, NEGOCIOS, PROSAS, REVANCHE, type Fiscalizacao, type Negocio } from '../dados/acontecimentos'
+import { atoDaRegiao, naCasaDela, REGIOES } from '../dados/regioes'
+import { caidos } from './campanha'
 import * as eco from './economia'
 import { marcarVisto, viu, type Estado } from './estado'
 import { escolher, type Sorteio } from './numeros'
@@ -66,6 +67,7 @@ export type Caso = {
   | { tipo: 'prosa'; regiao: number }
   | { tipo: 'vendedor'; item: Negocio; preco: number; presta: boolean; suando: boolean; saldo: Saldo | null }
   | { tipo: 'fiscal'; item: Fiscalizacao; preco: number; saldo: Saldo | null }
+  | { tipo: 'revanche'; regiao: number; preco: number; saldo: Saldo | null }
 )
 export type TipoCaso = Caso['tipo'] | 'praga'
 
@@ -75,10 +77,15 @@ export const ESPERA_CASO = { chama: 40, cartao: 30, resposta: 6 }
 const SUA = 0.6
 const VOLTA_VEZES = 4
 
-const ORDEM = ['praga', 'vendedor', 'fiscal'] as const
+/** Quem ainda não perdeu a revanche. Na primeira vez no jogo eles esperam o bairro cair pra começar, e na véspera da última cozinha ninguém tem clima. */
+const queremRevanche = (e: Estado): number[] => (naCasaDela(e.regioes) || (e.ciclo === 1 && e.regioes < 4) ? [] : caidos(e).filter((r) => e.bravas[r] === null))
+
+const ORDEM = ['praga', 'vendedor', 'fiscal', 'revanche'] as const
 /** Cada um se apresenta uma vez, na ordem. Dali em diante é sorte, menos o que acabou de vir. */
-export const proximoTipo = (e: Estado, ultimo: TipoCaso | null, r: Sorteio): (typeof ORDEM)[number] =>
-  ORDEM.find((t) => !viu(e, `caso:${t}`)) ?? escolher(ORDEM.filter((t) => t !== ultimo), r)
+export function proximoTipo(e: Estado, ultimo: TipoCaso | null, r: Sorteio): (typeof ORDEM)[number] {
+  const podem = ORDEM.filter((t) => t !== 'revanche' || queremRevanche(e).length)
+  return podem.find((t) => !viu(e, `caso:${t}`)) ?? escolher(podem.filter((t) => t !== ultimo), r)
+}
 
 /** No meio da região, a primeira vez que alguém tem o que contar sobre ela. */
 export const temProsa = (e: Estado): boolean => e.etapa >= 2 && e.regioes < PROSAS.length && !viu(e, `prosa:${e.regioes}`)
@@ -96,6 +103,12 @@ export function novoCaso(e: Estado, tipo: Caso['tipo'], r: Sorteio): Caso {
   const ato = atoDaRegiao(e.regioes)
   const comum = { ato, idade: 0, resta: ESPERA_CASO.chama, total: ESPERA_CASO.chama, aberto: false, parado: false }
   if (tipo === 'prosa') return { ...comum, tipo, regiao: e.regioes, sprite: `visita_${PROSAS[e.regioes].quem}`, chamada: '...' }
+  if (tipo === 'revanche') {
+    const querem = queremRevanche(e).map((regiao) => ({ id: `volta_${regiao}`, regiao }))
+    // a Dona Neide puxa a fila: a louça dela é a mais antiga
+    const { regiao } = inedito(e, querem[0].regiao === 0 && !viu(e, 'caso:volta_0') ? querem.slice(0, 1) : querem, r)
+    return { ...comum, tipo, regiao, preco: 0, saldo: null, sprite: REGIOES[regiao].chefe.sprite, chamada: REGIOES[regiao].chefe.volta?.chamada ?? REVANCHE.chamada }
+  }
   if (tipo === 'fiscal') {
     const item = inedito(e, FISCALIZACOES[ato].filter((x) => !x.raposa || eco.temRaposa(e)), r)
     return { ...comum, tipo, item, preco: 0, saldo: null, sprite: `visita_fiscal_${ato - 1}`, chamada: FISCAL.chamada }
@@ -124,6 +137,8 @@ export function resolver(e: Estado, c: Exclude<Caso, { tipo: 'prosa' }>, aceitou
     conta.golpes++
     return { texto: c.item.errado, valor: -c.preco, bom: false }
   }
+  // quem aceita vai direto pra briga, sem passar por aqui
+  if (c.tipo === 'revanche') return { texto: REVANCHE.recusada, valor: 0, bom: null }
   const { paga, nega } = c.item
   if (aceitou) {
     if (c.ato === 3) return entra(paga[1], rende(e, 60))

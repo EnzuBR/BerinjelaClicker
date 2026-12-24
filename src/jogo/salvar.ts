@@ -76,6 +76,7 @@ export function higienizar(bruto: unknown): Estado | null {
   e.tempoCiclo = numero(bruto.tempoCiclo)
   e.recordes = marcas(bruto.recordes)
   e.tempos = marcas(bruto.tempos)
+  e.bravas = marcas(bruto.bravas)
   const { regiao, segundos } = ehObjeto(bruto.desafio) ? bruto.desafio : {}
   if (valeDesafio(regiao, segundos)) e.desafio = { regiao: Number(regiao), segundos: Number(segundos) }
   e.salvoEm = numero(bruto.salvoEm)
