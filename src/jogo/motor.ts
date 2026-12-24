@@ -2,18 +2,19 @@
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
 import type { Visitante } from '../dados/acontecimentos'
 import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
+import { quantas } from '../dados/construcoes'
 import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
-import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS, type MissaoAtual } from '../dados/missoes'
+import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
 import * as eco from './economia'
-import { CASO_VEM, DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
+import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
 import { armas, palpite, vidaBrava, type Palpite } from './palpite'
@@ -52,8 +53,8 @@ export type Cena =
   /** `arquivo`: saiu do álbum, pra reler */
   | { tipo: 'jornal'; regiao: number; tempo: number | null; desafio: number | null; arquivo?: boolean }
   | { tipo: 'placa' }
-  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso */
-  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number }
+  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso. `mel`: quantas douradas as abelhas guardaram */
+  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number; mel: number }
   | { tipo: 'semVigia' }
   | { tipo: 'final'; paz: boolean }
   | { tipo: 'replantio' }
@@ -81,12 +82,18 @@ export type EventoJogo =
   | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
   | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
   | { tipo: 'semSaldo' }
-  /** `quantas` já estavam feitas e saíram juntas; o número e o texto são da primeira. A que fura a fila não tem número */
-  | { tipo: 'missao'; numero: number | null; texto: string; premio: number; quantas: number }
+  /** `quantas` já estavam feitas e saíram juntas; o nome, o número e o texto são da primeira. A que fura a fila não tem número */
+  | { tipo: 'missao'; nome: string; numero: number | null; texto: string; premio: number; quantas: number }
   | { tipo: 'conquista'; id: string }
   | { tipo: 'douradaVeio' }
-  | { tipo: 'douradaFoi' }
-  | { tipo: 'douradaPegou'; efeito: EfeitoDourado; valor: number; segundos: number }
+  /** `guardou`: foi parar na Colmeia */
+  | { tipo: 'douradaFoi'; guardou: boolean }
+  /** `mel`: saiu da Colmeia */
+  | { tipo: 'douradaPegou'; efeito: EfeitoDourado; valor: number; segundos: number; mel: boolean }
+  /** o Espantalho arrumou mais uma da construção `qual`. `primeiro`: nunca tinha dado nada */
+  | { tipo: 'presente'; qual: number; primeiro: boolean }
+  /** as Mãozinhas clicam todas juntas, uma vez por segundo */
+  | { tipo: 'maozinha'; valor: number; critico: boolean }
   | { tipo: 'pingo'; valor: number; x: number; y: number }
   | { tipo: 'bonusFim'; bonus: TipoBonus }
   | { tipo: 'visita'; regiao: number; etapa: number }
@@ -126,6 +133,8 @@ const VIDA_DOURADA = 12
 /** segundos fora a partir dos quais voltar merece um bilhete da raposa */
 export const AUSENCIA = 300
 const FECHAMENTO = 1.5
+/** o primeiro presente sai logo, pra pessoa ver pra que ele serve: quanto do minuto já vem andado */
+const ESTREIA_DO_ESPANTALHO = 0.9
 /** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
 const ESPERA_VITORIA = 6
 const ESPERA_DERROTA = 9
@@ -166,7 +175,9 @@ export class Jogo {
   /** a região que já chamou alguém pra prosa */
   private chamou = -1
   private contaAgora = 0
-  private galho = 0
+  /** segundos desde o último clique que ninguém deu, e quanto falta pro próximo presente do Espantalho, de 0 a 1 */
+  private sozinho = 0
+  private presente = 0
   /** segundos que a fazenda já rendeu atrás do título: a raposa não cobra de novo por eles */
   private naCapa = 0
   private proximoPingo = 1
@@ -245,10 +256,11 @@ export class Jogo {
     }
     this.naCapa = 0
     e.cerco += dt
+    this.presentear(dt, f)
     if (this.luta) {
       if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
-      if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
+      this.clicarSozinho(dt, f)
       if (visivel && this.olhando) {
         const passo = Math.min(dt, 1)
         this.sossego -= passo
@@ -260,12 +272,29 @@ export class Jogo {
     this.conferir(dt)
   }
 
-  private galhoClica(dt: number, f: eco.Forca): void {
-    this.galho += dt * 3
-    const n = Math.floor(this.galho)
-    if (n < 1) return
-    this.galho -= n
-    eco.colher(this.e, eco.valorClique(this.e, f) * n)
+  /** O galho do Rizoma e as Mãozinhas clicam uma vez por segundo, tudo de uma vez. Não conta como clique da pessoa. */
+  private clicarSozinho(dt: number, f: eco.Forca): void {
+    const { e } = this
+    const cliques = eco.cliquesSozinhos(e)
+    if (!cliques) return
+    this.sozinho += dt
+    const vezes = Math.floor(this.sozinho)
+    if (vezes < 1) return
+    this.sozinho -= vezes
+    const maos = quantas(e, 'maozinha') * vezes
+    let criticos = 0
+    if (f.luva) for (let i = 0; i < maos; i++) if (this.r() < f.critico) criticos++
+    const um = eco.valorClique(e, f)
+    eco.colher(e, um * (cliques * vezes + criticos * (eco.CRITICO_VEZES - 1)))
+    if (maos) this.avisar({ tipo: 'maozinha', valor: um * (maos + criticos * (eco.CRITICO_VEZES - 1)), critico: criticos > 0 })
+  }
+
+  private presentear(dt: number, f: eco.Forca): void {
+    this.presente += (dt * quantas(this.e, 'espantalho') * f.presentes) / 60
+    while (this.presente >= 1) {
+      this.presente--
+      this.avisar({ tipo: 'presente', qual: eco.darDeGraca(this.e, this.r), primeiro: marcarVisto(this.e, 'presente') })
+    }
   }
 
   /** Missões, conquistas e recados do narrador. */
@@ -282,7 +311,7 @@ export class Jogo {
     this.esperaConquista -= dt
     if (this.esperaConquista > 0) return
     this.esperaConquista = 1
-    for (const c of CONQUISTAS) if (c.quando && !e.conquistas.includes(c.id) && c.quando(e)) this.conceder(c.id)
+    this.darTrofeus()
     const hora = hoje.getHours()
     if (hora === 3 || hora === 4) this.conceder('madrugada')
     if (this.luta || this.cena) return
@@ -304,19 +333,23 @@ export class Jogo {
     this.extra = m.numero === null ? m : null
     while (m.feito >= m.alvo) {
       feitas.push(m)
-      e.missao++
-      e.missaoBase = basePraMissao(e)
+      andarFila(e)
       m = missaoAtual(e)
     }
     if (!feitas.length) return
-    const [{ numero, texto }] = feitas
+    const [{ nome, numero, texto }] = feitas
     const quantas = feitas.length
     const premio = feitas.reduce((soma, f) => soma + f.premio, 0)
     e.gemas += premio
     this.esperaMissao = quantas > 1 ? 2.6 : 1.6
     // uma coisa de cada vez: a visita espera o cartão da missão comemorar
     this.sossego = Math.max(this.sossego, this.esperaMissao + 0.2)
-    this.avisar({ tipo: 'missao', numero, texto, premio, quantas })
+    this.avisar({ tipo: 'missao', nome, numero, texto, premio, quantas })
+  }
+
+  /** Os que saem sozinhos, só de a partida estar como está. */
+  private darTrofeus(): void {
+    for (const c of CONQUISTAS) if (c.quando && !this.e.conquistas.includes(c.id) && c.quando(this.e)) this.conceder(c.id)
   }
 
   conceder(id: string): void {
@@ -359,7 +392,8 @@ export class Jogo {
       else if (pingo) this.pegarPingo(pingo.id)
       else if (bicho) this.espantar(bicho.id)
       else if (this.caso && !this.caso.aberto) this.abrirCaso()
-      else if (this.e.missao === MISSAO_PLACA || placaMudou(this.e)) this.lerPlaca()
+      else if (pedeAPlaca(this.e) || placaMudou(this.e)) this.lerPlaca()
+      else if (this.e.mel) this.usarMel()
       else if ((this.panetone ?? FATIAS) < FATIAS) this.comerPanetone()
       return
     }
@@ -373,11 +407,13 @@ export class Jogo {
 
   // ---------------------------------------------------------------- compras
   comprarConstrucao(i: number, qtd: number): boolean {
-    const n = qtd === Infinity ? eco.maximoCompravel(this.e, i) : qtd
+    const n = eco.lote(this.e, i, qtd)
+    const espantalhos = quantas(this.e, 'espantalho')
     if (!eco.comprarConstrucao(this.e, i, n)) {
       this.avisar({ tipo: 'semSaldo' })
       return false
     }
+    if (!espantalhos && quantas(this.e, 'espantalho')) this.presente = ESTREIA_DO_ESPANTALHO
     this.avisar({ tipo: 'comprou', oque: 'construcao', id: String(i), qtd: n })
     return true
   }
@@ -761,9 +797,11 @@ export class Jogo {
       d.resta -= dt
       if (d.resta > 0) return
       this.dourada = null
-      e.contadores.douradasPerdidas++
+      const guardou = e.mel < quantas(e, 'colmeia')
+      if (guardou) e.mel++
+      else e.contadores.douradasPerdidas++
       e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, this.r)
-      this.avisar({ tipo: 'douradaFoi' })
+      this.avisar({ tipo: 'douradaFoi', guardou })
       return
     }
     e.proximaDourada -= dt * f.douradaFrequencia
@@ -774,11 +812,24 @@ export class Jogo {
 
   pegarDourada(): void {
     if (!this.dourada) return
+    this.dourada = null
+    this.e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, this.r)
+    this.sortearDourada(false)
+  }
+
+  /** Abre uma das que a Colmeia guardou, na hora em que a pessoa quiser. */
+  usarMel(): void {
+    const e = this.e
+    if (!e.mel || this.cena || this.luta || this.noTitulo) return
+    e.mel--
+    e.contadores.mel++
+    this.sortearDourada(true)
+  }
+
+  private sortearDourada(mel: boolean): void {
     const e = this.e
     const f = eco.forca(e)
-    this.dourada = null
     e.contadores.douradas++
-    e.proximaDourada = entre(DOURADA_VEM.de, DOURADA_VEM.ate, this.r)
     const s = this.r()
     let efeito: EfeitoDourado = s < 0.36 ? 'safra' : s < 0.56 ? 'dedo' : s < 0.84 ? 'achado' : s < 0.94 ? 'xepa' : 'chuva'
     if (e.regioes === 0 && (efeito === 'xepa' || efeito === 'chuva')) efeito = 'achado'
@@ -791,16 +842,18 @@ export class Jogo {
     } else if (efeito === 'chuva') {
       this.pingos = Array.from({ length: 16 }, () => ({ id: this.proximoPingo++, x: entre(-0.85, 0.85, this.r), y: entre(-120, 20, this.r), vy: entre(26, 42, this.r) }))
     } else {
-      segundos = { safra: 30, dedo: 10, xepa: 20 }[efeito] * f.douradaDuracao
+      segundos = { safra: 30, dedo: 10, xepa: 20 }[efeito] * f.douradaDuracao * (mel ? f.propolis : 1)
       this.darBonus(efeito, segundos)
     }
-    this.avisar({ tipo: 'douradaPegou', efeito, valor, segundos })
+    this.avisar({ tipo: 'douradaPegou', efeito, valor, segundos, mel })
   }
 
+  /** Pegou outro igual antes de o primeiro acabar: soma. */
   private darBonus(tipo: TipoBonus, segundos: number): void {
     const ja = this.e.bonus.find((b) => b.tipo === tipo)
-    if (!ja) this.e.bonus.push({ tipo, resta: segundos, total: segundos })
-    else if (segundos > ja.resta) ja.resta = ja.total = segundos
+    const resta = Math.min(BONUS_MAXIMO, (ja?.resta ?? 0) + segundos)
+    if (ja) ja.resta = ja.total = resta
+    else this.e.bonus.push({ tipo, resta, total: resta })
   }
 
   pegarPingo(id: number): void {
@@ -818,7 +871,7 @@ export class Jogo {
     if (this.cena || this.luta || this.resultado) return
     const mudou = placaMudou(this.e)
     marcarVisto(this.e, chaveDaPlaca(this.e))
-    if (this.e.missao === MISSAO_PLACA) marcarVisto(this.e, LEU_NA_MISSAO)
+    if (pedeAPlaca(this.e)) marcarVisto(this.e, LEU_NA_MISSAO)
     this.mostrar({ tipo: 'placa' })
     if (mudou) this.conceder('placa')
   }
@@ -913,8 +966,10 @@ export class Jogo {
     if (fora >= 8 * 3600) this.conceder('voltou')
     const { segundos, ganho } = eco.ganhoAusente(e, fora)
     eco.colher(e, ganho)
+    const mel = eco.forca(e).abelhas ? Math.min(quantas(e, 'colmeia') - e.mel, Math.floor(fora / 3600)) : 0
+    e.mel += mel
     if (fora < AUSENCIA) return
-    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho })
+    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho, mel })
     // a fazenda ficou parada: uma vez só, conta quem resolve isso
     else if (eco.melhoriaVisivel(e, MELHORIA.get('raposa')!) && marcarVisto(e, 'semVigia')) this.mostrar({ tipo: 'semVigia' })
   }
@@ -922,6 +977,9 @@ export class Jogo {
   // ---------------------------------------------------------------- replantio
   replantar(): void {
     if (this.e.regioes < QTD_REGIOES) return
+    // quem replanta direto do convite não parou na horta pra receber pelo que acabou de cumprir
+    this.pagarMissoes()
+    this.darTrofeus()
     this.e = campanha.replantar(this.e)
     this.luta = null
     this.resultado = null

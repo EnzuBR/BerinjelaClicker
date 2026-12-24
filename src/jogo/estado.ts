@@ -35,6 +35,8 @@ export interface Contadores {
   propinas: number
   recusas: number
   compartilhou: number
+  /** douradas que a Colmeia guardou e a pessoa usou */
+  mel: number
   melhorProducao: number
   tempo: number
 }
@@ -80,6 +82,10 @@ export interface Estado {
   cliquesCiclo: number
   gemas: number
   construcoes: number[]
+  /** quantas delas o Espantalho arrumou */
+  deGraca: number[]
+  /** douradas que a Colmeia está guardando */
+  mel: number
   melhorias: string[]
   /** quantas regiões já caíram neste ciclo (0..12) */
   regioes: number
@@ -99,6 +105,9 @@ export interface Estado {
   missao: number
   /** quanto o contador já marcava quando a missão da vez chegou */
   missaoBase: number
+  /** o mesmo na fila que só existe na segunda horta (missoes.ts, `PROPOSITOS`) */
+  proposito: number
+  propositoBase: number
   conquistas: string[]
   /** quantas delas a pessoa já viu na estante */
   trofeusVistos: number
@@ -137,6 +146,8 @@ export interface Estado {
 export const RITMO = 6
 /** Segundos até a dourada: a primeira da partida, e depois o intervalo entre uma e outra. */
 export const DOURADA_VEM = { primeira: 150, de: 120, ate: 240 }
+/** Até quantos segundos um efeito dourado acumula. */
+export const BONUS_MAXIMO = 600
 /** O mesmo pra praga, vendedor e visita (casos.ts). */
 export const CASO_VEM = { primeiro: 60, de: 330, ate: 540 }
 
@@ -145,7 +156,7 @@ export const OPCOES_PADRAO: Opcoes = { musica: 0.5, efeitos: 0.7, numeros: true,
 export function novosContadores(): Contadores {
   return {
     cliques: 0, criticos: 0, douradas: 0, douradasPerdidas: 0, batalhas: 0, vitorias: 0, derrotas: 0, toins: 0, tomates: 0, avioes: 0,
-    contaPendurada: 0, finais: 0, pazes: 0, raposa: 0, bichos: 0, pragas: 0, negocios: 0, golpes: 0, propinas: 0, recusas: 0, compartilhou: 0, melhorProducao: 0, tempo: 0,
+    contaPendurada: 0, finais: 0, pazes: 0, raposa: 0, bichos: 0, pragas: 0, negocios: 0, golpes: 0, propinas: 0, recusas: 0, compartilhou: 0, mel: 0, melhorProducao: 0, tempo: 0,
   }
 }
 
@@ -154,10 +165,12 @@ export function novoEstado(agora = 0): Estado {
     versao: 1,
     berinjelas: 0, colhidas: 0, colhidasSempre: 0, cliquesCiclo: 0, gemas: 0,
     construcoes: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
+    deGraca: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
+    mel: 0,
     melhorias: [],
     regioes: 0, etapa: 0, apanhou: 0, cerco: 0, briga: null, historia: null, ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
-    missao: 0, missaoBase: 0,
+    missao: 0, missaoBase: 0, proposito: 0, propositoBase: 0,
     conquistas: [], trofeusVistos: 0,
     skins: ['beri'], skin: 'beri',
     bonus: [], proximaDourada: DOURADA_VEM.primeira, proximoCaso: CASO_VEM.primeiro,

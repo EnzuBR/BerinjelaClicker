@@ -52,6 +52,8 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       case 'missao': som.efeito('missao'); break
       case 'conquista': if (PORTAS.trofeus.aberta(jogo.e)) som.vinheta('conquista'); break
       case 'douradaPegou': som.vinheta('dourada'); break
+      case 'douradaFoi': if (ev.guardou) som.efeito('abelhas'); break
+      case 'presente': if (ev.primeiro) som.efeito('plop'); break
       case 'pingo': som.efeito('pingo'); break
       case 'bonusFim': som.efeito('bonusFim'); break
       case 'visita': som.efeito('visita'); break

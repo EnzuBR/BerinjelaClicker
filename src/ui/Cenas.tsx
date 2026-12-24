@@ -7,7 +7,7 @@ import { digitoDaRegiao } from '../cena/mapa'
 import * as quadrinhos from '../cena/quadrinhos'
 import type { Ilustracao } from '../cena/quadrinhos'
 import { VISITANTES } from '../dados/acontecimentos'
-import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
+import { chegamCom } from '../dados/construcoes'
 import { saldoDoDesafio, textoDaCapa } from '../dados/desafio'
 import { abertura, chaveDaProsa, chefeNaFrase, FIM_EM_PAZ, revolucao, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
@@ -212,9 +212,9 @@ const inteira = (s: number): string => duracao(s).replace(' ', '\u00a0')
 
 function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
   const { regiao, skin, berinjelas, gemas, antes, tempo, desafio } = cena
+  const { ciclo } = app.jogo.e
   const ato = atoDaRegiao(regiao)
-  const grito = revolucao(app.jogo.e.ciclo).gritos[regiao]
-  const nova = CONSTRUCOES.find((_, i) => regiaoPraLiberar(i) === regiao + 1 && i > 1)
+  const grito = revolucao(ciclo).gritos[regiao]
   const s = skin ? SKIN.get(skin) : null
   useAvancar(avancar)
   return (
@@ -225,7 +225,7 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
         <ul class="ganhos">
           <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(berinjelas)}</span></li>
           <li><Sprite nome="i_gema" escala={2} /><span>+{curto(gemas)} gemas</span></li>
-          {nova && <li class="ganho-largo"><Sprite nome={nova.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(nova.nome)}</strong></span></li>}
+          {chegamCom(regiao + 1, ciclo).map((c) => <li key={c.id} class="ganho-largo"><Sprite nome={c.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(c.nome)}</strong></span></li>)}
           {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
           {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{inteira(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {inteira(antes)}.</span></li>}
           {tempo !== null && desafio !== null && <li class="ganho-largo"><Sprite nome="i_espada" escala={2} /><span>Desafio {saldoDoDesafio(tempo, desafio)}: <strong>{tempo}s</strong>, contra {desafio}s.</span></li>}
@@ -302,6 +302,7 @@ function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
         <Sprite nome={cena.dormiu ? 'raposa_dorme' : 'raposa_acorda'} escala={3} />
         <h2>A raposa cuidou da horta</h2>
         <p>{cena.dormiu ? <>Ela vigiou por {tempo} e foi dormir.</> : <>Você ficou {tempo} fora.</>} A sua parte: {quanto}.</p>
+        {cena.mel > 0 && <p>{fala(`As abelhas guardaram ${cena.mel > 1 ? `${cena.mel} {douradas}` : '{uma} {dourada}'}.`)}</p>}
         <div class="pe"><Botao foco aoClicar={avancar}>Pegar minha parte</Botao></div>
       </div>
     </Cortina>
@@ -336,6 +337,7 @@ function Replantio() {
         <p>Na lasanha, {proximo.feminino ? 'uma' : 'um'} {proximo.um} aprendeu direitinho como se faz. Se você replantar, é {proximo.feminino ? 'ela' : 'ele'} quem começa a próxima revolução.</p>
         <dl class="troca">
           <div><dt>Você ganha</dt><dd><strong>{n} sementes</strong>. Cada uma aumenta a produção em 10% pra sempre e compra genes no Banco Genético.</dd></div>
+          {e.ciclo === 1 && <div><dt>Vem junto</dt><dd>Quatro construções que esta horta nunca viu.</dd></div>}
           <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões, genes e a raposa.</dd></div>
           <div><dt>Fica pra trás</dt><dd>{fala('{Ls}')}, construções, melhorias e as doze regiões.</dd></div>
         </dl>

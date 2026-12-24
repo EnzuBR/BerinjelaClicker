@@ -60,8 +60,10 @@ export function Horta() {
   const melhorias = eco.melhoriasVisiveis(e).sort((a, b) => Number(b.id === pedida) - Number(a.id === pedida))
   const partes = eco.producaoPorConstrucao(e, f)
   const soma = partes.reduce((a, b) => a + b, 0)
-  const liberadas = CONSTRUCOES.filter((_, i) => eco.construcaoLiberada(e, i))
-  const trancada = CONSTRUCOES[liberadas.length]
+  // na ordem em que chegaram: as da segunda horta entram no meio das outras
+  const liberadas = CONSTRUCOES.map((c, i) => ({ c, i })).filter(({ i }) => eco.construcaoLiberada(e, i)).sort((a, b) => regiaoPraLiberar(a.i) - regiaoPraLiberar(b.i))
+  const proxima = CONSTRUCOES.findIndex((c, i) => !c.volta && !eco.construcaoLiberada(e, i))
+  const trancada = CONSTRUCOES[proxima]
   // abrir a aba não conta como mudança: ali ninguém tinha mirado em nada ainda
   const andou = useRef<{ lista: string | null; em: number }>({ lista: null, em: -Infinity })
   const cabem = vitrine()
@@ -103,23 +105,24 @@ export function Horta() {
       )}
 
       <ul class="prateleiras" aria-label="Construções">
-        {liberadas.map((c, i) => {
-          const qtd = ui.qtd === Infinity ? Math.max(1, eco.maximoCompravel(e, i)) : ui.qtd
+        {liberadas.map(({ c, i }) => {
+          const lotou = eco.cabem(e, i) < 1
+          const qtd = Math.max(1, eco.lote(e, i, ui.qtd))
           const custo = eco.custoConstrucao(e, i, qtd)
-          const pode = e.berinjelas >= custo
+          const pode = !lotou && e.berinjelas >= custo
           const tem = e.construcoes[i]
           const fatia = soma > 0 ? partes[i] / soma : 0
           return (
             <li key={c.id}>
-              <button type="button" class="item" data-item={c.id} aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
+              <button type="button" class={c.volta ? 'item item-volta' : 'item'} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
                 <span class="item-arte"><Sprite nome={c.sprite} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
-                  <span class="item-faz">{tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
+                  <span class="item-faz">{c.volta ? fala(c.volta.faz(Math.max(1, tem), f)) : tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
                   <span class="item-frase">{fala(fraseDa(c, e))}</span>
                 </span>
                 <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
-                <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />
+                {lotou ? <span class="preco">Lotou</span> : <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />}
               </button>
             </li>
           )
@@ -129,7 +132,7 @@ export function Horta() {
             <span class="item-arte"><Sprite nome={trancada.sprite} escala={trancada.sprite === 'c_predio' ? 1.5 : 2} apagado /></span>
             <span class="item-texto">
               <span class="item-nome">Encomenda a caminho</span>
-              <span class="item-faz">Chega depois que você derrotar {chefeNaFrase(regiaoPraLiberar(liberadas.length) - 1, e.ciclo)}.</span>
+              <span class="item-faz">Chega depois que você derrotar {chefeNaFrase(regiaoPraLiberar(proxima) - 1, e.ciclo)}.</span>
             </span>
           </li>
         )}

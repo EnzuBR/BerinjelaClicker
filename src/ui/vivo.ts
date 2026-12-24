@@ -29,8 +29,7 @@ export interface Aviso {
 type Recado = Omit<Aviso, 'id' | 'nasceu'>
 
 export interface Cumprida {
-  /** a que veio de fora da fila não tem */
-  numero: number | null
+  nome: string
   texto: string
   premio: number
   /** quantas saíram de uma vez */

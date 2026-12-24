@@ -1,8 +1,21 @@
-// As doze construções. As duas primeiras já vêm; cada chefe derrotado libera a seguinte.
-// Custo e produção saíram do simulador (npm run simular). Mexeu aqui, rode de novo.
+// As doze construções de sempre e as quatro que só existem na segunda horta. As duas primeiras já vêm; cada chefe derrotado libera a seguinte.
+// Custo e produção das doze saíram do simulador (npm run simular). Mexeu aqui, rode de novo.
+import type { Forca } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
+import { curto } from '../jogo/numeros'
 import { atoDaRegiao } from './regioes'
 import { ehSegunda, NA_BANCA } from './segunda'
+
+/** Só existe depois do primeiro replantio. Não colhe nada: mexe no que as outras fazem. */
+export interface DaVolta {
+  /** quantas regiões precisam ter caído no ciclo pra ela chegar */
+  desde: number
+  /** por quanto o preço multiplica a cada uma. O das outras é `CRESCIMENTO` */
+  cresce: number
+  maximo?: number
+  /** o que `n` delas fazem, com as melhorias que a pessoa tem */
+  faz: (n: number, f: Forca) => string
+}
 
 export interface Construcao {
   id: string
@@ -19,12 +32,13 @@ export interface Construcao {
   producao: number
   /** nome e piada de cada nível: 5, 20, 45, 75 e 110 unidades */
   niveis: [string, string][]
+  volta?: DaVolta
 }
 
 export const NIVEIS_EM = [5, 20, 45, 75, 110] as const
 export const CRESCIMENTO = 1.15
 
-export const CONSTRUCOES: Construcao[] = [
+const DE_SEMPRE: Construcao[] = [
   {
     id: 'mudinha', nome: 'Mudinha', plural: 'Mudinhas', sprite: 'c_mudinha',
     frase: 'Um pezinho de {l} num copo de requeijão.',
@@ -185,7 +199,48 @@ export const CONSTRUCOES: Construcao[] = [
   },
 ]
 
+const plural = (n: number, um: string, varios: string): string => `${curto(n)} ${n === 1 ? um : varios}`
+
+const DA_VOLTA: Construcao[] = [
+  {
+    id: 'composteira', nome: 'Composteira', plural: 'Composteiras', sprite: 'c_composteira',
+    frase: 'Come a horta velha e devolve a nova.',
+    viradas: [[2, 'Aceita casca, borra de café e opinião contrária.'], [3, 'Tudo vira adubo. Todos também.']],
+    custo: 500, producao: 0, niveis: [],
+    volta: { desde: 0, cresce: 1.8, faz: (n, f) => `A horta inteira rende +${curto(n * f.adubo * 100)}%` },
+  },
+  {
+    id: 'espantalho', nome: 'Espantalho', plural: 'Espantalhos', sprite: 'c_espantalho',
+    frase: 'Veste a roupa do governo passado. Serviu certinho.',
+    viradas: [[2, 'Fica de braços abertos. Chamam de liderança.'], [3, 'Não pisca. Foi escolhido por isso.']],
+    custo: 8e5, producao: 0, niveis: [],
+    volta: { desde: 2, cresce: 35, maximo: 10, faz: (n, f) => `${plural(n * f.presentes, 'construção', 'construções')} de graça por minuto` },
+  },
+  {
+    id: 'colmeia', nome: 'Colmeia', plural: 'Colmeias', sprite: 'c_colmeia',
+    frase: 'Guarda {dourada}, mel e mágoa.',
+    viradas: [[3, 'Agora só tem {uma rainha|um rei}. Não é a abelha.']],
+    custo: 3e10, producao: 0, niveis: [],
+    volta: { desde: 5, cresce: 220, maximo: 5, faz: (n) => `Guarda ${n === 1 ? '{uma} {dourada} que você perder' : `até ${n} {douradas} que você perder`}` },
+  },
+  {
+    id: 'maozinha', nome: 'Mãozinha', plural: 'Mãozinhas', sprite: 'c_maozinha',
+    frase: 'Clica por você. Você virou plateia.',
+    custo: 4e15, producao: 0, niveis: [],
+    volta: { desde: 8, cresce: 60, maximo: 5, faz: (n) => `${plural(n, 'clique', 'cliques')} por segundo na horta` },
+  },
+]
+
+/** O que ela diz quando o Espantalho dá a primeira. */
+export const PRIMEIRO_PRESENTE = 'Ele me deu um presente. Não perguntei de onde.'
+
+export const CONSTRUCOES: Construcao[] = [...DE_SEMPRE, ...DA_VOLTA]
 export const QTD_CONSTRUCOES = CONSTRUCOES.length
+export const QTD_DE_SEMPRE = DE_SEMPRE.length
+
+const INDICE: ReadonlyMap<string, number> = new Map(CONSTRUCOES.map((c, i) => [c.id, i]))
+export const indiceDa = (id: string): number => INDICE.get(id)!
+export const quantas = (e: Pick<Estado, 'construcoes'>, id: string): number => e.construcoes[indiceDa(id)]
 
 /** O que a banca diz de uma construção, no ponto da história em que a pessoa está. */
 export function fraseDa(c: Construcao, { ciclo, regioes, melhorias }: Pick<Estado, 'ciclo' | 'regioes' | 'melhorias'>): string {
@@ -198,4 +253,6 @@ export function fraseDa(c: Construcao, { ciclo, regioes, melhorias }: Pick<Estad
 }
 
 /** Quantas regiões precisam ter caído pra construção `i` aparecer na loja. */
-export const regiaoPraLiberar = (i: number): number => Math.max(0, i - 1)
+export const regiaoPraLiberar = (i: number): number => CONSTRUCOES[i].volta?.desde ?? Math.max(0, i - 1)
+/** As que aparecem na banca na hora em que a conta de regiões tomadas chega a `regioes`. */
+export const chegamCom = (regioes: number, ciclo: number): Construcao[] => CONSTRUCOES.filter((c, i) => regiaoPraLiberar(i) === regioes && (ciclo > 1 || !c.volta))

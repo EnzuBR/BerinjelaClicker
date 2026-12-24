@@ -1,11 +1,12 @@
 // O jogo tem hora: a campanha dura um dia de folga inteiro, cobra mais a cada região, e sempre tem o que comprar.
 import { describe, expect, it } from 'vitest'
+import { quantas } from '../src/dados/construcoes'
 import { GENES } from '../src/dados/genetica'
 import { MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
 import type { Estado } from '../src/jogo/estado'
 import type { Perfil } from '../src/jogo/palpite'
-import { guardaRoupa, simularCampanha } from '../src/jogo/robo'
+import { guardaRoupa, replantarPlantando, simularCampanha, type Resultado } from '../src/jogo/robo'
 
 const HORA = 3600
 const LENTO: Perfil = { cps: 4, reacao: 0.6, mira: 0.35, pontaria: 0.45 }
@@ -22,6 +23,8 @@ function comGenes(e: Estado, genes: string[]): Estado {
 
 describe('ritmo da campanha', () => {
   const partidas = [7, 21, 99].map((semente) => simularCampanha({ semente }))
+  /** os ciclos seguintes de quem gasta as sementes em gene, do segundo ao quinto */
+  const voltas = [2, 3, 4, 5].reduce<Resultado[]>((feitas, ciclo) => [...feitas, simularCampanha({ semente: 1000 * ciclo, estado: replantarPlantando((feitas.at(-1) ?? partidas[0]).estado) })], [])
 
   it('a história dura mais de oito horas e menos de dez', () => {
     for (const p of partidas) {
@@ -92,6 +95,22 @@ describe('ritmo da campanha', () => {
     expect(parte(['crioula', 'noturna', 'raiz_forte'])).toBeLessThan(0.35)
     expect(parte(['pular_novela'])).toBeLessThan(0.65)
     expect(parte([])).toBeLessThan(0.7)
+  })
+  it('cada ciclo é mais curto que o de antes, nenhum passa voando, e o Banco Genético não fecha antes do sexto', () => {
+    const horas = [partidas[0], ...voltas].map((p) => p.estado.tempoCiclo / HORA)
+    for (let i = 1; i < horas.length; i++) expect(horas[i], `ciclo ${i + 1}`).toBeLessThan(horas[i - 1])
+    expect(horas[1]).toBeGreaterThan(1.5)
+    expect(horas[1]).toBeLessThan(3.2)
+    expect(horas.at(-1)).toBeGreaterThan(0.7)
+    for (const p of voltas) {
+      expect(p.estado.regioes).toBe(12)
+      expect(p.estado.genes.length).toBeLessThan(GENES.length)
+      // o chefe que mudou de truque derruba uma vez ou outra, e não vira parede
+      expect(Math.max(...p.derrotas)).toBeLessThanOrEqual(6)
+    }
+    // a segunda horta existe, e quem joga nela usa
+    for (const id of ['composteira', 'espantalho', 'colmeia', 'maozinha']) expect(quantas(voltas[0].estado, id), id).toBeGreaterThanOrEqual(4)
+    expect(quantas(partidas[0].estado, 'composteira')).toBe(0)
   })
   it('quem já replantou muitas vezes não acha nem passeio nem parede', () => {
     const veterano = { ...partidas[0].estado, genes: GENES.map((g) => g.id) }

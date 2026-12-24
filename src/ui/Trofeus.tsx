@@ -25,7 +25,7 @@ export function Trofeus() {
       <ul class="estante">
         {ordem.map((c) => {
           const ok = tem.has(c.id)
-          const oculta = !ok && c.secreta
+          const oculta = !ok && (c.secreta || (c.volta && e.ciclo === 1))
           return (
             <li key={c.id} class={ok ? 'trofeu trofeu-ok' : 'trofeu'}>
               <span class="trofeu-icone"><Sprite nome={oculta ? 'i_cadeado' : c.icone} escala={oculta ? 2 : escalaDe(c.icone)} apagado={!ok && !oculta} /></span>

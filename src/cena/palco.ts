@@ -1,5 +1,6 @@
 // O canvas do jogo: escala em pixel inteiro, câmera, toque, tremor, troca de cena e filtros.
 import { PRAGAS } from '../dados/acontecimentos'
+import { CONSTRUCOES, PRIMEIRO_PRESENTE, quantas } from '../dados/construcoes'
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
 import { REGIOES } from '../dados/regioes'
@@ -155,6 +156,7 @@ export class Palco {
     else if (o === 'raposa') jogo.cutucarRaposa()
     else if (o === 'panetone') jogo.comerPanetone()
     else if (o === 'caso') jogo.abrirCaso()
+    else if (o === 'colmeia') jogo.usarMel()
     else if (o === 'heroi') jogo.clicar(x, y)
     else if ('bicho' in o) jogo.espantar(o.bicho)
     else jogo.pegarPingo(o.pingo)
@@ -209,8 +211,28 @@ export class Palco {
         part.numero(`+${curto(ev.valor)}`, ev.x * v.hw, ev.y - 8, '#e3c8ff')
         part.estilhaco(['#a689f2', '#6352ad', '#b9e06b'], ev.x * v.hw, ev.y, 7)
         break
+      case 'douradaFoi':
+        if (ev.guardou) fazenda.guardar()
+        break
+      case 'maozinha':
+        fazenda.clicaram(quantas(e, 'maozinha'))
+        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, 26, 124, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
+        if (ev.critico) part.soltar('p_estrela', 15, 138, 3)
+        break
+      case 'presente': {
+        // na briga e na conversa ele trabalha sem plateia
+        if (jogo.luta || jogo.cena || !fazenda.ganhar()) break
+        const [x, y] = fazenda.lugar('espantalho', v.hw)
+        if (e.opcoes.numeros) part.numero(`+1 ${falarAqui(CONSTRUCOES[ev.qual].nome)}`, x, y - 16, '#b9e06b', 1.6, 14) // embaixo do balão dela
+        if (ev.primeiro && !fazenda.falando(jogo)) fazenda.dizer(falarAqui(PRIMEIRO_PRESENTE), 4)
+        break
+      }
       case 'douradaPegou': {
         const [titulo, efeito] = DOURADA[ev.efeito]
+        if (ev.mel) {
+          const [x, y] = fazenda.lugar('colmeia', v.hw)
+          part.soltar('p_brilho', x, y - 38, 8, 'sobe', { total: 0.7 })
+        }
         part.soltar('p_estrela', 0, 110, 14)
         part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
         gritar(`${titulo}!`, ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito)

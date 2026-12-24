@@ -1,29 +1,39 @@
 // Jogador robô: mede o ritmo da campanha e calibra a economia.
 //   npm run simular               roda a campanha com os números atuais
 //   npm run simular -- calibrar   recalcula custos e vidas pros tempos-alvo (com `gravar` junto, escreve em src/dados)
+//   npm run simular -- voltas     o mesmo, só pros ciclos depois do primeiro
 //   npm run simular -- ciclos     segue jogando depois do replantio
 //   npm run simular -- inicio     linha do tempo dos primeiros minutos
 import { readFileSync, writeFileSync } from 'node:fs'
-import { CONSTRUCOES } from '../src/dados/construcoes'
+import { CONSTRUCOES, QTD_DE_SEMPRE } from '../src/dados/construcoes'
 import { MELHORIAS } from '../src/dados/melhorias'
 import { DUREZA, REGIOES } from '../src/dados/regioes'
 import { sementesDoReplantio } from '../src/jogo/campanha'
 import { curto, duracao } from '../src/jogo/numeros'
-import { ALVOS_MIN, calibrar, guardaRoupa, replantarPlantando, simularCampanha, type Resultado } from '../src/jogo/robo'
+import { ALVOS_MIN, calibrar, calibrarVoltas, guardaRoupa, replantarPlantando, simularCampanha, type Resultado } from '../src/jogo/robo'
 
 const quer = (nome: string): boolean => process.argv.includes(nome)
 const n = (v: number): string => (v < 1e5 ? String(v) : v.toExponential().replace('e+', 'e'))
+const DE_SEMPRE = CONSTRUCOES.slice(0, QTD_DE_SEMPRE)
+const DUREZA_NO_ARQUIVO = /(DUREZA: number\[\]\[\] = \[\n)[\s\S]*?(\n\]\n)/
+/** Uma linha por ciclo, do jeito que fica no arquivo. */
+const daDureza = (): string => DUREZA.map((linha) => `  [${linha.join(', ')}],`).join('\n')
 
 if (quer('calibrar')) {
   calibrar()
   console.log('construções')
-  for (const c of CONSTRUCOES) console.log(`  ${c.id.padEnd(12)} custo: ${n(c.custo)}, producao: ${n(c.producao)},`)
+  for (const c of DE_SEMPRE) console.log(`  ${c.id.padEnd(12)} custo: ${n(c.custo)}, producao: ${n(c.producao)},`)
   console.log('melhorias')
   for (const m of MELHORIAS) if (m.exige.regioes) console.log(`  ${m.id.padEnd(18)} ${n(m.custo)}`)
   console.log('regiões')
   for (const g of REGIOES) console.log(`  ${g.id.padEnd(12)} hp: [${g.hp.map(n).join(', ')}]`)
-  console.log(`dureza dos ciclos: ${JSON.stringify(DUREZA)}`)
+  console.log(`dureza dos ciclos\n${daDureza()}`)
   if (quer('gravar')) gravar()
+}
+if (quer('voltas')) {
+  calibrarVoltas()
+  console.log(`dureza dos ciclos\n${daDureza()}`)
+  if (quer('gravar')) trocar('regioes.ts', [[DUREZA_NO_ARQUIVO, daDureza()]])
 }
 
 /** Troca só os números, sem mexer no resto do arquivo. */
@@ -38,10 +48,10 @@ function trocar(arquivo: string, trocas: [RegExp, string][]): void {
 }
 
 function gravar(): void {
-  trocar('construcoes.ts', CONSTRUCOES.map((c) => [new RegExp(`(id: '${c.id}'[\\s\\S]*?custo: )[\\d.e]+, producao: [\\d.e]+(,)`), `${n(c.custo)}, producao: ${n(c.producao)}`]))
+  trocar('construcoes.ts', DE_SEMPRE.map((c) => [new RegExp(`(id: '${c.id}'[\\s\\S]*?custo: )[\\d.e]+, producao: [\\d.e]+(,)`), `${n(c.custo)}, producao: ${n(c.producao)}`]))
   trocar('regioes.ts', [
     ...REGIOES.map((g): [RegExp, string] => [new RegExp(`(id: '${g.id}', nome: '[^']*', lugar[\\s\\S]*?hp: \\[)[^\\]]*(\\])`), g.hp.map(n).join(', ')]),
-    [/(DUREZA: \[number, number\]\[\] = \[).*(\]\n)/, DUREZA.map((par) => `[${par.join(', ')}]`).join(', ')],
+    [DUREZA_NO_ARQUIVO, daDureza()],
   ])
   trocar('melhorias.ts', MELHORIAS.filter((m) => m.exige.regioes).map((m) => {
     const num = m.id.split('_')[1]

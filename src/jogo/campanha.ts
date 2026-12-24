@@ -2,22 +2,17 @@
 import { BONUS_POR_SEMENTE } from '../dados/genetica'
 import { DUREZA, QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { SKIN_DA_REGIAO, SKIN_DAS_TAMPINHAS, SKINS_DO_CICLO } from '../dados/skins'
-import { producaoBase, temGene, temRaposa } from './economia'
+import { producaoBase, tampinhas, temGene, temRaposa } from './economia'
 import { novoEstado, viu, type Estado } from './estado'
 import type { Jeito } from './luta'
 import { bonito } from './numeros'
 
 /**
  * A herança entra na conta: quem volta com mais sementes volta mais forte, e assim nenhum ciclo vira passeio nem parede.
- * O começo endurece menos, que a volta pelo bairro tem que ser rápida. E a última cozinha tem conta própria: lá não tem construção nova
- * pra estrear, a horta já não cresce como antes, e dois dedos a mais de dureza viram horas.
+ * No bairro ela pesa menos, que a volta por lá tem que ser rápida. O resto é o quanto a horta da volta cresce a mais, região por região (`DUREZA`).
  */
-function dureza(e: Estado, regiao: number): number {
-  const heranca = 1 + BONUS_POR_SEMENTE * e.sementesTotais
-  const [meio, fim] = DUREZA[Math.min(e.ciclo, DUREZA.length) - 1]
-  if (regiao === QTD_REGIOES - 1) return heranca * fim
-  return heranca ** Math.min(1, 0.35 + 0.09 * regiao) * meio ** Math.min(1, regiao / 5)
-}
+const dureza = (e: Estado, regiao: number): number => (1 + BONUS_POR_SEMENTE * e.sementesTotais) ** Math.min(1, 0.35 + 0.09 * regiao) * doCiclo(e)[regiao]
+const doCiclo = (e: Pick<Estado, 'ciclo'>): number[] => DUREZA[Math.min(e.ciclo, DUREZA.length) - 1]
 
 /** Quem está cercado enfraquece: 1% da resistência por minuto de jogo, até sobrar 40%. Perto do fim da região a horta quase não cresce mais, e sem isto quem clica devagar ficava preso. */
 export const cerco = (e: Estado): number => Math.min(0.6, e.cerco / 6000)
@@ -99,7 +94,6 @@ export const PREMIO_REVANCHE = 500
 export const revancheAberta = (e: Estado): boolean => e.ciclo > 1 || e.regioes >= QTD_REGIOES || viu(e, 'caso:revanche')
 /** Quem já caiu neste ciclo, e por isso tem o que cobrar. */
 export const caidos = (e: Estado): number[] => Array.from({ length: Math.min(e.regioes, REVANCHES) }, (_, regiao) => regiao)
-export const tampinhas = (e: Estado): number => e.bravas.filter((t) => t !== null).length
 
 /** A revanche não toma região nenhuma. `antes`: o recorde da pessoa contra ele, se já tinha um. */
 export function vencerRevanche(e: Estado, regiao: number, tempo: number): { gemas: number; antes: number | null; skin: string | null } {
@@ -113,12 +107,13 @@ export function vencerRevanche(e: Estado, regiao: number, tempo: number): { gema
   return { gemas, antes, skin }
 }
 
-/** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
-export const COLHEITA_REFERENCIA = 1.5e20
+/** Quanto precisa ter colhido pra receber o pacote básico de sementes. A horta da volta colhe mil vezes mais: sem contar isso, o segundo replantio pagava o Banco Genético inteiro. */
+export const colheitaReferencia = (e: Pick<Estado, 'ciclo'>): number => 1.5e20 * doCiclo(e)[QTD_REGIOES - 1]
 
+/** Doze no primeiro ciclo, e o pacote cresce duas por ciclo: quem segue replantando fecha o Banco Genético lá pelo sexto. */
 export function sementesDoReplantio(e: Estado): number {
   if (e.regioes < QTD_REGIOES) return 0
-  return Math.max(6, Math.floor(12 * (e.colhidas / COLHEITA_REFERENCIA) ** 0.22))
+  return Math.max(6, Math.floor((10 + 2 * e.ciclo) * (e.colhidas / colheitaReferencia(e)) ** 0.22))
 }
 
 /** Começa o próximo ciclo. O que é de verdade seu (gemas, skins, conquistas, sementes) fica. */

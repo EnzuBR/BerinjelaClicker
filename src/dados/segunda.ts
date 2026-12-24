@@ -237,6 +237,10 @@ export const NA_BANCA: Record<string, Partial<Record<2 | 3, string>>> = {
   ministerio: { 3: 'Agora é uma equipe multidisciplinar. O carimbo continua.' },
   satelite: { 3: 'Fotossíntese em órbita. Vê você porque você aceitou.' },
   planeta: { 3: 'E, por fim, se fez {a} {l}. Com termos de uso.' },
+  composteira: { 2: 'Economia circular: sai de você e volta pra mim.', 3: 'Aqui nada se perde. Nem os seus dados.' },
+  espantalho: { 2: 'Virou gerente. Já fazia exatamente isso.', 3: 'Trabalha de casa. A casa é a estaca.' },
+  colmeia: { 3: 'Cada picada vem com pesquisa de satisfação.' },
+  maozinha: { 3: 'Clica por você. O seu dedo foi buscar novos desafios.' },
 }
 
 /** O que passa no letreiro em cada ato (noticias.ts). */

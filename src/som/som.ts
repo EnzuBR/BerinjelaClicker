@@ -50,7 +50,7 @@ export type Efeito =
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
   | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'psiu' | 'apito' | 'praga' | 'ponto' | 'agora' | 'furia' | 'fogo'
-  | 'finta' | 'riso' | 'esforco'
+  | 'finta' | 'riso' | 'esforco' | 'abelhas'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -399,6 +399,11 @@ export class Som {
       // o vento da frigideira sem o ferro no fim: de ouvido também dá pra saber
       case 'finta': r({ dura: 0.2, volume: 0.3, tipo: 'bandpass', f: 500, ate: 2900, q: 1.6 }); break
       case 'riso': seq('p25', [79, 76, 79, 74], 0.075, 0.06, 0.08); break
+      // o zumbido vem chegando, e no fim ela cai no mel
+      case 'abelhas':
+        for (const [f, v] of [[196, 0.05], [203, 0.04]]) t({ onda: 'sawtooth', f, ate: f * 1.22, dura: 0.85, volume: v, ataque: 0.25, corpo: 0.7, vibrato: 0.05 })
+        t({ onda: 'sine', f: 420, ate: 760, dura: 0.07, volume: 0.17, corpo: 0.3, quando: 0.9 })
+        break
       case 'esforco': t({ onda: 'sawtooth', f: 118, ate: 166, dura: 0.7, volume: 0.09, ataque: 0.06, corpo: 0.9, vibrato: 0.07 }); break
       case 'arremesso': r({ dura: 0.18, volume: 0.45, tipo: 'bandpass', f: 600, ate: 2400, q: 2 }); break
       case 'splat': r({ dura: 0.18, volume: 0.28, tipo: 'lowpass', f: 1400, ate: 260 }); t({ onda: 'sine', f: 170, ate: 60, dura: 0.16, volume: 0.25 }); break

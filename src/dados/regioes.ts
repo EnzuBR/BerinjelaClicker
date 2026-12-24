@@ -292,8 +292,15 @@ export const REGIOES: Regiao[] = [
 export const QTD_REGIOES = REGIOES.length
 /** Na última cozinha ninguém comemora vitória nenhuma. */
 export const naCasaDela = (regiao: number): boolean => regiao === QTD_REGIOES - 1
-/** Quanto a resistência engrossa em cada ciclo, no meio do caminho e na última cozinha. Do 6º em diante é sempre igual. Também sai da calibração. */
-export const DUREZA: [number, number][] = [[1, 1], [2.4, 1.2], [5.2, 2.4], [6.6, 4.9], [7.9, 6], [12, 6.3]]
+/** Quanto a resistência de cada região engrossa em cada ciclo. Do 6º em diante é sempre igual. Também sai da calibração. */
+export const DUREZA: number[][] = [
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  [6, 8.1, 43, 210, 75, 530, 270, 690, 460, 1000, 1000, 1200],
+  [13, 35, 99, 620, 420, 650, 560, 470, 870, 1000, 980, 1000],
+  [240, 980, 2400, 3400, 1500, 1500, 2000, 2400, 1100, 2600, 650, 1000],
+  [5300, 14000, 27000, 64000, 27000, 29000, 22000, 18000, 19000, 7800, 15000, 10000],
+  [29000, 42000, 71000, 230000, 56000, 61000, 45000, 38000, 29000, 53000, 44000, 19000],
+]
 export const TEMPO_ESCARAMUCA = 30
 
 export const NOME_ATO: Record<1 | 2 | 3, string> = { 1: 'O Bairro', 2: 'O Brasil', 3: 'O Mundo' }

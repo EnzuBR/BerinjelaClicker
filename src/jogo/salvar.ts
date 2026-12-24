@@ -1,13 +1,14 @@
 // Salvar, carregar, exportar e importar. Tudo que entra passa por `higienizar`: save velho, torto ou
 // editado na mão não pode derrubar o jogo.
 import { CONQUISTA } from '../dados/conquistas'
+import { CONSTRUCOES, quantas } from '../dados/construcoes'
 import { FATIAS } from '../dados/datas'
 import { valeDesafio } from '../dados/desafio'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
-import { COLHEITA_REFERENCIA } from './campanha'
-import { CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
+import { colheitaReferencia } from './campanha'
+import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -16,6 +17,7 @@ const numero = (v: unknown, padrao = 0, min = 0, max = 1e300): number => (typeof
 const inteiro = (v: unknown, padrao = 0, min = 0, max = 1e9): number => Math.floor(numero(v, padrao, min, max))
 const textos = (v: unknown, vale: (s: string) => boolean = () => true): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string' && s.length < 80 && vale(s)))] : []
+const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 /** Um número por região, ou nada. */
 const marcas = (v: unknown): (number | null)[] => Array.from({ length: 12 }, (_, i) => (Array.isArray(v) && numero(v[i])) || null)
 
@@ -35,13 +37,16 @@ export function higienizar(bruto: unknown): Estado | null {
   const e = novoEstado()
   e.berinjelas = numero(bruto.berinjelas)
   e.colhidas = Math.max(e.berinjelas, numero(bruto.colhidas))
-  // zerou quando a campanha era mais curta e ainda não replantou: a conta das sementes mudou, e o que já estava prometido não
-  if (!('apanhou' in bruto) && bruto.regioes === 12) e.colhidas *= COLHEITA_REFERENCIA / 1e19
+  e.ciclo = inteiro(bruto.ciclo, 1, 1)
+  // zerou quando a campanha era mais curta, ou o ciclo rendia menos, e ainda não replantou: a conta das sementes mudou, e o que já estava prometido não
+  if (!('deGraca' in bruto) && bruto.regioes === 12) e.colhidas *= colheitaReferencia(e) / ('apanhou' in bruto ? 1.5e20 : 1e19)
   e.colhidasSempre = Math.max(e.colhidas, numero(bruto.colhidasSempre))
   e.cliquesCiclo = numero(bruto.cliquesCiclo)
   e.gemas = numero(bruto.gemas)
-  const quantas = Array.isArray(bruto.construcoes) ? bruto.construcoes : []
-  e.construcoes = e.construcoes.map((_, i) => inteiro(quantas[i], 0, 0, 5000))
+  const [construcoes, deGraca] = [lista(bruto.construcoes), lista(bruto.deGraca)]
+  e.construcoes = CONSTRUCOES.map((c, i) => inteiro(construcoes[i], 0, 0, c.volta?.maximo ?? 5000))
+  e.deGraca = e.construcoes.map((n, i) => inteiro(deGraca[i], 0, 0, n))
+  e.mel = inteiro(bruto.mel, 0, 0, quantas(e, 'colmeia'))
   e.melhorias = textos(bruto.melhorias, (id) => MELHORIA.has(id))
   e.lembranca = textos(bruto.lembranca, (id) => MELHORIA.has(id))
   e.regioes = inteiro(bruto.regioes, 0, 0, 12)
@@ -50,7 +55,6 @@ export function higienizar(bruto: unknown): Estado | null {
   e.cerco = numero(bruto.cerco)
   e.briga = bruto.briga === 'valendo' || bruto.briga === 'decidida' ? bruto.briga : null
   e.historia = historiaPendente(bruto.historia, e.regioes)
-  e.ciclo = inteiro(bruto.ciclo, 1, 1)
   e.sementesTotais = inteiro(bruto.sementesTotais)
   e.sementes = Math.min(e.sementesTotais, inteiro(bruto.sementes))
   e.genes = textos(bruto.genes, (id) => GENES.some((g) => g.id === id))
@@ -59,12 +63,14 @@ export function higienizar(bruto: unknown): Estado | null {
   else if (!('briga' in bruto) && e.melhorias.includes('raposa')) e.melhorias.push('turno_1', 'turno_2')
   e.missao = inteiro(bruto.missao)
   e.missaoBase = numero(bruto.missaoBase)
+  e.proposito = inteiro(bruto.proposito)
+  e.propositoBase = numero(bruto.propositoBase)
   e.conquistas = textos(bruto.conquistas, (id) => CONQUISTA.has(id))
   e.trofeusVistos = inteiro(bruto.trofeusVistos, e.conquistas.length, 0, e.conquistas.length)
   e.skins = [...new Set(['beri', ...textos(bruto.skins, (id) => SKIN.has(id))])]
   e.skin = typeof bruto.skin === 'string' && e.skins.includes(bruto.skin) ? bruto.skin : 'beri'
-  e.bonus = (Array.isArray(bruto.bonus) ? bruto.bonus : []).filter(
-    (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) < 600 && numero(b.total) > 0,
+  e.bonus = lista(bruto.bonus).filter(
+    (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) <= BONUS_MAXIMO && numero(b.total) > 0,
   )
   e.proximaDourada = numero(bruto.proximaDourada, DOURADA_VEM.primeira, 0, 300)
   e.proximoCaso = numero(bruto.proximoCaso, CASO_VEM.primeiro, 0, CASO_VEM.ate)

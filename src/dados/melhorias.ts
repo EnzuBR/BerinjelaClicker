@@ -1,5 +1,5 @@
 // Melhorias: tudo que se compra uma vez só.
-import { CONSTRUCOES, CRESCIMENTO, NIVEIS_EM } from './construcoes'
+import { CONSTRUCOES, CRESCIMENTO, indiceDa, NIVEIS_EM } from './construcoes'
 import { bonito } from '../jogo/numeros'
 
 export type Efeito =
@@ -16,6 +16,17 @@ export type Efeito =
   | { tipo: 'douradaDuracao'; vezes: number }
   /** toma conta da horta com o jogo fechado, por estas horas (economia.ts, `turnoDaRaposa`) */
   | { tipo: 'vigia'; horas: number }
+  // as da segunda horta
+  /** cada Composteira, e cada Espantalho, vale por tantos */
+  | { tipo: 'adubo'; vezes: number }
+  | { tipo: 'presentes'; vezes: number }
+  /** quanto dura a mais o que sai da Colmeia */
+  | { tipo: 'propolis'; vezes: number }
+  /** as abelhas não param quando o jogo fecha */
+  | { tipo: 'abelhas' }
+  | { tipo: 'luva' }
+  /** quanto cada tampinha de revanche soma na produção */
+  | { tipo: 'ima'; soma: number }
 
 export interface Melhoria {
   id: string
@@ -27,7 +38,7 @@ export interface Melhoria {
   custo: number
   efeito: Efeito
   /** condições pra aparecer na loja */
-  exige: { construcao?: [number, number]; regioes?: number; cliques?: number; melhoria?: string }
+  exige: { construcao?: [number, number]; regioes?: number; cliques?: number; melhoria?: string; ciclo?: number }
 }
 
 const NOME_NIVEL = ['I', 'II', 'III', 'IV', 'V']
@@ -131,5 +142,23 @@ const deSinergia: Melhoria[] = [
   sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 3.1e16),
 ]
 
-export const MELHORIAS: Melhoria[] = [...deClique, ...daRaposa, ...gerais, ...deSinergia, ...deConstrucao]
+/** As da segunda horta. Quase todas pedem uma construção que só existe nela. */
+const daVolta = (id: string, nome: string, faz: string, piada: string, custo: number, efeito: Efeito, dona: string, quantas: number): Melhoria => ({
+  id, nome, faz, piada, custo, efeito, icone: `c_${dona}`, exige: { construcao: [indiceDa(dona), quantas] },
+})
+const adubo: Efeito = { tipo: 'adubo', vezes: 2 }
+const presentes: Efeito = { tipo: 'presentes', vezes: 2 }
+const deVolta: Melhoria[] = [
+  daVolta('minhoca', 'Minhoca registrada', 'Composteiras rendem o dobro', 'Carteira assinada. Ela não tem bolso.', 3e4, adubo, 'composteira', 5),
+  daVolta('borra', 'Borra de café', 'Composteiras rendem o dobro', 'É o café do Fazendeiro. Ele ainda estava tomando.', 4e7, adubo, 'composteira', 15),
+  daVolta('chorume', 'Chorume gourmet', 'Composteiras rendem o dobro', 'Notas de casca, com final de arrependimento.', 1.5e11, adubo, 'composteira', 30),
+  daVolta('cracha', 'Crachá de gerente', 'Espantalhos trabalham o dobro', 'Trabalhar é modo de dizer.', 1.5e9, presentes, 'espantalho', 2),
+  daVolta('cadeira', 'Cadeira giratória', 'Espantalhos trabalham o dobro', 'Ele não senta. Mas gira.', 6e13, presentes, 'espantalho', 5),
+  daVolta('abelhas', 'Turno da noite', 'Com o jogo fechado, a Colmeia guarda {uma} {dourada} por hora', 'A rainha assinou por todas.', 8e11, { tipo: 'abelhas' }, 'colmeia', 1),
+  daVolta('propolis', 'Própolis', 'O que sai da Colmeia dura 50% mais', 'Arde. É assim que você sabe que funciona.', 1.5e17, { tipo: 'propolis', vezes: 1.5 }, 'colmeia', 3),
+  daVolta('luva', 'Luva de Boxe', 'Mãozinhas também acertam crítico', 'O carinho mudou de categoria.', 1.5e19, { tipo: 'luva' }, 'maozinha', 2),
+  { id: 'ima', nome: 'Ímã de geladeira', faz: 'Cada tampinha de revanche rende +3% de produção', piada: 'Segura as tampinhas, a conta de luz e a casa.', icone: 'i_tampinha', custo: 1.5e9, efeito: { tipo: 'ima', soma: 0.03 }, exige: { ciclo: 2, regioes: 4 } },
+]
+
+export const MELHORIAS: Melhoria[] = [...deClique, ...daRaposa, ...gerais, ...deSinergia, ...deVolta, ...deConstrucao]
 export const MELHORIA: ReadonlyMap<string, Melhoria> = new Map(MELHORIAS.map((m) => [m.id, m]))

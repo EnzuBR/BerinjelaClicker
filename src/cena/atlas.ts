@@ -121,6 +121,8 @@ export const rampaDoPoder = (): [number, number, number][] =>
 
 const GENTE = /^(inimigo|neide|osvaldo|jair|gaston|kleber|jurado|agro|deputado|combo|nonna|fouet|visita)_/
 const DO_PODER = /^(c_|celeiro_|pe_|praga_|projetil_|i_berinjela|i_semente|p_petala|pino_conquistada)/
+/** a casca que virou adubo e a farda que o espantalho herdou */
+const DE_QUEM_CAIU = /^c_(composteira|espantalho)/
 
 function repintarAtlas(poder: Legume, deposto: Legume): Tela {
   const [t, g] = novaTela(atlasOriginal.width, atlasOriginal.height)
@@ -146,7 +148,7 @@ function repintarAtlas(poder: Legume, deposto: Legume): Tela {
           d[i] = novo >> 16
           d[i + 1] = (novo >> 8) & 255
           d[i + 2] = novo & 255
-        } else tingirRoxo(d, i, poder)
+        } else tingirRoxo(d, i, DE_QUEM_CAIU.test(nome) ? deposto : poder)
       }
     }
   }

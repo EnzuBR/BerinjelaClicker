@@ -1,10 +1,10 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
 import type { Visitante } from '../dados/acontecimentos'
-import { CONSTRUCOES } from '../dados/construcoes'
+import { quantas } from '../dados/construcoes'
 import { ehNatal, FATIAS } from '../dados/datas'
 import { FIGURANTES, nomeNaProsa, placaMudou, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
-import { MISSAO_PLACA } from '../dados/missoes'
+import { pedeAPlaca } from '../dados/missoes'
 import { atoDaRegiao, type Fala, type Rosto } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
 import { caminho, naFrente, type Bicho, type Caso, type Praga } from '../jogo/casos'
@@ -20,7 +20,6 @@ import { tecla } from './tecla'
 import { letreiro } from './texto'
 import { BAYER, type Visao } from './visao'
 
-const I = Object.fromEntries(CONSTRUCOES.map((c, i) => [c.id, i])) as Record<string, number>
 const CHAO = 156
 
 /** Número repetível entre 0 e 1 a partir de um índice: dá posição fixa pra cada enfeite. */
@@ -57,8 +56,12 @@ const APAGADAS = ['#7c2a44', '#8a6c2c', '#38703e', '#34588a']
 const TELHADO = [[-19, -26], [-16, -32], [-13, -37], [-7, -41], [0, -44], [7, -41], [13, -37], [16, -32], [19, -26]]
 /** de um mourão da cerca ao outro */
 const VAO = 14
+/** quanto as abelhas levam pra trazer a dourada que ia se perder */
+const CARGA = 0.9
+/** e de quanto em quanto tempo se conta o que o Espantalho deu: com muitos deles é um atrás do outro */
+const PRESENTES = 4
 
-export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | 'caso' | 'panetone' | { pingo: number } | { bicho: number }
+export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | 'caso' | 'panetone' | 'colmeia' | { pingo: number } | { bicho: number }
 
 /** A conversa que acontece na horta: as falas até a de agora, e quantas letras dela já saíram. */
 export interface Prosa {
@@ -82,7 +85,7 @@ export class Fazenda {
   /** onde a dourada da vez aparece nesta tela */
   private vaga: { de: Dourada; x: number; y: number } | null = null
   /** último toque nos cantos que abrem alguma coisa */
-  private toques = { visita: -9, caso: -9, placa: -9 }
+  private toques = { visita: -9, caso: -9, placa: -9, colmeia: -9 }
   /** quem apareceu, do jeito que se vê: chegando, parado ou já de saída, depois que o jogo dispensou */
   private ator: { sprite: string; entrou: number; saiu: number } | null = null
   /** este não saiu andando */
@@ -93,6 +96,12 @@ export class Fazenda {
   /** qual dos três amigos está na turma agora, e onde ele está pisando */
   private amigo: { quem: number; x: number; y: number } | null = null
   private papo = { resta: 0, espera: 0, vez: 0, fala: '' }
+  /** a dourada que as abelhas estão trazendo: de onde ela saiu, e há quanto tempo */
+  private carga: { x: number; y: number; desde: number } | null = null
+  /** há quantos segundos as Mãozinhas clicaram, e quantas são */
+  private maos = { desde: 9, quantas: 1 }
+  /** há quanto tempo o Espantalho deu alguma coisa */
+  private deu = PRESENTES
 
   constructor() {
     quandoPintar(() => this.nuvens.clear())
@@ -122,7 +131,20 @@ export class Fazenda {
   }
   /** Começou uma briga: quem estava na horta não fica pra se despedir. */
   esvaziar(): void {
-    this.ator = null
+    this.ator = this.carga = null
+  }
+  /** Ela não se perdeu: vai pra Colmeia no colo das abelhas. */
+  guardar(): void {
+    if (this.vaga) this.carga = { x: this.vaga.x, y: this.vaga.y, desde: 0 }
+  }
+  clicaram(maos: number): void {
+    this.maos = { desde: 0, quantas: maos }
+  }
+  /** O Espantalho deu mais uma. Devolve se dá tempo de ler o que foi. */
+  ganhar(): boolean {
+    if (this.deu < PRESENTES) return false
+    this.deu = 0
+    return true
   }
   /** Tocaram nela antes de ela terminar de falar: o toque só apressa a fala, e aí aparece a plaquinha. Devolve se foi esse o caso. */
   apressar(q: Visita): boolean {
@@ -139,8 +161,11 @@ export class Fazenda {
   lugar(id: string, hw: number): [number, number] {
     // a visita para entre a barraca e a Beri; se a tela é estreita demais, só tem lugar na frente da barraca
     const larga = hw >= 88
+    // o que é da segunda horta fica do lado dela, sem encostar e sem ir parar longe
+    const perto = (fx: number, de: number, ate: number): number => Math.max(de, Math.min(ate, fx * hw)) / hw
     const f: Record<string, [number, number]> = {
       predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
+      espantalho: [-perto(0.46, 32, 78), 150], composteira: [-perto(0.36, 36, 52), 159], colmeia: [perto(0.5, 40, 80), 149], maozinha: [perto(0.36, 36, 46), 163],
       planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [larga ? -0.5 : -0.64, 167], caso: [larga ? 0.5 : 0.64, 173],
     }
     const [fx, y] = f[id]
@@ -179,7 +204,7 @@ export class Fazenda {
     if (d) {
       const o = this.ondeDourada(d, v)
       if (Math.hypot(o.x - x, o.y - y) < 20) {
-        this.toques = { visita: v.t, caso: v.t, placa: v.t }
+        this.toques = { visita: v.t, caso: v.t, placa: v.t, colmeia: v.t }
         return 'dourada'
       }
     }
@@ -197,6 +222,8 @@ export class Fazenda {
     const [kx, ky] = this.lugar('caso', hw)
     const { caso } = jogo
     if (Math.abs(x - kx) < 22 && y > ky - 13 - (caso ? peDe(caso.sprite) : 39) && this.deProposito('caso', v.t) && caso && !caso.aberto && caso.idade > CHEGOU) return 'caso'
+    const [mx, my] = this.lugar('colmeia', hw)
+    if (jogo.e.mel && Math.abs(x) > 17 && Math.abs(x - mx) < 20 && y > Math.max(v.cartao, my - 48) && y < my + 3 && this.deProposito('colmeia', v.t)) return 'colmeia'
     const [cx, cy] = this.lugar('celeiro', hw)
     // no celular o cartão da missão cobre o celeiro: aí é no aviso que se toca
     const pe = this.placaChama(jogo) ? Math.max(cy + 3, v.cartao + 20) : cy + 3
@@ -211,7 +238,7 @@ export class Fazenda {
   }
 
   /** Quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá querendo. */
-  private deProposito(canto: 'visita' | 'caso' | 'placa', t: number): boolean {
+  private deProposito(canto: keyof Fazenda['toques'], t: number): boolean {
     const vale = t - this.toques[canto] >= 0.5
     this.toques[canto] = t
     return vale
@@ -219,7 +246,7 @@ export class Fazenda {
 
   /** A placa mudou e a pessoa ainda não releu, ou é a missão que manda ler. Com alguém esperando resposta, ela espera também. */
   private placaChama({ e, caso, noTitulo }: Jogo): boolean {
-    return !noTitulo && !caso && (e.missao === MISSAO_PLACA || placaMudou(e))
+    return !noTitulo && !caso && (pedeAPlaca(e) || placaMudou(e))
   }
 
   /** Cada praga vai do seu jeito: a formiga pelo chão, o gafanhoto aos pulos, o boato pelo ar. x e y são do meio do quadro. */
@@ -252,13 +279,15 @@ export class Fazenda {
     const { g, hw, t, dt, jogo, part } = v
     const e = jogo.e
     const ato = atoDaRegiao(e.regioes)
-    const tem = (id: string): number => e.construcoes[I[id]]
+    const tem = (id: string): number => quantas(e, id)
     this.batida += dt
     this.semClicar += dt
     this.falaResta -= dt
     this.raposaAcordada -= dt
     this.papo.resta -= dt
     this.papo.espera -= dt
+    this.maos.desde += dt
+    this.deu += dt
     this.prosa = prosa
     if (prosa) this.semClicar = this.falaResta = 0
     this.entrarEmCena(v)
@@ -273,18 +302,21 @@ export class Fazenda {
     // fundo pra frente, por ordem de profundidade
     const fila: [number, () => void][] = []
     const por = (y: number, f: () => void): void => { fila.push([y, f]) }
-    const predios: [string, string][] = [['predio', 'c_predio'], ['ministerio', 'c_ministerio'], ['tv', 'c_tv'], ['boteco', 'c_boteco'], ['robo', 'c_robo'], ['barraca', 'c_barraca'], ['estufa', 'c_estufa']]
-    for (const [id, sprite] of predios) {
+    for (const id of ['predio', 'ministerio', 'tv', 'boteco', 'robo', 'barraca', 'estufa', 'espantalho', 'composteira', 'colmeia']) {
       if (!tem(id)) continue
+      const sprite = `c_${id}`
       const [x, y] = this.lugar(id, hw)
-      const pulo = id === 'robo' && !v.calmo && Math.floor(t * 3) % 2 ? 1 : 0
+      const pulo = v.calmo ? 0 : id === 'robo' ? Math.floor(t * 3) % 2 : id === 'espantalho' && this.deu < 0.25 ? 2 : 0
       por(y, () => {
-        sombra(g, x, y, QUADROS[sprite][2] - 4)
+        sombra(g, x, y, id === 'espantalho' ? 14 : QUADROS[sprite][2] - 4)
         noChao(g, sprite, x, y - pulo)
         if (id === 'tv' && Math.floor(t * 5) % 7 === 0) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x - 11, y - 28, 22, 13) }
         if (id === 'predio' && !v.calmo) { g.fillStyle = '#ffe36b'; const k = Math.floor(t * 0.7); g.fillRect(x - 6 + (k % 3) * 5, y - 14 - (Math.floor(k * 1.7) % 6) * 5, 2, 2) }
+        if (id === 'composteira' && !v.calmo && Math.random() < dt * 0.7) part.soltar('p_fumaca', x + Math.random() * 6, y - 28, 1, 'sobe', { vx: 0, vy: -10, total: 0.9 })
+        if (id === 'colmeia') this.abelhas(v, x, y - 20, Math.min(5, 1 + tem(id)))
       })
     }
+    if (tem('maozinha')) por(this.lugar('maozinha', hw)[1], () => this.maozinha(v))
     const [cx, cy] = this.lugar('celeiro', hw)
     por(cy, () => {
       sombra(g, cx, cy, 40)
@@ -605,6 +637,82 @@ export class Fazenda {
     }
   }
 
+  /** Em volta da Colmeia, cada uma no seu caminho. */
+  private abelhas({ g, t, calmo }: Visao, x: number, y: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      const a = calmo ? i * 2.4 : t * (1.3 + (i % 3) * 0.4) + i * 2.4
+      noMeio(g, `abelha_${calmo ? 0 : Math.floor(t * 14 + i) % 2}`, x + Math.cos(a) * 19, y + Math.sin(a * 1.6 + i) * 11, Math.sin(a) > 0)
+    }
+  }
+
+  /** Quanto a mão já recolheu, de 0 (encostada nela) a 1. No segundo de cada rodada, cada Mãozinha encosta uma vez. */
+  private get recuo(): number {
+    const { desde, quantas } = this.maos
+    const k = desde < 1 ? (desde * quantas) % 1 : 1
+    return k < 0.35 ? k / 0.35 : k > 0.7 ? (1 - k) / 0.3 : 1
+  }
+
+  /** O braço dobra no cotovelo enquanto recolhe. */
+  private maozinha({ g, hw, calmo, jogo: { e } }: Visao): void {
+    const [x, y] = this.lugar('maozinha', hw)
+    const luva = e.melhorias.includes('luva')
+    // o ombro é a bola que está desenhada em mao_pe
+    const [ox, oy] = [x + 0.5, y - 25]
+    const ponta = 13 + (calmo ? 0 : Math.round(this.recuo * (luva ? 9 : 6)))
+    const punho = ponta + 18
+    const meio = (ox - punho) / 2
+    const [cx, cy] = [punho + meio, oy - Math.sqrt(Math.max(9, 81 - meio * meio))]
+    sombra(g, x, y, 18)
+    for (const [cor, grossura] of [['#231c35', 4], ['#8ba0bd', 2]] as const) {
+      risco(g, ox, oy, cx, cy, cor, grossura)
+      risco(g, cx, cy, punho, oy + 1, cor, grossura)
+    }
+    noChao(g, 'mao_pe', x, y)
+    desenhar(g, luva ? 'mao_luva' : 'mao_dedo', ponta, oy - 7)
+  }
+
+  /** A `i`-ésima de `n`, em leque por cima da Colmeia e embaixo do cartão da missão. */
+  private ondeMel(i: number, n: number, v: Visao): { x: number; y: number } {
+    const [x, y] = this.lugar('colmeia', v.hw)
+    const dx = (i - (n - 1) / 2) * 9
+    return { x: x + dx, y: Math.max(v.cartao + 9, y - 41) + Math.abs(dx) * 0.2 + (v.calmo ? 0 : Math.sin(v.t * 3 + i * 1.4) * 1.5) }
+  }
+
+  /** As que a Colmeia guardou, com a borda clara de tudo que é pra pegar. A que ia se perder chega no colo das abelhas. */
+  private guardadas(v: Visao): void {
+    const { g, hw, t, dt, jogo, calmo, part } = v
+    const { mel, contadores } = jogo.e
+    if (this.carga && (calmo || !mel || (this.carga.desde += dt) > CARGA)) {
+      this.carga = null
+      if (mel) {
+        const o = this.ondeMel(mel - 1, mel, v)
+        part.soltar('p_brilho', o.x, o.y, 5, 'sobe', { total: 0.6 })
+      }
+    }
+    if (!mel) return
+    const { carga } = this
+    for (let i = 0; i < mel - (carga ? 1 : 0); i++) {
+      const o = this.ondeMel(i, mel, v)
+      comBorda(g, 'douradinha', o.x, o.y)
+    }
+    if (carga) {
+      const k = carga.desde / CARGA
+      const o = this.ondeMel(mel - 1, mel, v)
+      const x = carga.x + (o.x - carga.x) * k
+      const y = carga.y + (o.y - carga.y) * k - Math.sin(Math.PI * k) * 12
+      const q = QUADROS.dourada
+      const [w, h] = [Math.round(q[6] * (1 - 0.55 * k)), Math.round(q[7] * (1 - 0.55 * k))]
+      g.drawImage(quadroSolto('dourada'), Math.round(x - w / 2), Math.round(y - h / 2), w, h)
+      for (const lado of [0, 1]) noMeio(g, `abelha_${Math.floor(t * 14 + lado) % 2}`, x + (lado - 0.5) * (w + 2), y - h / 2 + 1, o.x < x)
+      return
+    }
+    if (this.prosa || jogo.noTitulo) return
+    const { x, y } = this.ondeMel(mel - 1, mel, v)
+    // no teclado, o X vai primeiro no que está mais perto de se perder
+    if (v.tecla) { if (!jogo.dourada && !jogo.pingos.length && !jogo.praga && !jogo.caso && !this.placaChama(jogo)) tecla(g, 'X', Math.min(x + 13, hw - 7), y) }
+    else if (!contadores.mel) noMeio(g, 'i_clique', x + 8, y + 10 + (calmo ? 0 : (Math.floor(t * 3) % 2) * 2))
+  }
+
   /** De tempos em tempos uma berinjelinha salta de quem está produzindo. */
   private frutos(v: Visao, tem: (id: string) => number): void {
     if (v.calmo) return
@@ -655,6 +763,9 @@ export class Fazenda {
       case 'danca': dx = Math.round(3 * Math.sin(2 * Math.PI * k) * (k < 1 ? 1 : 0)); vira = this.batidas % 2 === 1; dy = -3 * onda; break
     }
     if (this.vez === 'beri' && !v.calmo) dy -= saltinho(t)
+    // a Mãozinha empurra, mas não acorda ninguém
+    const { desde, quantas: maos } = this.maos
+    if (!v.calmo && desde < 1 && (desde * maos) % 1 < 0.3) dx--
     // respiração: um pixel pra cima, um pra baixo
     if (!v.calmo && k >= 1 && s.reacao !== 'flutua') sy -= Math.sin(t * (dormindo ? 1.4 : 2.6)) > 0 ? 0 : 1 / LADO
     sombra(g, 0, CHAO + 1, s.reacao === 'flutua' ? 18 : 24)
@@ -695,6 +806,7 @@ export class Fazenda {
 
   douradas(v: Visao): void {
     const { g, hw, t, jogo, part } = v
+    this.guardadas(v)
     for (const p of jogo.pingos) comBorda(g, `projetil_${p.id % 4}`, p.x * hw, p.y)
     const d = jogo.dourada
     const daVez = v.tecla ? jogo.pingos.filter((p) => p.y > 40).sort((a, b) => b.y - a.y)[0] : undefined
@@ -724,6 +836,13 @@ export class Fazenda {
 
 /** Quem está falando não para quieto. */
 const saltinho = (t: number): number => Math.round(Math.abs(Math.sin(t * 9)) * 2)
+
+/** Uma linha grossa, de ponto em ponto: com a do canvas ela sairia borrada. */
+function risco(g: Pincel, x0: number, y0: number, x1: number, y1: number, cor: string, grossura: number): void {
+  const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1))
+  g.fillStyle = cor
+  for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n) - grossura / 2, Math.round(y0 + ((y1 - y0) * i) / n) - grossura / 2, grossura, grossura)
+}
 
 /** Com a borda clara dá pra ver o que é pra pegar no meio de tanta lavoura. */
 function comBorda(g: Pincel, nome: string, x: number, y: number, espelhar = false): void {

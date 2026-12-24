@@ -1,13 +1,16 @@
 // A conta da fazenda. Funções puras sobre o Estado: o jogo, os testes e o simulador usam as mesmas.
-import { CONSTRUCOES, CRESCIMENTO, regiaoPraLiberar } from '../dados/construcoes'
+import { CONSTRUCOES, CRESCIMENTO, quantas, regiaoPraLiberar } from '../dados/construcoes'
 import { BONUS_POR_SEMENTE } from '../dados/genetica'
 import { MELHORIA, MELHORIAS, type Melhoria } from '../dados/melhorias'
 import type { Estado, TipoBonus } from './estado'
+import { escolher, type Sorteio } from './numeros'
 
 export const SAFRA_VEZES = 7
 export const DEDO_VEZES = 20
 export const XEPA_DESCONTO = 0.75
 export const POR_CONQUISTA = 0.01
+/** o que uma Composteira soma na horta inteira, sem melhoria nenhuma */
+const POR_COMPOSTEIRA = 0.05
 
 const tem = (lista: string[], id: string): boolean => lista.includes(id)
 export const temGene = (e: Estado, id: string): boolean => tem(e.genes, id)
@@ -29,12 +32,22 @@ export interface Forca {
   cascaGrossa: boolean
   douradaFrequencia: number
   douradaDuracao: number
+  /** o que cada Composteira soma na horta inteira */
+  adubo: number
+  /** quantas construções cada Espantalho arruma por minuto */
+  presentes: number
+  propolis: number
+  abelhas: boolean
+  luva: boolean
 }
+
+/** Quantas tampinhas de revanche a pessoa já juntou. */
+export const tampinhas = (e: Estado): number => e.bravas.filter((t) => t !== null).length
 
 export function forca(e: Estado): Forca {
   const f: Forca = {
     construcao: CONSTRUCOES.map(() => 1), sinergia: [], tudo: 1, clique: 1, cliquePct: 0, cliqueTotal: 1, ataque: 1, tempoLuta: 0, critico: 0,
-    cascaGrossa: false, douradaFrequencia: 1, douradaDuracao: 1,
+    cascaGrossa: false, douradaFrequencia: 1, douradaDuracao: 1, adubo: POR_COMPOSTEIRA, presentes: 1, propolis: 1, abelhas: false, luva: false,
   }
   for (const id of e.melhorias) {
     const ef = MELHORIA.get(id)?.efeito
@@ -51,8 +64,15 @@ export function forca(e: Estado): Forca {
       case 'cascaGrossa': f.cascaGrossa = true; break
       case 'douradaFrequencia': f.douradaFrequencia *= ef.vezes; break
       case 'douradaDuracao': f.douradaDuracao *= ef.vezes; break
+      case 'adubo': f.adubo *= ef.vezes; break
+      case 'presentes': f.presentes *= ef.vezes; break
+      case 'propolis': f.propolis *= ef.vezes; break
+      case 'abelhas': f.abelhas = true; break
+      case 'luva': f.luva = true; break
+      case 'ima': f.tudo *= 1 + ef.soma * tampinhas(e); break
     }
   }
+  f.tudo *= 1 + f.adubo * quantas(e, 'composteira')
   if (temGene(e, 'raiz_forte')) f.cliqueTotal *= 2
   if (temGene(e, 'casca_dura')) f.ataque *= 1.5
   if (temGene(e, 'polinizacao')) f.douradaFrequencia *= 2
@@ -88,6 +108,10 @@ export function valorClique(e: Estado, f = forca(e)): number {
 
 export const CRITICO_VEZES = 7
 
+/** Cliques por segundo que ninguém deu: o galho do Rizoma e as Mãozinhas. Só valem na horta. */
+export const CLIQUES_DO_GALHO = 3
+export const cliquesSozinhos = (e: Estado): number => (temGene(e, 'rizoma') ? CLIQUES_DO_GALHO : 0) + quantas(e, 'maozinha')
+
 // Na batalha a força vem só do que a pessoa comprou: chefe não pode depender de sorte.
 export const FATOR_ATAQUE = 0.2
 
@@ -101,30 +125,42 @@ export function desconto(e: Estado): number {
   return (temBonus(e, 'xepa') ? XEPA_DESCONTO : 1) * (temGene(e, 'enxerto') ? 0.9 : 1)
 }
 
+/** Por quanto o preço da construção `i` multiplica a cada uma, e o preço da próxima. O que o Espantalho deu não encarece nada. */
+const cresce = (i: number): number => CONSTRUCOES[i].volta?.cresce ?? CRESCIMENTO
+const precoDeUma = (e: Estado, i: number): number => CONSTRUCOES[i].custo * cresce(i) ** (e.construcoes[i] - e.deGraca[i]) * desconto(e)
+
 /** Custo de comprar `qtd` unidades da construção `i`. */
 export function custoConstrucao(e: Estado, i: number, qtd = 1): number {
-  const n = e.construcoes[i]
-  const um = CONSTRUCOES[i].custo * CRESCIMENTO ** n
-  return Math.ceil(((um * (CRESCIMENTO ** qtd - 1)) / (CRESCIMENTO - 1)) * desconto(e))
+  const k = cresce(i)
+  return Math.ceil((precoDeUma(e, i) * (k ** qtd - 1)) / (k - 1))
 }
+
+/** Quantas da construção `i` ainda cabem na horta. */
+export const cabem = (e: Estado, i: number): number => (CONSTRUCOES[i].volta?.maximo ?? Infinity) - e.construcoes[i]
 
 /** Quantas dá pra comprar com o dinheiro de agora. */
 export function maximoCompravel(e: Estado, i: number): number {
-  const um = CONSTRUCOES[i].custo * CRESCIMENTO ** e.construcoes[i] * desconto(e)
+  const k = cresce(i)
+  const um = precoDeUma(e, i)
   if (e.berinjelas < um) return 0
-  let n = Math.floor(Math.log((e.berinjelas * (CRESCIMENTO - 1)) / um + 1) / Math.log(CRESCIMENTO))
+  let n = Math.floor(Math.log((e.berinjelas * (k - 1)) / um + 1) / Math.log(k))
   while (n > 0 && custoConstrucao(e, i, n) > e.berinjelas) n--
   while (custoConstrucao(e, i, n + 1) <= e.berinjelas) n++
-  return n
+  return Math.min(n, cabem(e, i))
 }
+
+/** Quantas um toque leva. As da segunda horta encarecem tanto que dez de uma vez não existe: vai uma, ou tudo que der. */
+export const lote = (e: Estado, i: number, qtd: number): number =>
+  (qtd === Infinity ? maximoCompravel(e, i) : CONSTRUCOES[i].volta ? Math.min(1, cabem(e, i)) : qtd)
 
 export const custoMelhoria = (e: Estado, m: Melhoria): number => Math.ceil(m.custo * (temBonus(e, 'xepa') ? XEPA_DESCONTO : 1))
 
-export const construcaoLiberada = (e: Estado, i: number): boolean => e.regioes >= regiaoPraLiberar(i)
+export const construcaoLiberada = (e: Estado, i: number): boolean => e.regioes >= regiaoPraLiberar(i) && (e.ciclo > 1 || !CONSTRUCOES[i].volta)
 
 export function melhoriaVisivel(e: Estado, m: Melhoria): boolean {
   if (tem(e.melhorias, m.id)) return false
   const x = m.exige
+  if (x.ciclo !== undefined && e.ciclo < x.ciclo) return false
   if (x.regioes !== undefined && e.regioes < x.regioes) return false
   if (x.construcao && e.construcoes[x.construcao[0]] < x.construcao[1]) return false
   if (x.cliques !== undefined && e.cliquesCiclo < x.cliques) return false
@@ -144,12 +180,20 @@ export function colher(e: Estado, qtd: number): void {
 }
 
 export function comprarConstrucao(e: Estado, i: number, qtd = 1): boolean {
-  if (qtd < 1 || !construcaoLiberada(e, i)) return false
+  if (qtd < 1 || qtd > cabem(e, i) || !construcaoLiberada(e, i)) return false
   const custo = custoConstrucao(e, i, qtd)
   if (e.berinjelas < custo) return false
   e.berinjelas -= custo
   e.construcoes[i] += qtd
   return true
+}
+
+/** O Espantalho arruma uma qualquer, das que já chegaram. Devolve qual. */
+export function darDeGraca(e: Estado, r: Sorteio): number {
+  const i = escolher(CONSTRUCOES.flatMap((c, k) => (c.volta || !construcaoLiberada(e, k) ? [] : [k])), r)
+  e.construcoes[i]++
+  e.deGraca[i]++
+  return i
 }
 
 export function comprarMelhoria(e: Estado, id: string): boolean {

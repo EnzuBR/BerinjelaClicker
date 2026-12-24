@@ -42,7 +42,7 @@ O diário é um só. No segundo ciclo ele vem com a letra da primeira e a caneta
 - Skin nunca mexe em número.
 - Gema só serve pra comprar skin. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
-Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
+Os custos e as vidas não foram chutados. O comando `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
 
 `calibrar` mede com um robô de ritmo comum, mas o jogo tem que servir pra quem clica devagar e pra quem é fera. Depois de mexer, vale conferir os dois, que os testes também jogam.
 
@@ -146,7 +146,38 @@ Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta 
 
 ## O replantio
 
-Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Cada ciclo tem dois números (`DUREZA`), um pra história toda e outro só pra última cozinha, onde não tem construção nova pra estrear. O `calibrar` acha os dois jogando com quem não plantou gene nenhum, porque escolher mal não pode fazer o segundo ciclo durar mais que o primeiro. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+
+A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Em cima disso cada região tem o seu número em cada ciclo (`DUREZA`, em `src/dados/regioes.ts`), que o robô acha jogando com hora marcada, como na campanha: `npm run simular -- voltas gravar`, um minuto. Já foram dois números por ciclo, e com a segunda horta não deu mais, porque ela cresce de um jeito diferente em cada pedaço.
+
+| Ciclo | Gastando as sementes em gene | Sem gene nenhum |
+|---|---|---|
+| 2 | umas 2h15 | umas 4h |
+| 3 | 1h30 | |
+| 4 | 1h15 | |
+| 5 | 1h05 | |
+| 6 em diante | de 40 a 55 minutos | |
+
+A horta da volta colhe mil vezes mais, e a conta das sementes desconta isso (`colheitaReferencia`, em `src/jogo/campanha.ts`). Sem o desconto, o segundo replantio pagava o Banco Genético inteiro. O primeiro rende doze e cada um depois dele rende umas duas a mais, o que fecha o banco lá pelo sexto ciclo.
+
+### A segunda horta
+
+Do segundo ciclo em diante chegam quatro construções que não existem no primeiro. Nenhuma delas colhe. Mais uma linha de produção seria a mesma coisa com outro desenho, então cada uma mexe numa parte do jogo que a pessoa já conhece de cor:
+
+| Construção | Chega | O que muda |
+|---|---|---|
+| Composteira | no replantio | cada uma melhora a horta inteira, e o preço quase dobra |
+| Espantalho | com a feira tomada | arruma uma construção de graça por minuto. Cabem dez |
+| Colmeia | com a academia tomada | guarda a dourada que ia embora, pra abrir quando a pessoa quiser. Cabem cinco |
+| Mãozinha | com Brasília tomada | clica na horta uma vez por segundo. Cabem cinco |
+
+- O que o Espantalho dá não encarece a próxima. Se encarecesse, ele atrapalharia justo quem está juntando pra comprar.
+- Duas douradas iguais somam o tempo, até dez minutos. É por isso que vale a pena encher a Colmeia e escolher a hora.
+- A Mãozinha não entra na briga e não conta como clique da pessoa. Troféu de clique continua sendo do dedo.
+- As quatro aparecem na fazenda, com a quantidade que a pessoa tem, e a Colmeia se abre ali mesmo, com um toque ou com o X.
+- No primeiro ciclo ninguém fica sabendo. O convite do replantio fala em quatro construções que a horta nunca viu, e na estante os troféus delas são segredo até lá.
+
+No segundo ciclo a fila de missões também é outra: 17 propósitos (`PROPOSITOS`, em `src/dados/missoes.ts`), no vocabulário de quem jurou fazer diferente. Quem replanta já fechou a fila de sempre, e antes disso passava a volta inteira repetindo as quatro missões que não acabam.
 
 ## Escrevendo texto novo
 

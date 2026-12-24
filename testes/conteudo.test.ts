@@ -4,19 +4,20 @@ import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
 import * as acontecimentos from '../src/dados/acontecimentos'
 import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
-import { CONSTRUCOES, fraseDa } from '../src/dados/construcoes'
+import { CONSTRUCOES, fraseDa, PRIMEIRO_PRESENTE } from '../src/dados/construcoes'
 import { FALAS_DO_PANETONE, falaDoPanetone, FATIAS, VOTOS } from '../src/dados/datas'
 import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
 import { MELHORIAS } from '../src/dados/melhorias'
-import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS } from '../src/dados/missoes'
+import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS, PROPOSITOS } from '../src/dados/missoes'
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import * as segunda from '../src/dados/segunda'
 import { daPraLevar, SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
 import { recompensaBatalha } from '../src/jogo/campanha'
+import { forca } from '../src/jogo/economia'
 import { novoEstado } from '../src/jogo/estado'
 import { sorteador } from '../src/jogo/numeros'
 
@@ -37,7 +38,7 @@ function textos(v: unknown, saida: string[] = []): string[] {
 describe('missões', () => {
   it('o que a missão pede existe na banca, com o mesmo nome', () => {
     const banca = new Map([...CONSTRUCOES, ...MELHORIAS].map((x) => [x.id, x]))
-    const pedidos = MISSOES.filter((m) => m.item)
+    const pedidos = [...MISSOES, ...PROPOSITOS].filter((m) => m.item)
     expect(pedidos.length).toBeGreaterThan(15)
     for (const m of pedidos) expect(banca.has(m.item!), m.texto).toBe(true)
     // quem manda comprar uma melhoria usa o nome que está no cartaz
@@ -78,7 +79,8 @@ describe('portas trancadas', () => {
 
 describe('textos', () => {
   const tudo = textos([
-    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    PRIMEIRO_PRESENTE, CONSTRUCOES.map((c) => [1, 5, 10].map((n) => c.volta?.faz(n, forca(novoEstado())))),
     Object.values(acontecimentos), Object.values(segunda), historia.RECADOS, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
     Array.from({ length: 13 }, (_, r) => patente(r, 1)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), historia.tituloDoDiario(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),

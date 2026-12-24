@@ -164,7 +164,7 @@ describe('vendedor', () => {
   })
 
   it('nunca pede mais da metade do que a pessoa tem, e o preço não sobe enquanto ela lê', () => {
-    const { j } = horta({ berinjelas: 40, construcoes: [50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] })
+    const { j } = horta({ berinjelas: 40, construcoes: novoEstado().construcoes.with(0, 50) })
     const pobre = atender(j, 'vendedor')
     // só passa disso quando o bolso está quase vazio, e aí não dá pra fechar
     expect(pobre.preco).toBe(rende(j.e, 20))

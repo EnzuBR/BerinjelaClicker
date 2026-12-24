@@ -1,9 +1,10 @@
 // Conquistas. Cada uma rende +1% de produção pra sempre.
-import { REVANCHES, tampinhas } from '../jogo/campanha'
-import { producaoBase } from '../jogo/economia'
+import { REVANCHES } from '../jogo/campanha'
+import { producaoBase, tampinhas } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
-import { CONSTRUCOES } from './construcoes'
+import { QTD_DE_SEMPRE, quantas } from './construcoes'
 import { chaveDaProsa } from './historia'
+import { PROPOSITOS } from './missoes'
 import { REGIOES } from './regioes'
 import { SKINS } from './skins'
 
@@ -12,16 +13,15 @@ export interface Conquista {
   nome: string
   descricao: string
   icone: string
-  /** escondida: só mostra "???" até conseguir */
+  /** escondida: a estante só diz que é segredo até a pessoa conseguir */
   secreta?: boolean
+  /** é da segunda horta: antes do primeiro replantio, também é segredo */
+  volta?: boolean
   /** condição verificada sozinha; sem ela, o jogo entrega na hora certa */
   quando?: (e: Estado) => boolean
 }
 
-const unidades = (id: string, n: number) => {
-  const i = CONSTRUCOES.findIndex((c) => c.id === id)
-  return (e: Estado): boolean => e.construcoes[i] >= n
-}
+const unidades = (id: string, n: number) => (e: Estado): boolean => quantas(e, id) >= n
 const chefe = (r: number) => (e: Estado): boolean => e.regioes > r || e.recordes[r] !== null
 const total = (e: Estado): number => e.construcoes.reduce((a, b) => a + b, 0)
 
@@ -62,7 +62,11 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'b_ministerio', nome: 'Volte com duas vias', descricao: 'Tenha 40 Ministérios', icone: 'c_ministerio', quando: unidades('ministerio', 40) },
   { id: 'b_satelite', nome: 'Oi, estamos te vendo', descricao: 'Tenha 30 Satélites', icone: 'c_satelite', quando: unidades('satelite', 30) },
   { id: 'b_planeta', nome: 'Sistema solar próprio', descricao: 'Tenha 20 Planetas {L}', icone: 'c_planeta', quando: unidades('planeta', 20) },
-  { id: 'um_de_cada', nome: 'Coleção completa', descricao: 'Tenha pelo menos uma de cada construção', icone: 'c_planeta', quando: (e) => e.construcoes.every((n) => n > 0) },
+  { id: 'um_de_cada', nome: 'Coleção completa', descricao: 'Tenha pelo menos uma de cada construção', icone: 'c_planeta', quando: (e) => e.construcoes.slice(0, QTD_DE_SEMPRE).every((n) => n > 0) },
+  { id: 'b_composteira', nome: 'Cheiro de sucesso', descricao: 'Tenha 50 Composteiras', icone: 'c_composteira', volta: true, quando: unidades('composteira', 50) },
+  { id: 'b_espantalho', nome: 'Braços abertos sobre a horta', descricao: 'Tenha 10 Espantalhos', icone: 'c_espantalho', volta: true, quando: unidades('espantalho', 10) },
+  { id: 'b_colmeia', nome: 'Reserva de emergência', descricao: 'Junte 5 {ls} {douradas} na Colmeia', icone: 'c_colmeia', volta: true, quando: (e) => e.mel >= 5 },
+  { id: 'b_maozinha', nome: 'Uma mão lava a outra', descricao: 'Tenha 5 Mãozinhas', icone: 'c_maozinha', volta: true, quando: unidades('maozinha', 5) },
   { id: 'imperio', nome: 'Império', descricao: 'Tenha 500 construções', icone: 'c_predio', quando: (e) => total(e) >= 500 },
   // chefes
   { id: 'r0', nome: 'Fora da lasanha', descricao: 'Derrote a Dona Neide', icone: 'neide_ferida', quando: chefe(0) },
@@ -91,6 +95,7 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'd30', nome: 'Olho de feirante', descricao: 'Pegue 30 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 30 },
   { id: 'd100', nome: 'Febre do ouro', descricao: 'Pegue 100 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 100 },
   { id: 'distraida', nome: 'Nem reparei', descricao: 'Deixe 15 {ls} {douradas} irem embora', icone: 'nuvem_1', secreta: true, quando: (e) => e.contadores.douradasPerdidas >= 15 },
+  { id: 'tudo_junto', nome: 'Tudo ao mesmo tempo agora', descricao: 'Junte Safra Boa, Dedo de Ouro e Hora da Xepa', icone: 'dourada', secreta: true, quando: (e) => new Set(e.bonus.map((b) => b.tipo)).size >= 3 },
   // quem aparece na horta
   { id: 'praga', nome: 'Dedetização', descricao: 'Não deixe escapar nenhum bicho de uma praga', icone: 'praga_0_0', quando: (e) => e.contadores.pragas >= 1 },
   { id: 'bichos', nome: 'Aqui não', descricao: 'Espante 100 bichos', icone: 'praga_1_0', quando: (e) => e.contadores.bichos >= 100 },
@@ -108,6 +113,7 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'm10', nome: 'Estagiária', descricao: 'Complete 10 missões', icone: 'i_certo', quando: (e) => e.missao >= 10 },
   { id: 'm25', nome: 'Efetivada', descricao: 'Complete 25 missões', icone: 'i_certo', quando: (e) => e.missao >= 25 },
   { id: 'm40', nome: 'Funcionária do século', descricao: 'Complete as 40 missões da fila', icone: 'i_trofeu', quando: (e) => e.missao >= 40 },
+  { id: 'propositos', nome: 'Realização pessoal', descricao: `Cumpra os ${PROPOSITOS.length} propósitos`, icone: 'i_coracao', volta: true, quando: (e) => e.proposito >= PROPOSITOS.length },
   // tempo, ciclos e achados
   { id: 'tempo', nome: 'Só mais cinco minutos', descricao: 'Jogue por 3 horas no total', icone: 'i_ampulheta', quando: (e) => e.contadores.tempo >= 3 * 3600 },
   { id: 'madrugada', nome: 'Vai dormir', descricao: 'Jogue entre 3h e 5h da manhã', icone: 'raposa_dorme', secreta: true },

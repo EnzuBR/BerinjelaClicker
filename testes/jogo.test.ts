@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { QTD_CONSTRUCOES } from '../src/dados/construcoes'
 import { FATIAS } from '../src/dados/datas'
 import { missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { cerco, replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
@@ -933,7 +934,7 @@ describe('salvar', () => {
     expect(e.regioes).toBe(12)
     expect(e.etapa).toBe(0)
     expect(e.construcoes.slice(0, 4)).toEqual([3, 0, 0, 5000])
-    expect(e.construcoes).toHaveLength(12)
+    expect(e.construcoes).toHaveLength(QTD_CONSTRUCOES)
     expect(e.skin).toBe('beri')
     expect(e.melhorias).toEqual(['click_1'])
     expect(e.conquistas).toEqual(['c1'])
@@ -941,14 +942,19 @@ describe('salvar', () => {
     expect(e.recordes).toHaveLength(12)
     expect(e.opcoes.musica).toBe(1)
   })
-  it('quem zerou a campanha antiga leva as sementes que ela prometeu', () => {
-    const { apanhou: _, ...antigo } = { ...novoEstado(), regioes: 12, colhidas: 1e19 }
-    const e = higienizar(antigo)!
-    expect(sementesDoReplantio(e)).toBe(12)
-    expect(e.colhidasSempre).toBeGreaterThanOrEqual(e.colhidas)
-    // e uma vez só
-    expect(sementesDoReplantio(decodificar(codificar(e))!)).toBe(12)
-    expect(higienizar({ ...antigo, regioes: 11 })?.colhidas).toBe(1e19)
+  it('quem zerou antes de a conta das sementes mudar leva as que ela prometeu', () => {
+    const { deGraca: _, ...deOntem } = { ...novoEstado(), regioes: 12, colhidas: 1.5e20 }
+    const { apanhou: __, ...deAntes } = { ...deOntem, colhidas: 1e19 }
+    for (const antigo of [deOntem, deAntes]) {
+      const e = higienizar(antigo)!
+      expect(sementesDoReplantio(e)).toBe(12)
+      expect(e.colhidasSempre).toBeGreaterThanOrEqual(e.colhidas)
+      // e uma vez só
+      expect(sementesDoReplantio(decodificar(codificar(e))!)).toBe(12)
+      expect(higienizar({ ...antigo, regioes: 11 })?.colhidas).toBe(antigo.colhidas)
+      // na horta da volta também: lá o mesmo tanto já valia doze, e não passa a valer menos
+      expect(sementesDoReplantio(higienizar({ ...antigo, ciclo: 2 })!)).toBeGreaterThanOrEqual(12)
+    }
   })
   it('troféu de save antigo já foi visto, e troféu novo não', () => {
     const e = novoEstado()

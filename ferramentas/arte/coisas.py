@@ -222,6 +222,130 @@ def planeta():
     return t
 
 
+# ------------------------------------------------------------------ as que so a segunda horta tem. O roxo da composteira e do espantalho e o de quem caiu (atlas.ts)
+SACO = ["#7a5a30", "#b08a4c", "#d8b878", "#f0dca8"]
+TERRA = ["#3a2230", "#5a3a38", "#7a5242", "#966a50"]
+
+
+def composteira():
+    t = Tela(36, 34)
+    t.peca(np.maximum(t.elipse(18, 17, 14, 9.6), t.Y - 20), TERRA)
+    # o que sobrou da horta velha: casca, ovo e banana. E a minhoca, que ja se sente em casa
+    t.peca(t.curva((6.5, 15.5), (8, 10), (14, 11), 1.6), "roxo", volume=0.7)
+    t.peca(t.curva((25, 16), (24.5, 7), (30, 9.6), 1.5), "rosa", volume=0.7)
+    t.px(29, 8, PRETO), t.px(31, 8, PRETO), t.px(30, 10, "#6b2450")
+    t.carimbo(16, 14, [".WWW.", "WWWWW", "WKWKW"], {"W": "#ffffff", "K": "#c3cadb"})
+    t.carimbo(9, 14, ["..Y.", "YYYY", "Y..Y"], {"Y": "#ffe36b"})
+    # a muda nova, que ja nasce por cima
+    t.ret(18, 5, 1, 6, "#2f7a5c"), t.peca(t.elipse(14.6, 5, 3.4, 2.1, 26), "verde"), t.peca(t.elipse(22, 3.6, 3.4, 2.1, -26), "verde")
+    # as ripas, com o escuro entre uma e outra
+    t.ret(2, 18, 32, 15, CONTORNO)
+    for y in (19, 24, 29):
+        t.ret(3, y, 30, 3, "#b57a52"), t.ret(3, y, 30, 1, "#dca772"), t.ret(3, y + 2, 30, 1, "#8a5742")
+    for x in (3, 29):
+        t.ret(x - 1, 17, 6, 17, CONTORNO), t.ret(x, 18, 4, 15, "#8a5742"), t.ret(x, 18, 1, 15, "#b57a52")
+        for y in (20, 25, 30):
+            t.px(x + 2, y, "#c4d3e2")
+    return t
+
+
+def espantalho():
+    t = Tela(40, 46)
+    t.ret(18, 30, 4, 16, CONTORNO), t.ret(19, 30, 2, 15, "#8a5742"), t.ret(19, 30, 1, 15, "#b57a52")
+    # palha escapando das mangas e da barra
+    for x, y, dx, dy in ((4, 21, -4, -2), (4, 23, -4, 1), (5, 24, -3, 4), (35, 21, 4, -2), (35, 23, 4, 1), (34, 24, 3, 4)):
+        t.lin(x, y, x + dx, y + dy, "#8a5a1e", 3)
+    for x, y, dx, dy in ((4, 21, -4, -2), (4, 23, -4, 1), (5, 24, -3, 4), (35, 21, 4, -2), (35, 23, 4, 1), (34, 24, 3, 4)):
+        t.lin(x, y, x + dx, y + dy, "#f4cd68")
+    for x, dx in ((14, -1), (17, 0), (20, 0), (23, 0), (26, 1)):
+        t.lin(x, 35, x + dx, 39, "#8a5a1e", 3)
+    for x, dx in ((14, -1), (17, 0), (20, 0), (23, 0), (26, 1)):
+        t.lin(x, 35, x + dx, 39, "#f4cd68")
+    # a farda do governo passado, com ombreira e tudo
+    t.peca(uniao(t.capsula(6, 22.5, 34, 22.5, 3), t.poligono([(13, 20), (27, 20), (29, 36), (11, 36)])), "roxo", volume=0.8)
+    t.ret(5, 20, 1, 5, "#ffe066"), t.ret(34, 20, 1, 5, "#ffe066")
+    for x in (10, 26):
+        t.ret(x, 18, 5, 3, CONTORNO), t.ret(x + 1, 19, 3, 1, "#ffe066"), t.ret(x + 1, 20, 3, 1, "#c07f1e")
+    t.pol([(17, 19), (23, 19), (20, 26)], "#ffffff"), t.ret(19, 20, 2, 5, "#d8394a"), t.px(20, 25, "#d8394a")
+    for y in (28, 32):
+        t.px(18, y, "#ffe066"), t.px(22, y, "#ffe066")
+    # medalhas: tres tampinhas
+    for x, y, c in ((12, 26, "#d8394a"), (15, 29, "#ffe36b"), (12, 31, "#6fb0ee")):
+        t.carimbo(x, y, [".C.", "CMC", ".C."], {"C": "#f4fbff", "M": c})
+    # a cabeca e um saco amarrado
+    t.peca(t.elipse(20, 12, 7, 6.4), SACO)
+    t.ret(17, 18, 7, 2, "#8a5742"), t.ret(17, 18, 7, 1, "#b57a52")
+    t.carimbo(15, 10, ["K.K....KK", ".K.....KK", "K.K......"], {"K": PRETO})
+    t.ret(16, 15, 9, 1, PRETO)
+    for x in (17, 19, 21, 23):
+        t.px(x, 14, PRETO), t.px(x, 16, PRETO)
+    # e a coroa, torta
+    t.peca(t.poligono([(12.4, 6.4), (10.8, 0.6), (15, 3.4), (17.4, -0.4), (20.4, 2.4), (24.6, -1.6), (25.2, 4.2)]), "ouro", volume=0.6)
+    t.px(16, 4, "#ff2f57"), t.px(21, 3, "#6fd0ff")
+    # o corvo ja se acostumou
+    t.carimbo(28, 13, ["..KKK..", ".KKWKYY", "KKKKK..", "KKKKK..", ".KKK...", "..O.O.."], {"K": "#1a1526", "W": "#ffffff", "Y": "#f0b429", "O": "#f0b429"})
+    return t
+
+
+def colmeia():
+    t = Tela(30, 36)
+    # o banquinho
+    for x in (5, 22):
+        t.ret(x - 1, 28, 5, 8, CONTORNO), t.ret(x, 28, 3, 7, "#8a5742")
+    t.ret(1, 26, 28, 4, CONTORNO), t.ret(2, 27, 26, 2, "#b57a52"), t.ret(2, 27, 26, 1, "#dca772")
+    # palha enrolada, um anel em cima do outro
+    for y, r in ((23.4, 12.4), (18.6, 11.6), (13.8, 9.8), (9, 7), (5, 3.8)):
+        t.peca(t.capsula(15 - r + 2.6, y, 15 + r - 2.6, y, 2.6), "ouro", volume=0.8)
+    # a porta, e o mel que ninguem limpou
+    t.ret(12, 18, 6, 6, CONTORNO), t.ret(13, 17, 4, 8, CONTORNO), t.ret(13, 19, 4, 4, "#3a2230")
+    t.ret(18, 21, 2, 5, "#ea8a2c"), t.ret(18, 21, 1, 4, "#ffb84a"), t.ret(20, 23, 1, 5, "#ea8a2c"), t.px(20, 28, "#ffb84a")
+    return t
+
+
+def abelha(asa):
+    t = Tela(9, 8)
+    t.carimbo(0, 0, [["..WW.WW..", "..WWWWW..", "...WWW...", ".KKKKKKK.", "KYYKYKYKK", "KYYKYKYYK", ".KKKKKKK."],
+                     [".........", ".WWW.....", "WWWWW....", ".KKKKKKK.", "KYYKYKYKK", "KYYKYKYYK", ".KKKKKKK."]][asa], {"W": "#f4fbff", "Y": "#ffe36b", "K": CONTORNO})
+    return t
+
+
+DEDO = [".......KKKK.....", "......KWWWWKK...", ".KKKKKKWWWWWWKK.", "KWWWWWWWWWWWWWWK", "KWWWWWWWWWWWWWWK", ".KKKKKKwWWWWWWWK", ".....KWWwWWWWWWK", ".....KKKKwWWWWWK",
+        ".....KWWWwWWWWK.", "......KKKKwWWWK.", ".....KWWWwWWWK..", "......KKKKKKK..."]
+
+
+def mao(luva=False):
+    """A mao da Maozinha, apontando pra esquerda. Com a Luva de Boxe ela para de apontar."""
+    t = Tela(20, 16)
+    if luva:
+        t.peca(t.caixa(13, 4, 19, 12, 1.4), "branco")
+        t.peca(uniao(t.elipse(7.6, 7.4, 6.8, 6), t.capsula(8, 11, 12, 10, 3)), "vermelho", brilho="#ffffff", corte_brilho=0.88)
+        t.lin(4, 11, 10, 11, "#9c2340"), t.ret(15, 5, 1, 7, "#d8394a")
+    else:
+        t.carimbo(0, 2, DEDO, {"K": CONTORNO, "W": "#ffffff", "w": "#c3cadb"})
+        t.ret(15, 5, 4, 7, CONTORNO), t.ret(16, 6, 2, 5, "#d8394a"), t.ret(16, 6, 2, 1, "#f46a5c")
+    return t
+
+
+def maozinha_pe():
+    """O motor e o poste de onde sai o braco."""
+    t = Tela(20, 30)
+    t.ret(8, 6, 5, 18, CONTORNO), t.ret(9, 6, 3, 18, "#8ba0bd"), t.ret(9, 6, 1, 18, "#f4fbff")
+    t.peca(t.elipse(10.5, 5, 3.6), "metal", brilho="#ffffff")
+    t.peca(t.caixa(2, 17, 18, 29, 1.6), "vermelho", volume=0.7)
+    t.ret(5, 20, 6, 5, CONTORNO), t.ret(6, 21, 4, 3, "#fff6ea"), t.px(8, 21, "#d8394a"), t.px(8, 22, "#d8394a")
+    t.ret(13, 20, 2, 2, "#ffe36b"), t.ret(13, 24, 2, 2, "#7dff8a")
+    return t
+
+
+def maozinha():
+    t = Tela(38, 34)
+    t.colar(maozinha_pe(), 18, 4)
+    t.lin(29, 9, 23, 4, CONTORNO, 4), t.lin(23, 4, 17, 9, CONTORNO, 4), t.lin(29, 9, 23, 4, "#8ba0bd", 2), t.lin(23, 4, 17, 9, "#c4d3e2", 2)
+    t.colar(mao(), 0, 2)
+    t.peca(t.elipse(28.5, 9, 3.2), "metal", brilho="#ffffff")
+    return t
+
+
 # ------------------------------------------------------------------ cenario solto
 def celeiro(ato=1):
     t = Tela(46, 46)
@@ -320,9 +444,9 @@ def pe_berinjela(n=0):
 
 
 # ------------------------------------------------------------------ itens de luta
-def projetil(ang):
+def projetil(ang, cor="roxo"):
     t = Tela(11, 11)
-    t.peca(t.elipse(5.5, 5.8, 2.7, 4.1, ang), "roxo")
+    t.peca(t.elipse(5.5, 5.8, 2.7, 4.1, ang), cor)
     a = np.deg2rad(ang)
     x, y = 5.5 + np.sin(a) * 4, 5.8 - np.cos(a) * 4
     t.ret(int(round(x)) - 1, int(round(y)) - 1, 2, 2, "#4aa75f")
@@ -672,12 +796,14 @@ def coisas():
         "c_mudinha": mudinha(), "c_fazendeiro": fazendeiro(), "c_barraca": barraca(), "c_kombi": kombi(), "c_boteco": boteco(),
         "c_estufa": estufa(), "c_robo": robo(), "c_tv": tv(), "c_predio": predio(), "c_ministerio": ministerio(),
         "c_satelite": satelite(), "c_planeta": planeta(),
+        "c_composteira": composteira(), "c_espantalho": espantalho(), "c_colmeia": colmeia(), "c_maozinha": maozinha(),
+        "abelha_0": abelha(0), "abelha_1": abelha(1), "mao_dedo": mao(), "mao_luva": mao(True), "mao_pe": maozinha_pe(),
         "fazendeiro_zeba": fazendeiro("zeba"), "fazendeiro_kike": fazendeiro("kike"), "fazendeiro_sid": fazendeiro("sid"),
         "celeiro_1": celeiro(1), "celeiro_2": celeiro(2), "celeiro_3": celeiro(3),
         "raposa_dorme": raposa(), "raposa_acorda": raposa(True),
         "nuvem_0": nuvem(0), "nuvem_1": nuvem(1), "nuvem_2": nuvem(2),
         "pe_0": pe_berinjela(0), "pe_1": pe_berinjela(1), "pe_2": pe_berinjela(2),
-        "dourada": dourada(), "tomate": tomate(), "mamao": mamao(), "banana": banana(), "conta": conta(),
+        "dourada": dourada(), "douradinha": projetil(14, "ouro"), "tomate": tomate(), "mamao": mamao(), "banana": banana(), "conta": conta(),
         "conta_1": dez_por_cento(), "conta_2": couvert(), "espuminha": espuminha(),
         "espuma_0": espuma(0), "espuma_1": espuma(1), "aviao": aviao(), "formulario": formulario(), "carimbado": carimbado(),
         "veto": veto(), "bola": bola(), "drink": drink(), "cafe": cafe(),

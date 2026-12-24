@@ -88,6 +88,9 @@
 .item[aria-disabled='true'] .preco { background-color: var(--preco-fora); color: var(--preco-fora-letra); }
 @media (hover: hover) { button.item:not([aria-disabled='true']):hover { background-color: var(--parede-viva); } }
 .item-trancado .item-nome { color: var(--letra-fraca); }
+/* as que só a segunda horta tem ficam numa tábua com musgo */
+.item-volta { --tabua: #55803a; --tabua-luz: #93b95a; --tabua-sombra: #33532b; }
+.item-volta .item-faz { text-wrap: balance; }
 
 /* ------------------------------------------------ mundo */
 .mundo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 12px 32px; }

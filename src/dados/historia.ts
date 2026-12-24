@@ -2,6 +2,7 @@
 // Nos ciclos pares quem conta é a segunda (segunda.ts): o que muda de uma pra outra está em `Revolucao`.
 import { marcarVisto, viu, type Estado } from '../jogo/estado'
 import { PROSAS, VISITANTES, type Visitante } from './acontecimentos'
+import { quantas } from './construcoes'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
 import { atoDaRegiao, REGIOES, type Fala } from './regioes'
 import { CANETA, DUAS_LETRAS, ehSegunda, SEGUNDA } from './segunda'
@@ -270,6 +271,10 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
   { id: 'voltei', texto: 'Oi. Sou o narrador antigo. Me soltaram. Prefiro não falar sobre isso.', quando: (e) => e.ciclo >= 2 && e.contadores.cliques > 0 && e.regioes === 0 },
+  { id: 'composteira', letreiro: true, texto: 'A horta velha virou adubo da nova. Toda revolução faz isso, esta só assumiu.', quando: (e) => quantas(e, 'composteira') >= 1 },
+  { id: 'espantalho', letreiro: true, texto: 'O Espantalho não faz nada e tudo aparece feito. Já trabalhei com gente assim.', quando: (e) => quantas(e, 'espantalho') >= 1 },
+  { id: 'colmeia', letreiro: true, texto: 'Abelha trabalha a vida inteira pra uma rainha que ninguém elegeu. Só comentei.', quando: (e) => quantas(e, 'colmeia') >= 1 },
+  { id: 'maozinha', letreiro: true, texto: 'Detectamos uma Mãozinha clicando no seu lugar. Quer que eu leia por você também?', quando: (e) => quantas(e, 'maozinha') >= 1 },
 ]
 /** E este é o que acontece com ele, a cada região que cai. */
 const DA_REGIAO: Revolucao['recados'] = {

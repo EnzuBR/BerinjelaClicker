@@ -19,7 +19,7 @@ export const GENES: Gene[] = [
   { id: 'pular_novela', nome: 'Pular a Novela', faz: 'Cada região tem só uma escaramuça antes do chefe', piada: 'Você já viu essa parte.', icone: 'i_espada', custo: 6 },
   { id: 'memoria', nome: 'Memória de Planta', faz: 'As melhorias de clique não se perdem no replantio', piada: 'O dedo lembra.', icone: 'i_superclique', custo: 7 },
   { id: 'rizoma', nome: 'Rizoma', faz: 'Um galho clica por você 3 vezes por segundo', piada: 'Não pergunte de quem é o galho.', icone: 'pe_0', custo: 8 },
-  { id: 'transgenica', nome: 'Transgênica', faz: 'Toda a produção dobra', piada: 'Tem gosto de framboesa. Ninguém sabe por quê.', icone: 'i_berinjela', custo: 10 },
+  { id: 'transgenica', nome: 'Transgênica', faz: 'Toda a produção dobra', piada: 'Tem gosto de framboesa. Ninguém sabe por quê.', icone: 'i_berinjela', custo: 12 },
   { id: 'terra_roxa', nome: 'Terra Roxa', faz: 'Toda a produção triplica', piada: 'O nome já existia. Coincidência.', icone: 'c_planeta', custo: 18 },
   { id: 'dna', nome: 'DNA de Beri', faz: 'Cada semente vale o dobro', piada: 'O teste de paternidade deu a horta inteira.', icone: 'i_semente', custo: 30 },
 ]

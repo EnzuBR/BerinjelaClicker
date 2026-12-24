@@ -5,7 +5,7 @@ import { DOURADA, Palco } from '../cena/palco'
 import { saldoDoDesafio } from '../dados/desafio'
 import { chefeNaFrase, nomeDoChefe, nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { MISSAO_PLACA, missaoAtual } from '../dados/missoes'
+import { missaoAtual, pedeAPlaca } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
 import { naCasaDela, PROPOSTAS, REGIOES } from '../dados/regioes'
 import { caidos } from '../jogo/campanha'
@@ -51,8 +51,8 @@ function Placar() {
 }
 
 /** Missão que se resolve em outra página leva o nome dela no cartão. */
-const FORA: Partial<Record<Aba, string>> = { batalha: 'Batalha', skins: 'Skins', mais: 'Banco' }
-const nomeDaMissao = (numero: number | null): string => (numero === null ? 'Extra' : `Missão ${numero}`)
+const FORA: Partial<Record<Aba, string>> = { batalha: 'Batalha', skins: 'Skins' }
+const PAGINA = { banco: 'Banco', diario: 'Diário' }
 
 /** A missão cumprida comemora aqui mesmo por um instante, e a próxima toma o lugar. */
 function Missao() {
@@ -66,16 +66,16 @@ function Missao() {
   const feita = ui.cumprida
   if (feita) return (
     <div class="missao missao-feita" ref={ref as RefObject<HTMLDivElement>}>
-      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? `${feita.quantas} missões` : nomeDaMissao(feita.numero)}</span>
+      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? `${feita.quantas} missões` : feita.nome}</span>
       <span class="missao-premio">+{curto(feita.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{feita.texto}</span>
     </div>
   )
   const { jogo } = app
   const m = missaoAtual(jogo.e)
-  const placa = m.numero === MISSAO_PLACA + 1
+  const placa = m.numero !== null && pedeAPlaca(jogo.e)
   const la = m.aba === ui.aba && (m.pagina ?? ui.pagina) === ui.pagina
-  const acao = placa ? 'Ler' : m.aba && !la && FORA[m.aba]
+  const acao = placa ? 'Ler' : m.aba && !la && (m.pagina ? PAGINA[m.pagina] : FORA[m.aba])
   const ir = (): void => {
     if (placa) return jogo.lerPlaca()
     irPara(m.aba!, m.pagina)
@@ -84,7 +84,7 @@ function Missao() {
   const classe = jogo.pingos.length ? 'missao missao-atras' : 'missao'
   const miolo = (
     <>
-      <span class="missao-n">{nomeDaMissao(m.numero)}</span>
+      <span class="missao-n">{m.nome}</span>
       <span class="missao-premio">{curto(m.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{fala(m.texto)}</span>
       {m.alvo > 1 && <Barra k={m.feito / m.alvo} rotulo="Progresso da missão" />}
@@ -92,7 +92,7 @@ function Missao() {
       {acao && <span class="missao-ir">{acao}</span>}
     </>
   )
-  const chave = m.numero ?? 'extra'
+  const chave = m.nome
   return m.aba || placa
     ? <button type="button" class={classe} key={chave} ref={ref as RefObject<HTMLButtonElement>} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button>
     : <div class={classe} key={chave} ref={ref as RefObject<HTMLDivElement>}>{miolo}</div>

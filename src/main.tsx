@@ -42,7 +42,7 @@ function anunciar(jogo: Jogo): void {
   const achou = (skin: string, texto: string): void => avisar({ tipo: 'sistema', titulo: fala(SKIN.get(skin)!.nome), texto: `Skin nova em Achados. ${texto}`, icone: 'i_camiseta' })
   jogo.ouvir((ev) => {
     switch (ev.tipo) {
-      case 'missao': cumprir({ numero: ev.numero, texto: ev.quantas > 1 ? 'Você fez antes de alguém pedir.' : fala(ev.texto), premio: ev.premio, quantas: ev.quantas }); break
+      case 'missao': cumprir({ nome: ev.nome, texto: ev.quantas > 1 ? 'Você fez antes de alguém pedir.' : fala(ev.texto), premio: ev.premio, quantas: ev.quantas }); break
       case 'conquista': {
         // quem está começando já tem no que prestar atenção: o troféu espera na estante, com o número na aba
         const c = CONQUISTA.get(ev.id)
@@ -58,6 +58,7 @@ function anunciar(jogo: Jogo): void {
         ui.dito = `${titulo}: ${ev.efeito === 'achado' ? `mais ${curto(ev.valor)}` : efeito}.`
         break
       }
+      case 'douradaFoi': if (ev.guardou) ui.dito = fala('As abelhas guardaram {a} {l} {dourada}. Aperte X pra pegar.'); break
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
       case 'caso': ui.dito = `${nomeDeQuemVeio(ev.caso, jogo.e.ciclo)} apareceu na horta. Aperte X pra atender.`; break
       case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
@@ -72,7 +73,7 @@ function anunciar(jogo: Jogo): void {
       case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
-      case 'luta': case 'colheu': case 'pingo': case 'bicho': case 'semSaldo': return
+      case 'luta': case 'colheu': case 'pingo': case 'bicho': case 'semSaldo': case 'maozinha': case 'presente': return
       case 'replantou':
         pintarMundo(ev.ciclo)
         batizar(jogo)

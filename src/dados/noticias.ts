@@ -1,7 +1,7 @@
 // O letreiro de notícias. Cada linha diz quando pode aparecer; sem condição, vale sempre.
 import type { Estado } from '../jogo/estado'
 import type { Sorteio } from '../jogo/numeros'
-import { CONSTRUCOES } from './construcoes'
+import { quantas } from './construcoes'
 import { diaDe, ehAnoNovo, ehNatal, ehRessaca, vesperaDaVirada } from './datas'
 import { PORTAS } from './missoes'
 import { atoDaRegiao } from './regioes'
@@ -16,10 +16,7 @@ export interface Noticia {
 const ato = (...n: number[]) => (e: Estado): boolean => n.includes(atoDaRegiao(e.regioes))
 /** o regime da primeira revolução (historia.ts) não aparece no jornal da segunda, nem o contrário */
 const regime = (n: number, segunda = false) => (e: Estado): boolean => ehSegunda(e.ciclo) === segunda && atoDaRegiao(e.regioes) === n
-const tem = (id: string, n = 1) => {
-  const i = CONSTRUCOES.findIndex((c) => c.id === id)
-  return (e: Estado): boolean => e.construcoes[i] >= n
-}
+const tem = (id: string, n = 1) => (e: Estado): boolean => quantas(e, id) >= n
 const caiu = (r: number) => (e: Estado): boolean => e.regioes > r
 const lista = (quando: Noticia['quando'], textos: string[], peso?: number): Noticia[] => textos.map((texto) => ({ texto, quando, peso }))
 const no = (id: string, n: number, texto: string): Noticia => ({ texto, quando: tem(id, n) })
@@ -160,6 +157,15 @@ export const NOTICIAS: Noticia[] = [
   no('satelite', 15, 'Estrela cadente é multada por excesso de velocidade.'),
   no('planeta', 1, 'Planeta {L} já tem lua, maré e taxa de condomínio.'),
   no('planeta', 10, 'Plutão pede pra entrar. Vai pra fila.'),
+  no('composteira', 1, 'Vizinho reclama do cheiro da Composteira. Composteira reclama do perfume do vizinho.'),
+  no('composteira', 10, 'Minhoca é promovida e não sabe pra que lado cumprimentar.'),
+  no('composteira', 40, 'Placa antiga do celeiro aparece na Composteira. Ainda dava pra ler.'),
+  no('espantalho', 1, 'Espantalho completa um mês sem faltar, sem falar e sem ter sido contratado.'),
+  no('espantalho', 5, 'Diretoria de Espantalhos aprova tudo por unanimidade. Estava ventando.'),
+  no('colmeia', 1, 'As abelhas são autônomas. Com horário, meta e rainha.'),
+  no('colmeia', 3, 'Urso procura emprego na Colmeia. Diz que é pela cultura da empresa.'),
+  no('maozinha', 1, 'Dedo dispensado pela Mãozinha é visto de pijama às três da tarde.'),
+  no('maozinha', 5, 'Cinco Mãozinhas tentam bater palma e descobrem que uma sobra.'),
   // ------------------------------------------------ por conquista de região
   { texto: 'Dona Neide é vista comprando {seguinte}. "É pra um amigo."', quando: (e) => e.regioes > 0 && e.regioes < 9 },
   { texto: 'Seu Osvaldo grita mais baixo agora. O bairro acorda mais tarde.', quando: caiu(1) },

@@ -1,8 +1,8 @@
 // As missões, em fila, uma por vez, como na v1. As que se resolvem sozinhas pagam pouco; chefe paga bem.
-import { producaoBase } from '../jogo/economia'
+import { producaoBase, tampinhas } from '../jogo/economia'
 import type { Contadores, Estado } from '../jogo/estado'
 import { limitar } from '../jogo/numeros'
-import { CONSTRUCOES } from './construcoes'
+import { quantas } from './construcoes'
 import { GENES } from './genetica'
 import { QTD_REGIOES } from './regioes'
 import { SKIN } from './skins'
@@ -20,13 +20,12 @@ export interface Missao {
   /** onde a pessoa resolve isso (a interface destaca a aba) */
   aba?: 'horta' | 'batalha' | 'skins' | 'mais'
   /** a página dentro da aba */
-  pagina?: 'banco'
+  pagina?: 'banco' | 'diario'
   /** a construção ou a melhoria que ela pede: a banca põe em destaque e o cartão leva até lá */
   item?: string
 }
 
-const indice = (id: string): number => CONSTRUCOES.findIndex((c) => c.id === id)
-const ter = (id: string, qtd: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: qtd, quanto: (e) => e.construcoes[indice(id)], aba: 'horta', item: id })
+const ter = (id: string, qtd: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: qtd, quanto: (e) => quantas(e, id), aba: 'horta', item: id })
 const comprar = (id: string, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.melhorias.includes(id) ? 1 : 0), aba: 'horta', item: id })
 const derrotar = (regiao: number, texto: string): Missao => ({ texto, premio: 500, alvo: 1, quanto: (e) => (e.regioes > regiao || e.ciclo > 1 ? 1 : 0), aba: 'batalha' })
 /** Mais tantos, a partir de agora. Contando desde o começo do jogo, elas nasciam cumpridas e passavam voando. */
@@ -78,6 +77,31 @@ export const MISSOES: Missao[] = [
   derrotar(11, 'Volte pra onde tudo começou'),
 ]
 
+/** Tomar tantas regiões neste ciclo. */
+const tomar = (regioes: number, premio: number, texto: string): Missao => ({ texto, premio, alvo: 1, quanto: (e) => (e.regioes >= regioes ? 1 : 0), aba: 'batalha' })
+
+/** As da segunda horta, no tom de quem jurou que com ela ia ser diferente. Passam na frente da outra fila no segundo ciclo, e só nele. */
+export const PROPOSITOS: Missao[] = [
+  ter('composteira', 1, 300, 'Faça uma Composteira com a horta velha'),
+  { texto: 'Leia o diário que estava no celeiro', premio: 300, alvo: 1, quanto: (e) => (e.vistos.some((k) => k.startsWith('ciclo:diario:')) ? 1 : 0), aba: 'mais', pagina: 'diario' },
+  tomar(1, 500, 'Alinhe as expectativas com a Dona Neide'),
+  ter('composteira', 10, 300, 'Tenha 10 Composteiras'),
+  tomar(2, 500, 'Dê um retorno pro Seu Osvaldo'),
+  ter('espantalho', 1, 300, 'Ponha um Espantalho na liderança'),
+  tomar(4, 500, 'Integre o bairro inteiro à equipe'),
+  ter('espantalho', 4, 400, 'Monte uma diretoria com 4 Espantalhos'),
+  tomar(5, 500, 'Desligue Kléber Fit com carinho'),
+  ter('colmeia', 1, 400, 'Contrate uma Colmeia'),
+  { texto: 'Dê uma segunda chance a quem já perdeu', premio: 400, alvo: 1, quanto: (e) => Math.min(1, tampinhas(e)), aba: 'batalha' },
+  mais('mel', 3, 400, 'Use 3 {douradas} da Colmeia'),
+  tomar(8, 500, 'Escale a operação pro Brasil inteiro'),
+  ter('maozinha', 1, 500, 'Terceirize o clique com uma Mãozinha'),
+  tomar(10, 500, 'Compre a receita da Nonna'),
+  tomar(11, 500, 'Faça o mundo aceitar os termos'),
+  tomar(12, 500, 'Volte onde o sinal não pega'),
+]
+const temProposito = (e: Estado): boolean => e.ciclo === 2 && e.proposito < PROPOSITOS.length
+
 /** A missão que apresenta as batalhas: até ela, ninguém sabe que existe guerra. */
 export const MISSAO_GUERRA = MISSOES.findIndex((m) => m.aba === 'batalha')
 export const MISSAO_SKIN = MISSOES.findIndex((m) => m.aba === 'skins')
@@ -111,26 +135,36 @@ export const MISSAO_GENE: Missao = { texto: 'Gaste sementes no Banco Genético',
 const GENE_MAIS_BARATO = Math.min(...GENES.map((g) => g.custo))
 
 export interface MissaoAtual extends Missao {
+  /** "Missão 12", "Propósito 3" ou "Extra" */
+  nome: string
   /** a que está fora da fila não tem */
   numero: number | null
   feito: number
 }
 
-const daVez = (e: Estado): Missao => MISSOES[e.missao] ?? MISSOES_SEM_FIM[(e.missao - MISSOES.length) % MISSOES_SEM_FIM.length]
+const daVez = (e: Estado): Missao =>
+  (temProposito(e) ? PROPOSITOS[e.proposito] : MISSOES[e.missao] ?? MISSOES_SEM_FIM[(e.missao - MISSOES.length) % MISSOES_SEM_FIM.length])
 
 export function missaoDaFila(e: Estado): MissaoAtual {
   const m = daVez(e)
+  const [nome, numero, base] = temProposito(e) ? ['Propósito', e.proposito + 1, e.propositoBase] as const : ['Missão', e.missao + 1, e.missaoBase] as const
   return {
-    ...m, numero: e.missao + 1, texto: (e.regioes >= QTD_REGIOES && m.noFim) || m.texto,
-    feito: limitar(m.quanto(e) - (m.daqui ? e.missaoBase : 0), 0, m.alvo),
+    ...m, numero, nome: `${nome} ${numero}`, texto: (e.regioes >= QTD_REGIOES && m.noFim) || m.texto,
+    feito: limitar(m.quanto(e) - (m.daqui ? base : 0), 0, m.alvo),
   }
 }
 
 export const missaoAtual = (e: Estado): MissaoAtual =>
-  (e.ciclo > 1 && !e.genes.length && e.sementes >= GENE_MAIS_BARATO ? { ...MISSAO_GENE, numero: null, feito: 0 } : missaoDaFila(e))
+  (e.ciclo > 1 && !e.genes.length && e.sementes >= GENE_MAIS_BARATO ? { ...MISSAO_GENE, nome: 'Extra', numero: null, feito: 0 } : missaoDaFila(e))
 
-/** De onde a missão que acabou de entrar começa a contar. */
-export function basePraMissao(e: Estado): number {
+/** Cumprida: a fila anda, e a próxima começa a contar daqui. */
+export function andarFila(e: Estado): void {
+  if (temProposito(e)) e.proposito++
+  else e.missao++
   const m = daVez(e)
-  return m.daqui ? m.quanto(e) : 0
+  const base = m.daqui ? m.quanto(e) : 0
+  if (temProposito(e)) e.propositoBase = base
+  else e.missaoBase = base
 }
+/** É a placa do celeiro que ela está pedindo pra ler? */
+export const pedeAPlaca = (e: Estado): boolean => !temProposito(e) && e.missao === MISSAO_PLACA
