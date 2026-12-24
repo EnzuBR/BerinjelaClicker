@@ -264,7 +264,7 @@
 /* celular pequeno deitado, com as barras do navegador à mostra */
 @media (max-height: 299px) {
   .desfecho h2 { font-size: 20px; line-height: 24px; }
-  .missao:not(.missao-feita) .missao-n { display: none; }
+  .missao:not(.missao-feita) .missao-n, .missao-n .sprite { display: none; }
 }
 @media (max-height: 260px) and (orientation: landscape) {
   /* a vida num canto e o tempo no outro: o meio é do que o chefe levanta */

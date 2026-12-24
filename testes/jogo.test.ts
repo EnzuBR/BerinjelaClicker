@@ -989,6 +989,17 @@ describe('salvar', () => {
     expect(e.recordes).toHaveLength(12)
     expect(e.opcoes.musica).toBe(1)
   })
+  it('letra grande só é de quem mexeu nela, e a escolha vai junto no código e no replantio', () => {
+    const e = novoEstado()
+    expect(e.opcoes.letraGrande).toBeNull()
+    const { letraGrande: _, ...deAntes } = e.opcoes
+    for (const opcoes of [deAntes, { ...deAntes, letraGrande: 'sim' }]) expect(higienizar({ ...e, opcoes })!.opcoes.letraGrande).toBeNull()
+    for (const quer of [true, false]) {
+      e.opcoes.letraGrande = quer
+      expect(decodificar(codificar(e))!.opcoes.letraGrande).toBe(quer)
+      expect(replantar({ ...e, regioes: 12 }).opcoes.letraGrande).toBe(quer)
+    }
+  })
   it('quem zerou antes de a conta das sementes mudar leva as que ela prometeu', () => {
     const { deGraca: _, ...deOntem } = { ...novoEstado(), regioes: 12, colhidas: 1.5e20 }
     const { apanhou: __, ...deAntes } = { ...deOntem, colhidas: 1e19 }

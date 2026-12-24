@@ -15,7 +15,7 @@ import { Embalo } from './embalo'
 import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
 import { Mundo } from './Mundo'
-import { Botao, Cadeado, calmo, soltar, Sprite, useRolagem } from './pecas'
+import { Botao, Cadeado, calmo, letraGrande, soltar, Sprite, useRolagem } from './pecas'
 import { Planilha } from './Planilha'
 import { Reformas, Skins } from './Skins'
 import { Titulo } from './Titulo'
@@ -236,6 +236,8 @@ export function App() {
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])
+  const grande = letraGrande()
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-letra-grande', grande) }, [grande])
   // o pano sai do atlas, que é de onde vem o da barraca lá na horta: os dois são sempre o mesmo
   const pano = toldo(ato, e.tinta)
   useLayoutEffect(() => { document.documentElement.style.setProperty('--toldo', `url(${quadroSolto(pano).toDataURL()})`) }, [pano, e.ciclo])

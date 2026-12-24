@@ -97,6 +97,7 @@ export function higienizar(bruto: unknown): Estado | null {
     efeitos: numero(op.efeitos, OPCOES_PADRAO.efeitos, 0, 1),
     numeros: typeof op.numeros === 'boolean' ? op.numeros : true,
     tremer: typeof op.tremer === 'boolean' ? op.tremer : true,
+    letraGrande: typeof op.letraGrande === 'boolean' ? op.letraGrande : null,
   }
   return e
 }

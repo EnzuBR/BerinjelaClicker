@@ -151,6 +151,29 @@ export function useRolagem(): { rolo: RefObject<HTMLDivElement | null>; trilho: 
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
 export const calmo = (): boolean => semMovimento.matches
 
+/** Daqui pra cima, vinte pixels já é letra miúda pra quem pediu. */
+const PEDE_GRANDE = 1.3
+/** Quantas vezes a letra normal a pessoa pede no aparelho. Cada navegador conta de um jeito: no computador é o tamanho padrão, no Android uma variável, no iPhone um estilo de texto. */
+function letraDoAparelho(): number {
+  const regua = document.body.appendChild(document.createElement('i'))
+  const medir = (estilo: string, campo: 'fontSize' | 'width', normal: number): number => {
+    regua.style.cssText = `position: absolute; ${estilo}`
+    return parseFloat(getComputedStyle(regua)[campo]) / normal
+  }
+  const vezes = Math.max(
+    medir('font-size: medium', 'fontSize', 16),
+    medir('width: calc(16px * env(preferred-text-scale, 1))', 'width', 16),
+    CSS.supports('font', '-apple-system-body') ? medir('font: -apple-system-body', 'fontSize', 17) : 1,
+  )
+  regua.remove()
+  return vezes
+}
+let pedida = 0
+/** Num monitor destes a fazenda cresce tanto que a letra de sempre some do lado dela. */
+const monitorGrande = matchMedia('(min-width: 2200px) and (min-height: 1100px)')
+/** O que a pessoa escolheu nas Opções ou, enquanto ela não escolhe, o que a tela e o aparelho dela já pedem. O desenho está em letra.css. */
+export const letraGrande = (): boolean => app.jogo.e.opcoes.letraGrande ?? (monitorGrande.matches || (pedida ||= letraDoAparelho()) >= PEDE_GRANDE)
+
 /** Rola a banca até uma construção ou melhoria e dá um pulinho nela. Espera um quadro: a aba pode ter acabado de trocar. */
 export function mostrarItem(id: string): void {
   requestAnimationFrame(() => {

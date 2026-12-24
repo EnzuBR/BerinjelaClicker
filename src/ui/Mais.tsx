@@ -15,7 +15,7 @@ import * as eco from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
 import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
-import { Botao, Cadeado, calmo, escalaDe, Foto, MandarNoGrupo, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, calmo, escalaDe, Foto, letraGrande, MandarNoGrupo, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, disfarcar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
@@ -319,6 +319,7 @@ function Opcoes() {
     <div class="opcoes">
       <label>Música<input type="range" min={0} max={1} step={0.05} value={o.musica} onInput={(ev) => mexer({ musica: Number(ev.currentTarget.value) })} /></label>
       <label>Efeitos<input type="range" min={0} max={1} step={0.05} value={o.efeitos} onInput={(ev) => mexer({ efeitos: Number(ev.currentTarget.value) })} onChange={() => som.efeito('comprar')} /></label>
+      <label class="marcar"><input type="checkbox" checked={letraGrande()} onChange={(ev) => mexer({ letraGrande: ev.currentTarget.checked })} />Letra grande</label>
       <label class="marcar"><input type="checkbox" checked={o.numeros} onChange={(ev) => mexer({ numeros: ev.currentTarget.checked })} />Mostrar quanto cada clique rendeu</label>
       <label class="marcar"><input type="checkbox" checked={o.tremer && !calmo()} disabled={calmo()} onChange={(ev) => mexer({ tremer: ev.currentTarget.checked })} />Tremer a tela nas pancadas{calmo() && '. Seu aparelho pediu menos movimento, então ela fica quieta.'}</label>
       <Botao tipo="claro" aoClicar={() => disfarcar(true)}>O chefe tá vindo</Botao>

@@ -1,0 +1,154 @@
+/* Letra grande: o que se lê sobe de 20 pra 30, que é o degrau seguinte da fonte. Só vale pra quem pediu ou tem monitor grande (pecas.tsx), e por isso mora separado: a tela dos outros não muda.
+   Título que já tinha 30 fica onde está, e quem separa um do outro é a cor. No celular, as abas, a missão e as barras da briga não têm pra onde crescer. */
+[data-letra-grande] {
+  .conteudo, .cortina, .resposta { font-size: 30px; line-height: 32px; }
+  /* estes dois ficam por cima da fazenda ou da briga: em tela baixa não sobra onde crescer */
+  @media (min-height: 650px), (min-height: 521px) and (orientation: landscape) {
+    .caso, .desfecho { font-size: 30px; line-height: 32px; }
+    /* o que se ganhou desce pra baixo do texto, e ele não vira uma coluna de cinco linhas */
+    @container palco (min-width: 700px) and (max-width: 1099px) {
+      .desfecho > .ganhos { grid-area: 2 / 1; }
+      .desfecho > .ganhos ~ .botao { grid-area: 1 / 2 / 3 / 3; }
+    }
+  }
+
+  /* ------------------------------------------------ horta */
+  .cartazes { grid-template-columns: minmax(0, 1fr); }
+  .cartazes li { flex-basis: min(440px, 88%); }
+  .cartaz { grid-template: 'topo preco' auto 'texto texto' 1fr / minmax(0, 1fr) auto; }
+  .cartaz-topo { grid-area: topo; padding: 0; line-height: 28px; }
+  .cartaz-texto { grid-area: texto; line-height: 30px; }
+  .cartaz .preco { grid-area: preco; position: static; align-self: start; min-height: 32px; margin: 0; font-size: 30px; line-height: 28px; }
+  .lotes button { flex-basis: 64px; }
+  /* a frase ganha a largura da etiqueta também, e o desenho continua em pé na tábua */
+  .item { grid-template: auto 1fr auto / 84px minmax(0, 1fr) auto; }
+  .item-texto { display: contents; line-height: 30px; }
+  .item-arte { grid-row: 1 / 4; }
+  .item-nome { grid-area: 1 / 2; font-size: 30px; line-height: 28px; }
+  .item-qtd { grid-area: 1 / 3; }
+  .item-faz { grid-area: 2 / 2; }
+  .item .preco { grid-area: 2 / 3; align-self: start; max-width: 140px; }
+  .item-frase { grid-area: 3 / 2 / 4 / 4; }
+  .item-trancado .item-faz { grid-column: 2 / 4; }
+  .item .largo { display: none; }
+  .item .estreito { display: inline; }
+
+  /* ------------------------------------------------ mundo */
+  .proxima h3 { font-size: 30px; line-height: 30px; }
+  .proxima-dados { display: grid; grid-template-columns: 1fr 1fr; }
+
+  /* ------------------------------------------------ skins e reformas */
+  .provador p { line-height: 30px; }
+  /* em duas linhas, a gema desce junto do preço */
+  .provador .botao { display: inline-block; }
+  .lojas + section .faixa { padding-right: 232px; }
+
+  /* ------------------------------------------------ troféus */
+  .estante { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+  .trofeus-topo strong { font-size: 40px; line-height: 40px; }
+  .trofeu { line-height: 30px; }
+  .novo { line-height: 26px; }
+
+  /* ------------------------------------------------ mais */
+  .gene { grid-template: auto auto auto / 48px minmax(0, 1fr) auto; gap: 0 12px; line-height: 30px; }
+  .gene > .sprite { grid-area: 1 / 1 / 4 / 2; }
+  .gene > span:not(.sprite, .preco) { display: contents; }
+  .gene strong { grid-area: 1 / 2; }
+  .gene .preco { grid-area: 1 / 3; }
+  .gene small { grid-area: 2 / 2 / 3 / 4; }
+  .gene > span > i { grid-area: 3 / 2 / 4 / 4; }
+  .pagina-numero, .pagina-nota, .pagina-pe { font-size: 30px; }
+  .pagina-nota, .pagina-pe { top: 0; }
+  .teclas dt { min-width: 140px; }
+
+  /* ------------------------------------------------ cenas */
+  .jornal { width: min(880px, 100%); }
+  .jornal-linha, .jornal figcaption, .placa ol, .fim .creditos h3, .fim .equipe { font-size: 30px; line-height: 32px; }
+  .bilhete { width: min(680px, 100%); }
+  .troca div { grid-template-columns: 180px 1fr; }
+  /* numa tela baixa a lista do que se ganhou passaria por baixo do botão, e a capa ficaria sem fazenda */
+  @media (min-height: 600px) {
+    .titulo-acoes p, .titulo-outro { font-size: 30px; line-height: 32px; }
+    .ganho-largo { font-size: 30px !important; line-height: 32px !important; }
+    .conquista .moldura { width: min(100%, max(220px, (100dvh - 500px) * 1.47 + 24px)); }
+  }
+  @media (max-width: 479px) {
+    .troca div { grid-template-columns: 1fr; gap: 0; }
+  }
+  @media (max-width: 359px) {
+    :is(.jornal, .replantio) .pe .botao { font-size: 20px; }
+  }
+  /* banca de menos de 340px: sai o que dá pra adivinhar */
+  @media (max-width: 359px), (max-width: 650px) and (orientation: landscape) {
+    .lotes > span:not(.lotes-saldo), .passar > span { display: none; }
+    .passar .botao { --folga: 8px; }
+  }
+
+  /* ------------------------------------------------ a janela larga tem sala: a banca engorda, e o que flutua na fazenda cresce junto */
+  @media (min-width: 1080px) and (min-height: 521px) {
+    --painel-largura: clamp(480px, 42vw, 720px);
+    .missao, .bonus, .letreiro, .aviso, .luta-topo, .luta-base { font-size: 30px; line-height: 32px; }
+    .luta-tempo { grid-template-columns: auto 56px 1fr auto; }
+    .missao { width: 340px; }
+    .bonus { width: 300px; }
+    .letreiro { height: 48px; }
+    .aviso { min-height: 64px; }
+  }
+  @media (min-width: 1360px) and (min-height: 521px) {
+    .placar, .aba { font-size: 30px; line-height: 32px; }
+  }
+
+  /* ------------------------------------------------ monitor grande: a fazenda cresceu com ele, e o que fica por cima dela sobe mais um degrau */
+  @media (min-width: 2200px) and (min-height: 1100px) {
+    .placar, .missao, .bonus, .letreiro, .aviso, .luta-topo, .luta-base, .desfecho, .desfecho .ganhos li, .proposta p, .fala, .titulo-acoes :is(p, .botao) { font-size: 40px; line-height: 40px; }
+    .placar-total, .luta-nome strong { font-size: 60px; line-height: 60px; }
+    .desfecho h2, .legenda { font-size: 50px; line-height: 52px; }
+    .titulo footer, .pular { font-size: 30px; line-height: 32px; }
+    :is(.placar, .missao, .bonus, .aviso, .luta-tempo, .desfecho p, .titulo footer) .sprite { zoom: 2; }
+    .missao { width: 460px; padding: 12px 20px 20px; }
+    .bonus { top: 200px; width: 420px; }
+    .bonus li { padding: 8px 16px 16px; }
+    :is(.bonus, .missao, .luta-tempo) .barra { height: 24px; }
+    .letreiro { height: 60px; }
+    .aviso { min-height: 80px; padding: 8px 80px 16px 24px; }
+    .luta-topo, .proposta { width: min(880px, calc(100% - 40px)); }
+    .barra-vida { height: 48px; }
+    .luta-tempo { grid-template-columns: auto 80px 1fr auto; }
+    .proposta { top: 212px; }
+    .luta-base, .desfecho { min-height: 104px; }
+    .pular { min-height: 56px; padding-inline: 20px; }
+    .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 240px; }
+    .fala { height: 240px; padding-inline: max(32px, calc(50% - 520px)); }
+    .fala-nome { top: -32px; left: max(32px, calc(50% - 520px)); }
+    .legenda { min-height: 208px; }
+    .ato-cartao { gap: 20px; max-width: 1000px; font-size: 40px; line-height: 40px; }
+    .ato h2 { font-size: 160px; line-height: 128px; }
+    .conquista-cartao { gap: 24px; width: min(1040px, 100%); }
+    .conquista h2 { font-size: 100px; line-height: 84px; }
+    .conquista .moldura { width: min(100%, (100dvh - 620px) * 1.47 + 24px); }
+    .conquista .ganhos { gap: 8px 40px; padding: 20px 24px 28px; }
+    .conquista .ganhos li { font-size: 40px !important; line-height: 44px !important; }
+    .conquista .ganhos .sprite { zoom: 2; }
+    .conquista .botao { --folga: 40px; min-height: 84px; font-size: 40px; }
+    .titulo-nome { font-size: 200px; }
+    .titulo-clicker { font-size: 120px; }
+    .titulo-acoes .botao { --folga: 40px; min-height: 84px; }
+  }
+
+  /* ------------------------------------------------ celular deitado */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .cartaz-piada { display: none; }
+    .folha h2 { font-size: 30px; line-height: 32px; }
+    /* ele gruda em cima: maior que isto, não sobra arara embaixo */
+    .provador, .provador p { font-size: 20px; line-height: 20px; }
+  }
+  /* e aqui o botão de lutar iria parar embaixo da dobra */
+  @media (max-height: 299px) { .proxima-texto p { font-size: 20px; line-height: 22px; } }
+
+  /* ------------------------------------------------ celular em pé */
+  @media (max-width: 899px) and (min-height: 521px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
+    .letreiro, .aviso, .bonus li { font-size: 30px; line-height: 30px; }
+    .letreiro { height: 44px; }
+    .app:not(.folheando, :has(.bonus)) .avisos { height: 44px; }
+  }
+}

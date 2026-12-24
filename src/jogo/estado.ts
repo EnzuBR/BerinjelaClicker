@@ -71,6 +71,8 @@ export interface Opcoes {
   efeitos: number
   numeros: boolean
   tremer: boolean
+  /** null: a pessoa não escolheu, e vale o que ela pede no aparelho */
+  letraGrande: boolean | null
 }
 
 export interface Estado {
@@ -155,7 +157,7 @@ export const BONUS_MAXIMO = 600
 /** O mesmo pra praga, vendedor e visita (casos.ts). */
 export const CASO_VEM = { primeiro: 60, de: 330, ate: 540 }
 
-export const OPCOES_PADRAO: Opcoes = { musica: 0.5, efeitos: 0.7, numeros: true, tremer: true }
+export const OPCOES_PADRAO: Opcoes = { musica: 0.5, efeitos: 0.7, numeros: true, tremer: true, letraGrande: null }
 
 export function novosContadores(): Contadores {
   return {

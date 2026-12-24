@@ -136,6 +136,7 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 - O que não tem volta pede dois toques: plantar um gene, trocar de partida, apagar o jogo.
 - Palco em cima e banca embaixo vale pra tela em pé até 899 px de largura e pra janela até 799. A condição mora em `emPe` (`src/cena/janela.ts`), e o `palco.css` repete a mesma. Celular deitado fica com o palco de um lado e a banca do outro.
 - Tela pequena perde primeiro o enfeite, depois a frase de apoio, e nunca o número nem o botão.
+- Letra grande sobe o texto de 20 pra 30 pixels, que é o degrau seguinte da fonte. Já vem ligada pra quem aumentou a letra no aparelho e pra quem joga num monitor de 2560 por 1440 ou maior, onde a fazenda cresce e a letra de sempre some do lado dela. A caixinha das Opções manda mais que os dois. Tudo que muda está em `letra.css`, pra tela de quem não pediu ficar igual. No celular as abas, a missão e as barras da briga continuam pequenas, porque maiores tampariam a Beri ou o chefe.
 
 ## O que vai pro grupo
 
