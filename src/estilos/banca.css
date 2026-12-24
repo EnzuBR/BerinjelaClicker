@@ -28,7 +28,8 @@
 .resposta p { width: min(272px, 100% - 16px); margin-left: clamp(8px, (var(--aba) + 0.5) * 20% - 136px, 100% - 280px); padding: 4px 12px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #231c35; background-clip: padding-box; color: #fff6dc; text-align: center; text-wrap: balance; }
 .resposta::after { content: ''; position: absolute; left: calc((var(--aba) + 0.5) * 20% - 14px); bottom: calc(100% - 4px); width: 28px; height: 16px; background: #231c35; clip-path: polygon(0 100%, 0 75%, 4px 75%, 4px 50%, 8px 50%, 8px 25%, 12px 25%, 12px 0, 16px 0, 16px 25%, 20px 25%, 20px 50%, 24px 50%, 24px 75%, 100% 75%, 100% 100%); }
 
-.conteudo { grid-area: conteudo; overflow-y: auto; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); outline: none; }
+/* quem segura a rolagem quando a banca muda de altura é ela mesma (Horta.tsx): o Safari não faz isso, e o Chrome faria duas vezes */
+.conteudo { grid-area: conteudo; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; background: var(--parede); color: var(--letra); scrollbar-color: var(--tabua) var(--parede); outline: none; }
 /* a barra de rolagem do jogo: o celular esconde a dele, e aí ninguém sabe que a página continua. Fica na beirada, longe das abas */
 .rolagem { grid-area: conteudo; justify-self: end; z-index: 1; width: 8px; margin: 4px 0; background: color-mix(in srgb, var(--letra) 14%, transparent); pointer-events: none; }
 .rolagem i { display: block; background: var(--marca); }
@@ -48,6 +49,11 @@
 .cartaz-piada { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); }
 .cartaz .preco { justify-self: end; align-items: center; min-width: 64px; margin: 4px 0 0; min-height: 32px; font-size: 30px; line-height: 28px; }
 .cartaz-pedido { box-shadow: inset 0 0 0 4px var(--marca); }
+/* vendido: fica no lugar, com carimbo, até ninguém estar com a mão na banca */
+.cartaz-vendido > :not(.carimbo) { opacity: 0.4; }
+.carimbo { justify-self: end; margin: 4px 4px 4px 0; padding: 0 8px 2px; font-size: 30px; line-height: 26px; color: var(--cartaz-titulo); box-shadow: inset 0 0 0 4px; rotate: -5deg; animation: carimbar 0.16s steps(2) both; }
+@keyframes carimbar { from { scale: 2; opacity: 0; } }
+.cartaz-novo { animation: pular 0.24s steps(3) 2; }
 .cartazes .sobra { display: none; }
 /* na fila que anda de lado, um quadradinho por cartaz: aceso se já dá pra levar, comprido se é o que está na frente */
 .fila-pontos { display: none; }
@@ -59,19 +65,16 @@
 /* a etiqueta mostra quanto a pessoa já juntou: vai enchendo da esquerda e troca de cor quando dá pra comprar */
 [aria-disabled='true'] .preco { background: linear-gradient(var(--preco-junta), var(--preco-junta)) 0 0 / calc(var(--k, 0) * 100%) 100% no-repeat var(--preco-fora); color: var(--preco-fora-letra); }
 
-.cartazes-pe { display: flex; justify-content: space-between; gap: 16px; padding: 0 12px; }
+.cartazes-pe { padding: 0 12px; }
 .ver-mais { min-height: 40px; color: var(--letra-fraca); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.ver-mais.compradas { margin-left: auto; }
-/* na fila que anda de lado, a notinha é o último cartaz */
-.cartazes .cartaz-fim { display: none; }
-.cartaz-fim .compradas { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 4px 16px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--papel); background-clip: padding-box; color: #231c35; }
-.cartaz-fim b { font-size: 30px; line-height: 28px; color: var(--marca); }
 
-.lotes { display: flex; align-items: center; justify-content: end; gap: 4px; padding: 8px 12px; }
-.lotes > span { margin-right: auto; color: var(--letra-fraca); white-space: nowrap; }
-.lotes > .lotes-saldo { display: flex; align-items: center; gap: 4px; color: var(--letra); }
+/* gruda em cima: quem rolou até as construções caras continua escolhendo quantas e, na briga, vendo quanto tem */
+.lotes { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: end; gap: 4px; padding: 8px 12px; background: var(--parede); }
+.lotes > span { margin: 0 8px 0 auto; color: var(--letra-fraca); white-space: nowrap; }
+.lotes > .lotes-saldo { display: flex; align-items: center; gap: 4px; margin: 0 auto 0 8px; color: var(--letra); }
 :is(.lotes, .lojas) button { position: relative; min-width: 44px; min-height: 36px; padding: 0 4px 4px; text-align: center; background: var(--tabua); color: #fff6dc; }
 .lotes button { flex: 0 1 60px; }
+.lotes .compradas { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 4px; background: var(--papel); color: #231c35; }
 [data-ato='3'] :is(.lotes, .lojas) button { background: #150c26; }
 :root :is(.lotes button[aria-pressed='true'], .lojas button[aria-current]) { background: var(--marca); color: #fff; box-shadow: inset 0 -4px var(--marca-escura); }
 
@@ -296,10 +299,9 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
 /* ------------------------------------------------ com o dedo, cartaz desliza de lado. Nada de encaixe automático: ele esconderia o cartaz novo, que entra pela esquerda */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px), (max-height: 520px) and (orientation: landscape) {
   .cartazes { display: flex; padding-bottom: 0; overflow-x: auto; scrollbar-width: none; }
-  .cartazes li, .cartazes .sobra { display: grid; flex: 0 0 min(300px, 78%); }
-  :root .cartazes .cartaz-fim { display: grid; flex: none; }
-  .cartazes-pe:not(.cartazes-pe-so) { display: none; }
-  .fila-pontos:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; height: 16px; }
+  .cartazes li, .cartazes .sobra { display: grid; flex: 0 0 min(340px, 86%); }
+  .cartazes-pe { display: none; }
+  .fila-pontos:not([hidden]) { display: flex; align-items: end; justify-content: center; gap: 4px; height: 12px; }
   .fila-pontos i { width: 8px; height: 8px; background: color-mix(in srgb, var(--letra) 28%, transparent); }
   .fila-pontos .leva { background: var(--selo); }
   .fila-pontos .frente { width: 16px; }
@@ -309,9 +311,11 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .cartaz-texto { display: block; }
   .cartaz-faz::after { content: '.'; }
   .cartaz .preco { position: absolute; top: 4px; right: 4px; margin: 0; min-height: 28px; font-size: 20px; line-height: 22px; }
-  /* o botão é baixo, mas o dedo acerta 4px em volta dele */
-  .lotes { padding: 4px 12px; }
-  .lotes button { flex-basis: 56px; min-height: 36px; }
+  .carimbo { position: absolute; top: 8px; right: 8px; margin: 0; font-size: 20px; line-height: 22px; }
+  /* o botão é baixo, mas o dedo acerta 4px em volta dele. E aqui a linha rola junto: cada uma que fica é uma construção a menos */
+  .lotes { position: static; padding: 4px 12px; }
+  .lotes button { flex-basis: 52px; min-height: 36px; }
+  .lotes .compradas { position: relative; }
   .lotes button::after { content: ''; position: absolute; inset: -4px 0; }
 }
 
@@ -336,6 +340,12 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .aba-chama::after { top: 0; }
 
   .item { grid-template-columns: 80px minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 12px 24px 8px; }
+  @media (max-height: 759px) {
+    .cartazes { padding-top: 8px; }
+    .item { min-height: 92px; padding: 4px 12px 20px 8px; }
+    /* a piada se conta uma vez. Depois de comprada, a linha dela é da próxima prateleira */
+    .item-tinha .item-frase { display: none; }
+  }
   /* gruda por baixo do toldo, que tem 24px, e não atrás dele */
   .provador { top: -24px; margin-top: -24px; padding-top: 32px; grid-template-columns: 141px 1fr; }
   .provador-palco { height: 141px; }
@@ -343,6 +353,26 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .provador h3 { font-size: 30px; line-height: 30px; }
   .provador .botao { --folga: 12px; }
 }
+/* em pé e baixo: sem a piada os cartazes perdem uma linha, e quem ganha é a primeira prateleira. O provador encolhe pelo mesmo motivo */
+@media (max-height: 619px) and (orientation: portrait) {
+  .cartaz-piada { display: none; }
+  .provador { grid-template-columns: 94px minmax(0, 1fr); }
+  .provador-palco { height: 94px; }
+  .provador-palco .retrato { width: 94px !important; height: 94px !important; }
+  .provador p { line-height: 20px; }
+  .provador .botao { min-height: 40px; margin-top: 8px; }
+  .provador .botao + .provador-como { display: none; }
+}
+/* aqui cada linha conta, e o toldo é só enfeite. Os pontos também saem: o próximo cartaz já aparece na beirada */
+@media (max-height: 579px) and (orientation: portrait) {
+  .toldo { display: none; }
+  .conteudo { padding-top: 0; }
+  .rolagem { margin-top: 4px; }
+  .provador { top: 0; margin-top: 0; padding-top: 8px; }
+  .fila-pontos:not([hidden]) { display: none; }
+}
+/* o rótulo sai antes de os botões quebrarem */
+@media (max-width: 359px) { .lotes > span:not(.lotes-saldo) { display: none; } }
 /* cada arara tem cinco peças no máximo: onde cabe, elas ficam numa fileira só */
 @media (min-width: 700px) and (min-height: 521px) {
   .cabides { grid-template-columns: repeat(5, 1fr); gap: 8px 4px; }

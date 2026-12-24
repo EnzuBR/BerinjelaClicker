@@ -1,21 +1,87 @@
 // A banca: melhorias em cartaz de oferta e construções na prateleira.
+import type { HTMLAttributes } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { CONSTRUCOES, fraseDa, regiaoPraLiberar } from '../dados/construcoes'
 import { chefeNaFrase } from '../dados/historia'
+import type { Melhoria } from '../dados/melhorias'
 import { missaoAtual } from '../dados/missoes'
 import { comTinta } from '../dados/reformas'
 import * as eco from '../jogo/economia'
+import type { Estado } from '../jogo/estado'
 import { curto, de, duracao } from '../jogo/numeros'
-import { soltar, Sprite } from './pecas'
+import { letraGrande, soltar, Sprite } from './pecas'
 import { app, fala, irPara, mudar, ui, useTique } from './vivo'
 
 const LOTES: [number, string][] = [[1, '1x'], [10, '10x'], [100, '100x'], [Infinity, 'Máx']]
-/** quantos cartazes cabem antes do "ver mais". Em janela baixa eles empurrariam as construções pra fora (no celular a fila rola de lado e mostra todos) */
-const vitrine = (): number => (innerHeight < 700 ? 2 : 4)
+/** quantos cartazes cabem antes do "ver mais". Em janela baixa eles empurrariam as construções pra fora, e com letra grande é um por linha (no celular a fila rola de lado e mostra todos) */
+const vitrine = (): number => (innerHeight < (letraGrande() ? 1000 : 700) ? 2 : 4)
 /** comprar de dez em dez só interessa a quem já tem uma horta */
 const HORTA_FEITA = 10
-/** quando um cartaz entra ou sai a banca anda, e o dedo que já vinha descendo acertaria outra coisa */
-const PASSOU_O_SUSTO = 350
+
+/** O que está exposto agora, na ordem em que está. */
+interface Arrumacao {
+  e: Estado
+  cartazes: Melhoria[]
+  /** o cartaz que a missão pedia quando a banca foi arrumada */
+  pedida?: string
+  lotes: boolean
+  /** as construções que a pessoa já tinha: no celular a frase delas dá lugar à próxima prateleira */
+  tinha: boolean[]
+}
+const etiquetas = ({ cartazes, lotes, tinha }: Arrumacao): string => [cartazes.map((m) => m.id), lotes, tinha].join('|')
+
+/** A banca acabou de se arrumar. `foco`: em qual cartaz estava quem compra pelo teclado, ou -1 */
+interface Mudanca { foco: number }
+
+/** quanto tempo sem ninguém mexer na banca até ela se arrumar, em milissegundos: com o dedo, e com o mouse parado em cima */
+const DESCANSO = { dedo: 1600, mouse: 12000 }
+/** e, quando ela se arruma, por quanto tempo o clique que já vinha descendo não vale */
+const SUSTO = 500
+
+/**
+ * A banca não muda de lugar debaixo da mão: cartaz vendido fica onde estava, com carimbo, e o que chegou espera a pessoa
+ * tirar o mouse de cima ou descansar o dedo. Quem ia clicar no vizinho clica no vizinho.
+ */
+function useArrumacao(certa: Arrumacao): { exposta: Arrumacao; chegou: (id: string) => boolean; mexeu: { current: Mudanca | null }; mao: HTMLAttributes<HTMLDivElement> } {
+  const exposta = useRef(certa)
+  const antes = useRef<string[] | null>(null)
+  const mao = useRef({ em: -Infinity, mouse: false })
+  const arrumou = useRef(-Infinity)
+  const mexeu = useRef<Mudanca | null>(null)
+  const agora = performance.now()
+  if (exposta.current.e !== certa.e) {
+    exposta.current = certa
+    antes.current = null
+  } else if (etiquetas(exposta.current) !== etiquetas(certa)) {
+    // com tudo vendido não tem em que mirar: ela não espera o mouse sair
+    const sobrou = exposta.current.cartazes.some((m) => !certa.e.melhorias.includes(m.id))
+    if (agora - mao.current.em > (mao.current.mouse && sobrou ? DESCANSO.mouse : DESCANSO.dedo)) {
+      antes.current = exposta.current.cartazes.map((m) => m.id)
+      exposta.current = certa
+      arrumou.current = agora
+      mexeu.current = { foco: antes.current.indexOf((document.activeElement as HTMLElement | null)?.dataset.item ?? '') }
+    }
+  }
+  const pegar = (mouse: boolean, em = performance.now()): void => { mao.current = { em, mouse } }
+  return {
+    exposta: exposta.current,
+    chegou: (id) => antes.current !== null && !antes.current.includes(id),
+    mexeu,
+    mao: {
+      onPointerDownCapture: (ev) => pegar(ev.pointerType === 'mouse'),
+      onPointerMove: (ev) => { if (ev.pointerType === 'mouse') pegar(true) },
+      onPointerLeave: (ev) => { if (ev.pointerType === 'mouse') pegar(false, -Infinity) },
+      onTouchEnd: () => pegar(false),
+      onTouchCancel: () => pegar(false),
+      onKeyDownCapture: () => pegar(false),
+      onClickCapture: (ev) => {
+        if (performance.now() - arrumou.current >= SUSTO) return
+        ev.stopPropagation()
+        ev.preventDefault()
+      },
+    },
+  }
+}
 
 /** "Faltam 35 berinjelas (coisa de 12s no ritmo da horta)", pra quem para o mouse em cima. Nada se já dá. */
 function falta(custo: number, tem: number, porSegundo: number): string | undefined {
@@ -40,6 +106,7 @@ export function Horta() {
   const [tudo, setTudo] = useState(false)
   const fila = useRef<HTMLUListElement>(null)
   const pontos = useRef<HTMLParagraphElement>(null)
+  const prateleiras = useRef<HTMLUListElement>(null)
   /** Na fila que anda de lado, aponta qual cartaz está na frente. Se todos cabem na tela, não tem o que apontar. */
   const apontar = (): void => {
     const ul = fila.current
@@ -59,55 +126,68 @@ export function Horta() {
   // o cartaz que a missão pede vem na frente: no celular a fila rola de lado, e ninguém procura o que não vê
   const pedida = missaoAtual(e).item
   const melhorias = eco.melhoriasVisiveis(e).sort((a, b) => Number(b.id === pedida) - Number(a.id === pedida))
+  const { exposta: { cartazes, lotes, tinha, pedida: daFrente }, chegou, mexeu, mao } = useArrumacao({
+    e, cartazes: melhorias, pedida: melhorias[0]?.id === pedida ? pedida : undefined, tinha: e.construcoes.map((n) => n > 0),
+    lotes: e.construcoes.reduce((a, b) => a + b, 0) >= HORTA_FEITA || e.regioes > 0 || e.ciclo > 1,
+  })
+  // quem já rolou até as prateleiras não vê nada andar: a rolagem acompanha o que entrou ou saiu lá em cima
+  const topo = useRef(0)
+  useLayoutEffect(() => {
+    const y = prateleiras.current!.offsetTop
+    const rolo = prateleiras.current!.closest('.conteudo')!
+    if (mexeu.current && rolo.scrollTop > 0) rolo.scrollTop += y - topo.current
+    // o cartaz em que a pessoa estava foi embora: o foco fica com quem tomou o lugar dele
+    if (mexeu.current && mexeu.current.foco >= 0 && !rolo.contains(document.activeElement)) {
+      const botoes = (fila.current ?? prateleiras.current!).querySelectorAll('button')
+      botoes[Math.min(mexeu.current.foco, botoes.length - 1)]?.focus({ preventScroll: true })
+    }
+    mexeu.current = null
+    topo.current = y
+  })
   const partes = eco.producaoPorConstrucao(e, f)
   const soma = partes.reduce((a, b) => a + b, 0)
   // na ordem em que chegaram: as da segunda horta entram no meio das outras
   const liberadas = CONSTRUCOES.map((c, i) => ({ c, i })).filter(({ i }) => eco.construcaoLiberada(e, i)).sort((a, b) => regiaoPraLiberar(a.i) - regiaoPraLiberar(b.i))
   const proxima = CONSTRUCOES.findIndex((c, i) => !c.volta && !eco.construcaoLiberada(e, i))
   const trancada = CONSTRUCOES[proxima]
-  // abrir a aba não conta como mudança: ali ninguém tinha mirado em nada ainda
-  const andou = useRef<{ lista: string | null; em: number }>({ lista: null, em: -Infinity })
   const cabem = vitrine()
-  const lista = melhorias.map((m) => m.id).join()
-  if (andou.current.lista !== lista) andou.current = { lista, em: andou.current.lista === null ? -Infinity : performance.now() }
 
   return (
-    <div class="horta" onClickCapture={(ev) => { if (performance.now() - andou.current.em < PASSOU_O_SUSTO) { ev.stopPropagation(); ev.preventDefault() } }}>
-      {melhorias.length + e.melhorias.length > 0 && (
+    <div class="horta" {...mao}>
+      {cartazes.length > 0 && (
         <section aria-label="Melhorias">
-          {melhorias.length > 0 && <ul key={melhorias[0].id === pedida ? pedida : ''} class="cartazes" ref={fila} onScroll={apontar}>
-            {melhorias.map((m, i) => {
+          <ul key={daFrente ?? ''} class="cartazes" ref={fila} onScroll={apontar}>
+            {cartazes.map((m, i) => {
               const custo = eco.custoMelhoria(e, m)
-              const pode = e.berinjelas >= custo
+              const levou = e.melhorias.includes(m.id)
+              const pode = !levou && e.berinjelas >= custo
+              const classe = ['cartaz', levou ? 'cartaz-vendido' : m.id === pedida && 'cartaz-pedido', chegou(m.id) && 'cartaz-novo'].filter(Boolean).join(' ')
               return (
                 <li key={m.id} class={!tudo && i >= cabem ? 'sobra' : undefined}>
-                  <button type="button" class={m.id === pedida ? 'cartaz cartaz-pedido' : 'cartaz'} data-item={m.id} aria-disabled={!pode} title={falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarMelhoria(m.id) }}>
+                  <button type="button" class={classe} data-item={m.id} aria-disabled={!pode} title={levou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); if (!levou) jogo.comprarMelhoria(m.id) }}>
                     <span class="cartaz-topo"><Sprite nome={m.icone} escala={1} /><strong>{fala(m.nome)}</strong></span>
                     <span class="cartaz-texto"><span class="cartaz-faz">{fala(m.faz)}</span> <span class="cartaz-piada">{fala(m.piada)}</span></span>
-                    <Preco custo={custo} tem={e.berinjelas} />
+                    {levou ? <span class="carimbo">Levou!</span> : <Preco custo={custo} tem={e.berinjelas} />}
                   </button>
                 </li>
               )
             })}
-            {e.melhorias.length > 0 && <li class="cartaz-fim"><button type="button" class="compradas" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}><Sprite nome="i_notinha" escala={2} /><span>Já compradas</span><b>{e.melhorias.length}</b></button></li>}
-          </ul>}
-          {melhorias.length > 1 && <p class="fila-pontos" ref={pontos} aria-hidden="true">{melhorias.map((m) => <i key={m.id} class={e.berinjelas >= eco.custoMelhoria(e, m) ? 'leva' : ''} />)}</p>}
-          <p class={melhorias.length ? 'cartazes-pe' : 'cartazes-pe cartazes-pe-so'}>
-            {melhorias.length > cabem && <button type="button" class="ver-mais" onClick={(ev) => { soltar(ev); setTudo(!tudo) }}>{tudo ? 'Mostrar só as mais baratas' : `Ver mais ${melhorias.length - cabem}`}</button>}
-            {e.melhorias.length > 0 && <button type="button" class="ver-mais compradas" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}>Já compradas: {e.melhorias.length}</button>}
-          </p>
+          </ul>
+          {cartazes.length > 1 && <p class="fila-pontos" ref={pontos} aria-hidden="true">{cartazes.map((m) => <i key={m.id} class={!e.melhorias.includes(m.id) && e.berinjelas >= eco.custoMelhoria(e, m) ? 'leva' : ''} />)}</p>}
+          {cartazes.length > cabem && <p class="cartazes-pe"><button type="button" class="ver-mais" onClick={(ev) => { soltar(ev); setTudo(!tudo) }}>{tudo ? 'Mostrar só as mais baratas' : `Ver mais ${cartazes.length - cabem}`}</button></p>}
         </section>
       )}
 
-      {(e.construcoes.reduce((a, b) => a + b, 0) >= HORTA_FEITA || e.regioes > 0 || e.ciclo > 1) && (
+      {lotes && (
         <div class="lotes" role="group" aria-label="Quantas comprar por vez">
+          {e.melhorias.length > 0 && <button type="button" class="compradas" aria-label={`Já compradas: ${e.melhorias.length}`} title="Já compradas" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}><Sprite nome="i_notinha" escala={1} />{e.melhorias.length}</button>}
           {/* na tela larga dá pra comprar no meio da briga, e o placar saiu da frente dela */}
           {jogo.luta ? <span class="lotes-saldo"><Sprite nome="i_berinjela" escala={1} /> {curto(e.berinjelas)}</span> : <span>Comprar</span>}
           {LOTES.map(([n, s]) => <button key={s} type="button" aria-pressed={ui.qtd === n} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); mudar({ qtd: n }) }}>{s}</button>)}
         </div>
       )}
 
-      <ul class="prateleiras" aria-label="Construções">
+      <ul class="prateleiras" aria-label="Construções" ref={prateleiras}>
         {liberadas.map(({ c, i }) => {
           const lotou = eco.cabem(e, i) < 1
           const qtd = Math.max(1, eco.lote(e, i, ui.qtd))
@@ -117,7 +197,7 @@ export function Horta() {
           const fatia = soma > 0 ? partes[i] / soma : 0
           return (
             <li key={c.id}>
-              <button type="button" class={c.volta ? 'item item-volta' : 'item'} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
+              <button type="button" class={['item', c.volta && 'item-volta', tinha[i] && 'item-tinha'].filter(Boolean).join(' ')} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
                 <span class="item-arte"><Sprite nome={comTinta(c.sprite, e.tinta)} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>

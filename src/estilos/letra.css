@@ -168,6 +168,20 @@
   @media (max-width: 899px) and (min-height: 521px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
     .letreiro, .aviso, .bonus li { font-size: 30px; line-height: 30px; }
     .letreiro { height: 44px; }
-    .app:not(.folheando, :has(.bonus)) .avisos { height: 44px; }
+    @media (min-height: 580px) { .app:not(.folheando, :has(.bonus)) .avisos { height: 44px; } }
+  }
+  /* a banca começa no meio da tela: sem a piada e sem o rótulo, a primeira prateleira aparece. E o provador, que gruda em cima, fica com a letra de sempre */
+  @media (max-height: 759px) and (orientation: portrait) {
+    .cartaz-piada { display: none; }
+    .provador, .provador p { font-size: 20px; line-height: 22px; }
+    @media (max-width: 479px) { .lotes > span:not(.lotes-saldo) { display: none; } }
+  }
+  /* no tablet em pé sobra lugar pro resto crescer também */
+  @media (min-width: 640px) and (max-width: 899px) and (min-height: 900px) and (orientation: portrait) {
+    .placar, .missao, .aba, .luta-topo, .luta-base { font-size: 30px; line-height: 32px; }
+    .placar-total { font-size: 40px; line-height: 40px; }
+    .missao { line-height: 28px; }
+    .palco { --missao: 360px; }
+    .aba-conta { min-width: 28px; line-height: 28px; }
   }
 }

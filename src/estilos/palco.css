@@ -191,9 +191,11 @@
   .folheando .conteudo { z-index: 1; }
   .folheando .bonus { display: none; }
   .folheando .avisos { grid-area: conteudo; }
-  /* aviso de duas linhas cresce por cima do toldo, que é só enfeite, e não por cima da horta */
-  .app:not(.folheando, :has(.bonus)) .avisos { z-index: 3; height: 32px; overflow: visible; }
-  .app:not(.folheando, :has(.bonus)) .aviso { animation-name: fechar-cortina; }
+  /* aviso de duas linhas cresce por cima do toldo, que é só enfeite, e não por cima da horta. Onde não tem toldo, ele sobe mesmo */
+  @media (min-height: 580px) {
+    .app:not(.folheando, :has(.bonus)) .avisos { z-index: 3; height: 32px; overflow: visible; }
+    .app:not(.folheando, :has(.bonus)) .aviso { animation-name: fechar-cortina; }
+  }
   /* o cartão desce de trás da fazenda */
   .caso { grid-area: 2 / 1 / -1 / 2; align-self: start; padding: 12px 12px 16px; animation-name: fechar-cortina; }
   .conversa.prosa .pular { right: 12px; }
