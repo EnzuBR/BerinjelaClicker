@@ -328,15 +328,21 @@ export class Batalha {
     const vindo = this.inimigoEntra ? longe : 0
     if (l.truque === 'jurados') this.jurados(v, l, vindo)
     else this.inimigo(v, l, vindo)
+    for (const a of l.alvos) {
+      if (a.tipo === 'refri') sombra(g, a.x, LUGAR.chao + 1, 22)
+      if (a.tipo !== 'fruta' || !a.lado) continue
+      sombra(g, a.x, LUGAR.chao + 1, 10)
+      if (a.lado < 0) fruta(v, a)
+    }
     this.protagonista(v, l, this.heroiEntra ? -longe : 0)
     this.fazendaAtaca(v, l)
     v.part.desenhar(g)
     // o balão tapa os números, e nada tapa o que é pra acertar
     if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? BALAO : 116, v.hw, v.livre)
     for (const a of l.alvos) {
+      // ainda na mão dele, ou saindo dela: dá pra ver qual vem
+      if (a.tipo === 'fruta' && a.lado !== -1) fruta(v, a)
       if (a.idade >= 0) this.alvo(v, l, a)
-      // ainda na mão dele: dá pra ver qual vem
-      else if (a.tipo === 'fruta') noMeio(g, FRUTAS[a.dado], a.x, a.y)
     }
     if (l.fazendaParada > 0 && !l.fim) {
       const estilo = { cor: '#ff7a8a', ...GRANDE }
@@ -588,6 +594,17 @@ const guardaAberta = (l: Luta): boolean => l.aberta > 0 || (l.truque === 'halter
 /** O golpe de agora vale menos do que o normal. */
 const amortecido = (l: Luta): boolean => l.truque === 'espuma' && l.alvos.length > 0
 
+/** Um quarto de volta de cada vez, que é o que a grade de pixels aguenta sem borrar. */
+const QUARTOS = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]] as const
+/** A fruta vem rodando desde que sai da mão dele, e a banana roda mais. */
+function fruta({ g, calmo }: Visao, a: Alvo): void {
+  const [m11, m12, m21, m22] = QUARTOS[calmo || !a.lado ? 0 : Math.floor(a.idade * (a.dado === 2 ? 15 : 8)) & 3]
+  g.save()
+  g.transform(m11, m12, m21, m22, Math.round(a.x), Math.round(a.y))
+  noMeio(g, FRUTAS[a.dado], 0, 0)
+  g.restore()
+}
+
 /** O ponto fraco: quanto vale no meio, e um aro que fecha enquanto ainda dá tempo. */
 function pontoFraco(g: Pincel, a: Alvo, vezes: number): void {
   const x = Math.round(a.x)
@@ -601,11 +618,11 @@ function pontoFraco(g: Pincel, a: Alvo, vezes: number): void {
     }
   }
   const abre = Math.min(1, a.idade / 0.12)
-  disco(Math.round(8 * abre), '#231c35')
-  disco(Math.round(7 * abre), '#ffffff')
-  disco(Math.round(6 * abre), resta > 0.35 ? '#ffe14d' : '#ff8d8f')
+  disco(Math.round((a.raio - 1) * abre), '#231c35')
+  disco(Math.round((a.raio - 2) * abre), '#ffffff')
+  disco(Math.round((a.raio - 3) * abre), resta > 0.35 ? '#ffe14d' : '#ff8d8f')
   if (abre === 1) escrever(g, `${vezes}x`, x + 1, y - 5, { cor: '#231c35', contorno: null })
-  const r = 9 + Math.round(resta * 9)
+  const r = a.raio + Math.round(resta * 8)
   aro(g, x, y, r + 1, '#231c35')
   aro(g, x, y, r, '#ffffff')
 }

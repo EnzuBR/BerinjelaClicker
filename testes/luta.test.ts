@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta, type TipoAlvo } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
 import { armas as armasDe, COMUM, palpite, robozada, type Armas, type Dificuldade } from '../src/jogo/palpite'
 import { simularCampanha } from '../src/jogo/robo'
@@ -20,6 +20,8 @@ function montar(truque: string, hp = 1e6, jeito: Jeito = 'comum'): { l: Luta; a:
 }
 const noCorpo = (l: Luta, a: Ajuda): boolean => cliqueLuta(l, LUGAR.chefe, 200, a, null)
 const correr = (l: Luta, a: Ajuda, s: number): void => { for (let t = 0; t < s; t += 0.05) passoLuta(l, 0.05, a) }
+/** Bate no alvo, ou o derruba de vez. */
+const bater = (l: Luta, a: Ajuda, o: Alvo, vezes = o.vida): void => { for (let i = 0; i < vezes; i++) cliqueLuta(l, o.x, o.y, a, o) }
 
 describe('batalha', () => {
   it('vence quando a vida zera e perde quando o tempo acaba', () => {
@@ -78,6 +80,53 @@ describe('batalha', () => {
         cliqueLuta(l, p.x, p.y, a, p)
       }
     }
+  })
+
+  it('escaramuça: o ponto fraco nasce na beirada, longe do meio do corpo, e em um segundo e pouco some', () => {
+    const { a } = montar('frigideira')
+    for (let regiao = 0; regiao < REGIOES.length; regiao++) {
+      const l = novaLuta(regiao, 1, 1e6)
+      for (let i = 0; i < 15; i++) {
+        l.tempo = l.tempoMax
+        noCorpo(l, a)
+        const p = ponto(l, a)
+        expect(Math.hypot(p.x - LUGAR.chefe, p.y - 134)).toBeGreaterThan(16)
+        let durou = 0
+        for (; l.alvos.length; durou += 0.05) passoLuta(l, 0.05, a)
+        expect(durou).toBeGreaterThan(0.8)
+        expect(durou).toBeLessThan(1.35)
+      }
+    }
+  })
+
+  /** A maior parte dos alvos que alguém resolve batendo sempre no mesmo lugar, seja qual for o lugar. */
+  function deOlhoFechado(truque: string, tipo: TipoAlvo, jeito: Jeito): number {
+    let melhor = 0
+    for (let x = -56; x <= 56; x += 8) for (let y = 84; y <= 156; y += 6) {
+      const { l, a } = montar(truque, 1e9, jeito)
+      const vieram = new Set<Alvo>()
+      let certos = 0
+      for (let passo = 0; vieram.size < 12 && passo < 4000; passo++) {
+        l.tempo = l.tempoMax
+        // a bebida do Combo só vem na salada
+        if (truque === 'camadas') l.hp = l.hpMax * (jeito === 'comum' ? 0.6 : 0.7)
+        passoLuta(l, 0.04, a)
+        const agora = l.alvos.filter((o) => o.tipo === tipo && o.idade >= 0)
+        for (const o of agora) vieram.add(o)
+        if (passo % 3) continue
+        cliqueLuta(l, x, y, a)
+        certos += agora.filter((o) => !l.alvos.includes(o)).length
+      }
+      melhor = Math.max(melhor, certos / vieram.size)
+    }
+    return melhor
+  }
+  it('nenhum truque de mirar se resolve batendo sempre no mesmo lugar', () => {
+    for (const [truque, tipo] of [['tomates', 'fruta'], ['conta', 'conta'], ['aviao', 'aviao'], ['camadas', 'refri'], ['mangia', 'prato']] as const) {
+      for (const jeito of ['comum', 'torcido'] as const) expect(deOlhoFechado(truque, tipo, jeito), `${truque} ${jeito}`).toBeLessThan(0.5)
+    }
+    // das pernas do Kléber dá pra vigiar uma, e nunca as duas
+    expect(deOlhoFechado('halter', 'ponto', 'comum')).toBeLessThanOrEqual(0.6)
   })
 
   it('1. frigideira levantada faz TÓIN e não dói', () => {
@@ -145,6 +194,33 @@ describe('batalha', () => {
     expect(l.hp).toBe(hp)
   })
 
+  it('2. cada fruta tem o seu caminho: o tomate não encosta no chão, o mamão sim, e a banana passa por ela e volta', () => {
+    const { l, ate } = montar('tomates')
+    const voos = new Map<Alvo, [number, number, number][]>()
+    ate(() => {
+      l.tempo = l.tempoMax
+      for (const f of l.alvos.filter((o) => o.idade >= 0)) voos.set(f, [...(voos.get(f) ?? []), [f.x, f.y, f.lado!]])
+      return voos.size > 40
+    }, 200)
+    for (const [f, voo] of [...voos].slice(0, 40)) {
+      const xs = voo.map(([x]) => x)
+      const chao = voo.some(([, y]) => y > 146.5)
+      if (f.dado === 0) expect(chao).toBe(false)
+      if (f.dado === 1) expect(chao).toBe(true)
+      const deuAVolta = Math.min(...xs) < LUGAR.heroi - 15
+      expect(deuAVolta).toBe(f.dado === 2)
+      // na ida ela passa por trás de quem está ali
+      expect(new Set(voo.map(([, , lado]) => lado)).size).toBe(f.dado === 2 ? 2 : 1)
+      if (f.dado === 2) expect(xs.at(-1)).toBeGreaterThan(Math.min(...xs))
+    }
+    // e cada uma ora vem por cima, ora por baixo
+    for (const dado of [0, 1, 2]) {
+      const chegam = [...voos].slice(0, 40).filter(([f]) => f.dado === dado).map(([, voo]) => voo.at(-1)![1])
+      expect(Math.min(...chegam), String(dado)).toBeLessThan(122)
+      expect(Math.max(...chegam), String(dado)).toBeGreaterThan(138)
+    }
+  })
+
   it('3. com a conta na mesa o tempo corre triplicado, e quem paga recebe troco', () => {
     const { l, a, ate } = montar('conta')
     ate(() => l.alvos.length > 0)
@@ -205,8 +281,8 @@ describe('batalha', () => {
     ate(() => l.alvos.length > 0 && l.atordoado <= 0)
     const hp = l.hp
     const v = l.alvos[0]
-    for (let i = 0; i < 4; i++) cliqueLuta(l, v.x, v.y, a, v)
-    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.055)
+    bater(l, a, v)
+    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.07)
   })
 
   it('8. imunidade só cai com a papelada na ordem', () => {
@@ -242,7 +318,7 @@ describe('batalha', () => {
     a.ataque = 0
     ate(() => l.alvos.length > 0)
     const [antes, refri] = [l.hp, l.alvos[0]]
-    for (let i = 0; i < 5; i++) cliqueLuta(l, refri.x, refri.y, a, refri)
+    bater(l, a, refri)
     expect(antes - l.hp).toBeCloseTo(l.hpMax * 0.03)
   })
 
@@ -255,7 +331,7 @@ describe('batalha', () => {
     const p = l.alvos[0]
     const hp = l.hp
     l.atordoado = 0
-    for (let i = 0; i < 10; i++) cliqueLuta(l, p.x, p.y, a, p)
+    bater(l, a, p)
     expect(ev.some((x) => x.tipo === 'pratoLimpo')).toBe(true)
     expect(l.hp).toBeLessThan(hp)
   })
@@ -394,7 +470,6 @@ describe('truque torcido', () => {
     m.l.tempo = m.l.tempoMax = 1e5
     return m
   }
-  const bater = (l: Luta, a: Ajuda, o: Alvo, vezes = 1): void => { for (let i = 0; i < vezes; i++) cliqueLuta(l, o.x, o.y, a, o) }
   /** O que vem depois da ameaça, em quarenta delas. */
   const depoisDe = (pose: string, { l, ate }: ReturnType<typeof montar>): Set<string> =>
     new Set(Array.from({ length: 40 }, () => {
@@ -475,7 +550,7 @@ describe('truque torcido', () => {
     ate(() => l.alvos.length > 0)
     const abafa = 1 - forcaDaFazenda(l)
     const [grande] = l.alvos
-    bater(l, a, grande, 2)
+    bater(l, a, grande)
     expect(l.alvos).toHaveLength(2)
     expect(1 - forcaDaFazenda(l)).toBeCloseTo(abafa)
     correr(l, a, 0.3)
@@ -513,16 +588,17 @@ describe('truque torcido', () => {
     }
   })
 
-  it('7. vêm dois aviões, um de cada lado, e cada um cai com três', () => {
+  it('7. vêm dois aviões, um de cada lado, cada um na sua altura', () => {
     const { l, a, ev, ate } = torcida('aviao')
     ate(() => l.alvos.filter((o) => o.idade > 0.3).length === 2)
     const antes = l.alvos.map((o) => o.x)
     passoLuta(l, 0.1, a)
     expect(l.alvos.map((o, i) => Math.sign(o.x - antes[i])).sort()).toEqual([-1, 1])
     const { hp } = l
-    for (const v of [...l.alvos]) bater(l, a, v, 3)
+    expect(Math.abs(l.alvos[0].y - l.alvos[1].y)).toBeGreaterThan(20)
+    for (const v of [...l.alvos]) bater(l, a, v)
     expect(l.alvos).toEqual([])
-    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.055 * 0.6 * 2)
+    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.07 * 0.6 * 2)
     // e basta um passar
     ate(() => ev.some((x) => x.tipo === 'veneno'))
     expect(l.fazendaParada).toBeGreaterThan(0)
@@ -556,11 +632,11 @@ describe('truque torcido', () => {
   it('10. quem limpa o prato ganha outro na mesma hora, e só depois ela se dá por satisfeita', () => {
     const { l, a, ev, ate } = torcida('mangia')
     ate(() => l.alvos.length > 0)
-    bater(l, a, l.alvos[0], 10)
+    bater(l, a, l.alvos[0])
     expect(ev.at(-1)?.tipo).toBe('repete')
     expect(l.pose).toBe('servindo')
     expect(l.alvos).toHaveLength(1)
-    bater(l, a, l.alvos[0], 6)
+    bater(l, a, l.alvos[0])
     expect(ev.at(-1)?.tipo).toBe('pratoLimpo')
     expect(l.alvos).toEqual([])
   })
@@ -606,7 +682,7 @@ describe('truque torcido', () => {
         for (const o of l.alvos.filter((x) => x.tipo !== 'aviao' && x.idade >= 0)) {
           expect(Math.abs(o.x), `${g.chefe.nome}: ${o.tipo}`).toBeLessThanOrEqual(56)
           expect(o.y).toBeGreaterThanOrEqual(80)
-          expect(o.raio).toBeGreaterThanOrEqual(o.tipo === 'ponto' ? 10 : 13)
+          expect(o.raio).toBeGreaterThanOrEqual(o.tipo === 'ponto' ? 8 : 13)
         }
         const o = i % 5 ? null : alvoUrgente(l)
         if (o) cliqueLuta(l, o.x, o.y, a, o)

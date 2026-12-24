@@ -69,8 +69,9 @@ export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r:
     nocao.quanto = Math.min(1, nocao.quanto + APRENDE)
     return sacou
   }
-  /** o alvo em que a mão está */
+  /** o alvo em que a mão está, e o alvo a que ela está chegando */
   let mao = 0
+  let chegando = 0
   const olhar = (): Alvo | null => {
     if (l.truque === 'jurados') return l.alvos.find((o) => o.dado === (entendeu ? fase : (fase + 1) % 3)) ?? null
     const o = alvoUrgente(l)
@@ -101,14 +102,16 @@ export function robozada(regiao: number, etapa: number, hp: number, x: Armas, r:
     proximo -= dt
     if (proximo > 0) continue
     const alvo = olhar()
-    if (alvo && alvo.id !== mao) {
-      mao = alvo.id
+    // é outro, ou é o mesmo que fugiu do dedo: a mão vai atrás
+    if (alvo && alvo.id !== chegando && (alvo.id !== mao || Math.hypot(alvo.x - l.mao[0], alvo.y - l.mao[1]) > alvo.raio + 3)) {
+      mao = chegando = alvo.id
       proximo += p.mira
       continue
     }
+    chegando = 0
     proximo += 1 / p.cps
     if (alvo) cliqueLuta(l, alvo.x, alvo.y, a, alvo)
-    else if (l.truque !== 'jurados' && !(entendeu ? FERRO : ENGANA).has(pose)) cliqueLuta(l, LUGAR.chefe, 200, a, null)
+    else if (l.truque !== 'jurados' && !(entendeu ? FERRO : ENGANA).has(pose)) cliqueLuta(l, LUGAR.chefe, 130, a, null)
   }
   return l.fim === 'vitoria' ? l.decorrido : null
 }
