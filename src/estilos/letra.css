@@ -5,12 +5,18 @@
   /* estes dois ficam por cima da fazenda ou da briga: em tela baixa não sobra onde crescer */
   @media (min-height: 650px), (min-height: 521px) and (orientation: landscape) {
     .caso, .desfecho { font-size: 30px; line-height: 32px; }
+    /* com tudo do mesmo tamanho, o título se separa pela cor */
+    :is(.caso, .desfecho) h2 { color: #ffe14d; }
+    .caso-quem { color: #c9b8e2; }
     /* o que se ganhou desce pra baixo do texto, e ele não vira uma coluna de cinco linhas */
     @container palco (min-width: 700px) and (max-width: 1099px) {
       .desfecho > .ganhos { grid-area: 2 / 1; }
       .desfecho > .ganhos ~ .botao { grid-area: 1 / 2 / 3 / 3; }
     }
   }
+
+  /* no celular em pé o cartão maior passaria do fim da tela. Sai o nome de quem veio, que está logo ali em cima, na horta */
+  @media (min-height: 650px) and (max-height: 759px) and (orientation: portrait) { .caso-quem { display: none; } }
 
   /* ------------------------------------------------ horta */
   .cartazes { grid-template-columns: minmax(0, 1fr); }
@@ -70,7 +76,9 @@
   @media (min-height: 600px) {
     .titulo-acoes p, .titulo-outro { font-size: 30px; line-height: 32px; }
     .ganho-largo { font-size: 30px !important; line-height: 32px !important; }
-    .conquista .moldura { width: min(100%, max(220px, (100dvh - 500px) * 1.47 + 24px)); }
+    .conquista { --resto: 500px; }
+    /* na tela estreita cada prêmio quebra em duas linhas */
+    @media (max-width: 599px) { .conquista:has(.ganhos li:nth-child(5)) { --resto: 680px; } }
   }
   @media (max-width: 479px) {
     .troca div { grid-template-columns: 1fr; gap: 0; }
@@ -78,10 +86,11 @@
   @media (max-width: 359px) {
     :is(.jornal, .replantio) .pe .botao { font-size: 20px; }
   }
+  /* os botões do diário encolhem pra o "13 de 13" ficar numa linha só */
+  @media (max-width: 419px) { .passar .botao { --folga: 8px; } }
   /* banca de menos de 340px: sai o que dá pra adivinhar */
-  @media (max-width: 359px), (max-width: 650px) and (orientation: landscape) {
+  @media (max-width: 359px), (max-width: 666px) and (orientation: landscape) {
     .lotes > span:not(.lotes-saldo), .passar > span { display: none; }
-    .passar .botao { --folga: 8px; }
   }
 
   /* ------------------------------------------------ a janela larga tem sala: a banca engorda, e o que flutua na fazenda cresce junto */
@@ -125,7 +134,8 @@
     .ato h2 { font-size: 160px; line-height: 128px; }
     .conquista-cartao { gap: 24px; width: min(1040px, 100%); }
     .conquista h2 { font-size: 100px; line-height: 84px; }
-    .conquista .moldura { width: min(100%, (100dvh - 620px) * 1.47 + 24px); }
+    .conquista { --resto: 620px; }
+    .conquista:has(.ganhos li:nth-child(5)) { --resto: 780px; }
     .conquista .ganhos { gap: 8px 40px; padding: 20px 24px 28px; }
     .conquista .ganhos li { font-size: 40px !important; line-height: 44px !important; }
     .conquista .ganhos .sprite { zoom: 2; }

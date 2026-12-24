@@ -372,6 +372,7 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .folha { grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding-top: 0; }
   .folha h2 { font-size: 20px; line-height: 22px; }
   .folha > :not(.voltar, h2) { grid-column: 1 / -1; }
+  .passar .botao { --folga: 8px; }
   .mundo { padding-top: 8px; }
   .proxima { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }
   .atacar { min-height: 48px; }
