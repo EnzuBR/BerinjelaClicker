@@ -122,7 +122,8 @@ export class Fazenda {
     this.batidas++
     this.semClicar = 0
   }
-  dizer(s: string, segundos = 2.8): void {
+  /** Sem tempo marcado, a fala fica o que leva pra ler. */
+  dizer(s: string, segundos = Math.max(2.8, 1 + s.length * 0.055)): void {
     this.fala = s
     this.falaResta = segundos
   }

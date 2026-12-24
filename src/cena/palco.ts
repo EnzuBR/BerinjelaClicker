@@ -71,7 +71,9 @@ export class Palco {
   /** último número da contagem regressiva do ano */
   private contado = 0
   private iris = 9
+  /** cliques até ela puxar assunto de novo, e o instante antes do qual ela fica quieta: quem clica depressa ouviria uma fala atrás da outra */
   private proximaFala = 60
+  private quieta = 0
   /** as falas que esta skin ainda não disse nesta rodada, e a última que saiu */
   private saco: { de: string; falas: string[]; ultima: string } = { de: '', falas: [], ultima: '' }
   /** o bilhete de quem voltou está na tela, e a raposa ainda não foi deitar */
@@ -207,8 +209,9 @@ export class Palco {
         for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
         if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
         if (ev.critico) this.tremer(0.5)
-        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando(jogo)) {
-          this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
+        if (e.contadores.cliques >= this.proximaFala && this.t >= this.quieta && !fazenda.falando(jogo)) {
+          this.proximaFala = e.contadores.cliques + 130 + Math.floor(Math.random() * 110)
+          this.quieta = this.t + 20
           fazenda.dizer(falarAqui(this.sortearFala(s)))
         }
         break

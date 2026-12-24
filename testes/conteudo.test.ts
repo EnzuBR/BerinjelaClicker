@@ -106,6 +106,13 @@ describe('textos', () => {
   it('a roupa de quem está no poder fala do legume da vez, e só as dos depostos têm dono', () => {
     for (const s of SKINS.filter((x) => x.grupo !== 'legumes')) for (const t of textos([s.nome, s.frase, s.falas])) expect(falar(t, 2), s.id).not.toMatch(/berinjela|\bberi\b|lasanha|\broxa\b/i)
   })
+  it('cada skin tem assunto de sobra, e cada fala cabe no balão', () => {
+    for (const s of SKINS) {
+      expect(new Set(s.falas).size, s.id).toBe(s.falas.length)
+      expect(s.falas.length, s.id).toBeGreaterThanOrEqual(8)
+      for (const t of s.falas) for (const c of [1, 3]) expect(falar(t, c).length, t).toBeLessThanOrEqual(60)
+    }
+  })
   it('o chefe no meio da frase leva artigo, e quem não tem fica só com o nome', () => {
     const frases = REGIOES.map((_, r) => historia.chefeNaFrase(r, 1))
     expect(frases[0]).toBe('a Dona Neide')
