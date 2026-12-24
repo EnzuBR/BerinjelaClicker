@@ -8,10 +8,10 @@ import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
 import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
-import { REFORMA, type Obra } from '../dados/reformas'
+import { REFORMA, reformaPraLevar, type Obra } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
-import { SKIN, SKIN_DA_PAZ } from '../dados/skins'
+import { daPraLevar, SKIN, SKIN_DA_PAZ } from '../dados/skins'
 import * as campanha from './campanha'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
 import * as eco from './economia'
@@ -84,6 +84,8 @@ export type EventoJogo =
   /** mexeram com ela na capa, onde clique nenhum colhe */
   | { tipo: 'cutucou' }
   | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin' | 'reforma'; id: string; qtd: number }
+  /** a pessoa levou a última peça que estava à venda, e já está olhando pra horta */
+  | { tipo: 'zerouLoja'; loja: 'skins' | 'reformas' }
   | { tipo: 'semSaldo' }
   /** `quantas` já estavam feitas e saíram juntas; o nome, o número e o texto são da primeira. A que fura a fila não tem número */
   | { tipo: 'missao'; nome: string; numero: number | null; texto: string; premio: number; quantas: number }
@@ -177,6 +179,8 @@ export class Jogo {
   /** a missão que furou a fila, enquanto a pessoa não resolve */
   private extra: MissaoAtual | null = null
   private esperaConquista = 0
+  /** a loja que acabou de esvaziar, até a pessoa voltar pra horta e ver a festa */
+  private zerada: 'skins' | 'reformas' | null = null
   private sossego = SOSSEGO.chegou
   private ultimoCaso: TipoCaso | null = null
   /** a região que já chamou alguém pra prosa */
@@ -314,7 +318,14 @@ export class Jogo {
       this.pagarMissoes()
     }
     const hoje = new Date(this.agora())
-    if (ehAnoNovo(hoje) && this.olhando && !this.cena && !this.luta && marcarVisto(e, `ano:${hoje.getFullYear()}`)) this.avisar({ tipo: 'anoNovo', ano: hoje.getFullYear() })
+    // festa tem fogos, e eles são na horta: ela espera a pessoa olhar pra lá
+    if (this.olhando && !this.cena && !this.luta) {
+      if (ehAnoNovo(hoje) && marcarVisto(e, `ano:${hoje.getFullYear()}`)) this.avisar({ tipo: 'anoNovo', ano: hoje.getFullYear() })
+      else if (this.zerada) {
+        this.avisar({ tipo: 'zerouLoja', loja: this.zerada })
+        this.zerada = null
+      }
+    }
     this.esperaConquista -= dt
     if (this.esperaConquista > 0) return
     this.esperaConquista = 1
@@ -459,6 +470,7 @@ export class Jogo {
     skins.push(id)
     this.avisar({ tipo: 'comprou', oque: 'skin', id, qtd: 1 })
     this.usarSkin(id)
+    if (!daPraLevar(Infinity, skins)) this.zerada = 'skins'
     return true
   }
 
@@ -475,6 +487,7 @@ export class Jogo {
     reformas.push(id)
     this.pintar(r.obra, id)
     this.avisar({ tipo: 'comprou', oque: 'reforma', id, qtd: 1 })
+    if (!reformaPraLevar({ gemas: Infinity, reformas })) this.zerada = 'reformas'
     return true
   }
 

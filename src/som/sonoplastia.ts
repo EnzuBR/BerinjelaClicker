@@ -43,6 +43,7 @@ const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
 export function sonorizar(jogo: Jogo, som: Som): void {
   som.guizos = ehNatal(new Date())
   let segundo = 99
+  const rojoes = (): void => { for (let i = 0; i < 14; i++) window.setTimeout(() => som.efeito('fogo'), 700 + i * 420 + Math.random() * 300) }
   jogo.ouvir((ev: EventoJogo) => {
     switch (ev.tipo) {
       case 'colheu':
@@ -83,10 +84,9 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       case 'bicho': som.efeito('plop'); break
       case 'pragaFim': if (ev.limpou) som.efeito('limpo'); break
       case 'panetone': som.efeito(ev.ganhou ? 'skin' : ev.valor ? 'garfada' : 'mole'); break
-      case 'anoNovo':
-        som.vinheta('regiao')
-        for (let i = 0; i < 14; i++) window.setTimeout(() => som.efeito('fogo'), 700 + i * 420 + Math.random() * 300)
-        break
+      // a vinheta fica por conta do troféu que vem junto
+      case 'zerouLoja': rojoes(); break
+      case 'anoNovo': som.vinheta('regiao'); rojoes(); break
       case 'cena': {
         const c = jogo.cena
         if (c?.tipo === 'jornal') som.vinheta('plantao')

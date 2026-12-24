@@ -62,7 +62,7 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota }: { araras: { nome: s
       {reformasAbertas(e) ? <Lojas /> : <p class="provador-nota">{nota}</p>}
       {araras.map((a) => a.pecas.length > 0 && (
         <section key={a.nome} aria-label={a.nome}>
-          <h3 class="faixa"><span>{a.nome}</span><span>{a.pecas.filter((x) => x.tem).length} de {a.pecas.length}</span></h3>
+          <h3 class="faixa"><span>{a.nome}</span><span class={a.pecas.every((x) => x.tem) ? 'completa' : undefined}>{a.pecas.filter((x) => x.tem).length} de {a.pecas.length}</span></h3>
           <ul class="cabides">
             {a.pecas.map((x) => (
               <li key={x.id}>

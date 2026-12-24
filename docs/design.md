@@ -114,6 +114,7 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 - Reforma não rende nada, como skin. O que é da pessoa fica de um ciclo pro outro, e o original continua na loja, de graça.
 - Ele chega com a primeira Kombi, ou já no começo pra quem replantou. A loja dele mora dentro da aba Skins, e o botão que troca de uma pra outra divide a linha com a primeira arara: no celular deitado, cada linha a menos é um cabide a mais.
 - O toldo de cima da banca e o da barraca lá na horta são o mesmo pano, e trocam juntos. O da casa muda com o ato, os outros ficam.
+- Arara completa ganha carimbo na conta. Quem leva a última peça de uma das duas lojas ganha fogos e manchete. No celular em pé a loja tapa a horta, e a festa espera a pessoa voltar pra lá.
 - Os textos estão em `src/dados/reformas.ts`, e os desenhos em `ferramentas/arte/reformas.py`. O que era roxo continua mudando de cor com o legume da vez.
 
 ## O que aparece na tela, e quando

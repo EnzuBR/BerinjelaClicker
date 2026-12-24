@@ -3,9 +3,9 @@ import { PRAGAS } from '../dados/acontecimentos'
 import { CONSTRUCOES, PRIMEIRO_PRESENTE, quantas } from '../dados/construcoes'
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
-import { TINTA_FRESCA } from '../dados/reformas'
+import { SEM_PAREDE, TINTA_FRESCA } from '../dados/reformas'
 import { REGIOES } from '../dados/regioes'
-import type { Skin } from '../dados/skins'
+import { SEM_CABIDE, type Skin } from '../dados/skins'
 import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
 import type { EfeitoDourado, EventoJogo, Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
@@ -272,6 +272,10 @@ export class Palco {
           part.soltar('p_fumaca', x, y - 14, 10, 'sobe')
           part.soltar('p_brilho', x, y - 22, 8, 'sobe', { total: 0.7 })
         }
+        break
+      case 'zerouLoja':
+        fazenda.fogos.festa()
+        gritar('Fechou a loja!', ev.loja === 'skins' ? SEM_CABIDE : SEM_PAREDE, 4)
         break
       case 'missao':
         part.soltar('p_estrela', 0, 112, 6)

@@ -45,6 +45,8 @@ export const REFORMA: ReadonlyMap<string, Reforma> = new Map(REFORMAS.map((r) =>
 
 /** O que ela diz quando o pintor acaba. */
 export const TINTA_FRESCA = 'Tinta fresca. Ninguém encosta.'
+/** E o que o jogo grita quando não sobra mais nada pra pintar. */
+export const SEM_PAREDE = 'O pintor já pode se aposentar.'
 
 /** O pintor chega com a primeira Kombi, e quem já terminou uma vez não espera por ela. */
 export const reformasAbertas = (e: Pick<Estado, 'ciclo' | 'construcoes'>): boolean => e.ciclo > 1 || quantas(e, 'kombi') > 0

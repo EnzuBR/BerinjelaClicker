@@ -193,6 +193,9 @@ export const SKINS: Skin[] = [
 export const daPraLevar = (gemas: number, minhas: string[]): Skin | undefined =>
   SKINS.filter((s) => s.preco && s.preco <= gemas && !minhas.includes(s.id)).sort((a, b) => a.preco! - b.preco!)[0]
 
+/** O que o jogo grita quando não sobra mais nada pra vender. */
+export const SEM_CABIDE = 'Não sobrou nem o cabide.'
+
 export const SKIN: ReadonlyMap<string, Skin> = new Map(SKINS.map((s) => [s.id, s]))
 
 /** Skins que a história dá de presente quando a região cai. */

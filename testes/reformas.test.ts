@@ -123,6 +123,37 @@ describe('comprar e pintar', () => {
     j.pintar('banca', 'vo')
     expect(j.e.tinta).toEqual({ kombi: null, banca: null, celeiro: 'vo' })
   })
+  it('quem leva a última peça de uma loja fecha a loja, uma vez só', () => {
+    const fechou = (ev: EventoJogo[]): string[] => ev.flatMap((x) => (x.tipo === 'zerouLoja' ? [x.loja] : []))
+    const { j, ev } = jogo({ gemas: 1e6 })
+    const todas = REFORMAS.map((r) => r.id)
+    for (const id of todas.slice(1)) j.comprarReforma(id)
+    j.tick(0.1)
+    expect(fechou(ev)).toEqual([])
+    j.comprarReforma(todas[0])
+    j.tick(0.1)
+    j.comprarReforma(todas[0])
+    j.pintar('kombi', null)
+    j.tick(0.1)
+    expect(fechou(ev)).toEqual(['reformas'])
+
+    // na das skins, só conta o que tem preço: a história ainda deve as dela
+    const aVenda = SKINS.filter((s) => s.preco).map((s) => s.id)
+    for (const id of aVenda.slice(1)) j.comprarSkin(id)
+    j.tick(0.1)
+    expect(fechou(ev)).toEqual(['reformas'])
+    // no celular a loja tapa a horta: a festa espera a pessoa voltar
+    j.olhando = false
+    j.comprarSkin(aVenda[0])
+    j.tick(0.1)
+    expect(fechou(ev)).toEqual(['reformas'])
+    j.olhando = true
+    j.tick(0.1)
+    j.usarSkin('beri')
+    j.tick(0.1)
+    expect(fechou(ev)).toEqual(['reformas', 'skins'])
+    expect(j.e.skins.length).toBeLessThan(SKINS.length)
+  })
   it('a primeira e a última valem troféu', () => {
     const tem = (id: string, reformas: string[]): boolean => CONQUISTAS.find((c) => c.id === id)!.quando!({ ...novoEstado(), reformas })
     expect([tem('reforma', []), tem('reforma', ['ovo'])]).toEqual([false, true])

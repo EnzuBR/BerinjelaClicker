@@ -48,6 +48,7 @@
   /* em duas linhas, a gema desce junto do preço */
   .provador .botao { display: inline-block; }
   .lojas + section .faixa { padding-right: 232px; }
+  .completa { line-height: 26px; }
 
   /* ------------------------------------------------ troféus */
   .estante { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
