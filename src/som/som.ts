@@ -1,10 +1,12 @@
 // Sintetizador do jogo: nada de arquivo de áudio, tudo sai de onda quadrada, triangular e ruído.
 import type { SomClique } from '../dados/skins'
 import { lerBateria, lerPartitura } from './mml'
-import { MUSICAS, VINHETAS, type Musica, type NomeMusica, type NomeVinheta, type Voz } from './musicas'
+import { DA_HORTA, MUSICAS, VINHETAS, type Musica, type NomeMusica, type NomeVinheta, type Voz } from './musicas'
 
 interface Toque {
   quando: number
+  /** o canal, pelo número, ou a linha da bateria, pela letra */
+  quem: string
   tocar: (t: number) => void
 }
 interface Faixa {
@@ -12,9 +14,14 @@ interface Faixa {
   total: number
   inicio: number
   proximo: number
+  volta: number
   saida: GainNode
   nome: NomeMusica
 }
+
+/** toca em toda volta */
+const SEMPRE = '*'
+const FAZENDA = new Set(Object.values(DA_HORTA).flat())
 
 const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)
 const ac = (a: number, b: number): number => a + Math.random() * (b - a)
@@ -64,6 +71,10 @@ export class Som {
   private vMusica = 0.5
   private vEfeitos = 0.7
   private ultimos = new Map<string, number>()
+  /** a volta em que cada música da fazenda vai continuar: quem sai pra brigar não ouve sempre a primeira */
+  private paradas = new Map<NomeMusica, number>()
+  /** no Natal a fazenda toca de guizo */
+  guizos = false
 
   get ligado(): boolean {
     return this.ctx !== null
@@ -123,8 +134,8 @@ export class Som {
     this.acordar()
     if (!this.ctx) return
     const t = this.ctx.currentTime
-    this.busMusica.gain.setTargetAtTime(musica ** 1.6 * 0.8, t, 0.04)
-    this.busEfeitos.gain.setTargetAtTime(efeitos ** 1.6 * 1.15, t, 0.02)
+    this.busMusica.gain.setTargetAtTime(musica ** 1.5 * 0.746, t, 0.04)
+    this.busEfeitos.gain.setTargetAtTime(efeitos ** 1.35 * 1.05, t, 0.02)
   }
 
   desligar(): void {
@@ -196,9 +207,9 @@ export class Som {
       case 'flauta': this.tom({ onda: 'p12', f, dura: dura * 0.94, volume: volume * 0.8, ataque: 0.018, corpo: 0.66, vibrato: dura > 0.6 ? 0.005 : 0 }, saida, t); break
       case 'corneta': this.tom({ onda: 'p50', f, dura: dura * 0.86, volume: volume * 0.4, ataque: 0.008, corpo: 0.55, vibrato: dura > 0.45 ? 0.006 : 0 }, saida, t); break
       case 'baixo':
-        this.tom({ onda: 'triangle', f, dura: dura * 0.9, volume: volume * 0.32, ataque: 0.004, corpo: 0.6 }, saida, t)
-        // celular não toca grave: a oitava de cima, baixinha, deixa a linha aparecer
-        this.tom({ onda: 'p50', f: f * 2, dura: dura * 0.7, volume: volume * 0.08, corpo: 0.3 }, saida, t)
+        this.tom({ onda: 'triangle', f, dura: dura * 0.9, volume: volume * 0.29, ataque: 0.004, corpo: 0.6 }, saida, t)
+        // celular não toca grave: a oitava de cima, anasalada, deixa a linha aparecer
+        this.tom({ onda: 'p12', f: f * 2, dura: dura * 0.7, volume: volume * 0.32, corpo: 0.3 }, saida, t)
         break
       case 'caixinha':
         this.tom({ onda: 'sine', f, dura: Math.max(0.9, dura * 1.4), volume: volume * 0.54, ataque: 0.002, corpo: 0.02 }, saida, t)
@@ -206,6 +217,14 @@ export class Som {
         break
       case 'fundo': this.tom({ onda: 'p12', f, dura: Math.min(dura, 0.22), volume: volume * 0.75, corpo: 0.35 }, saida, t); break
       case 'dedilhado': this.tom({ onda: 'p12', f, dura: Math.min(0.26, dura * 1.5), volume, corpo: 0.12 }, saida, t); break
+      case 'assobio':
+        this.tom({ onda: 'sine', f, dura: dura * 0.94, volume: volume * 0.5, ataque: 0.03, corpo: 0.75, vibrato: dura > 0.4 ? 0.01 : 0 }, saida, t)
+        this.ruido({ dura: Math.min(0.1, dura), volume: volume * 0.5, tipo: 'bandpass', f, q: 4 }, saida, t)
+        break
+      case 'ukulele':
+        this.tom({ onda: 'triangle', f, dura: 0.24, volume: volume * 0.6, corpo: 0.08 }, saida, t)
+        this.tom({ onda: 'p25', f, dura: 0.07, volume: volume * 0.2, corpo: 0.1 }, saida, t)
+        break
     }
   }
 
@@ -213,11 +232,14 @@ export class Som {
     switch (p) {
       case 'K':
         this.tom({ onda: 'sine', f: 150, ate: 44, dura: 0.13, volume: 0.42, corpo: 0.2 }, saida, t)
-        this.ruido({ dura: 0.012, volume: 0.18, f: 2500 }, saida, t)
+        this.ruido({ dura: 0.016, volume: 0.3, f: 2000 }, saida, t)
         break
-      case 'T': this.tom({ onda: 'sine', f: 104, ate: 58, dura: 0.17, volume: 0.37, corpo: 0.25 }, saida, t); break
+      case 'T':
+        this.tom({ onda: 'sine', f: 104, ate: 58, dura: 0.17, volume: 0.35, corpo: 0.25 }, saida, t)
+        this.ruido({ dura: 0.025, volume: 0.9, tipo: 'bandpass', f: 950 }, saida, t)
+        break
       case 't':
-        this.ruido({ dura: 0.05, volume: 0.4, tipo: 'bandpass', f: 1900, q: 1.2 }, saida, t)
+        this.ruido({ dura: 0.05, volume: 0.75, tipo: 'bandpass', f: 1900, q: 1.2 }, saida, t)
         this.tom({ onda: 'triangle', f: 230, ate: 180, dura: 0.05, volume: 0.14, corpo: 0.1 }, saida, t)
         break
       case 'S':
@@ -227,28 +249,39 @@ export class Som {
       case 's': this.ruido({ dura: 0.055, volume: 0.13, f: 1500 }, saida, t); break
       case 'h': this.ruido({ dura: 0.028, volume: 0.2, f: 8500 }, saida, t); break
       case 'H': this.ruido({ dura: 0.1, volume: 0.24, f: 7200 }, saida, t); break
+      // palma são várias mãos, e nenhuma chega junto
+      case 'P': for (const quando of [0, 0.012, 0.025]) this.ruido({ dura: quando === 0.025 ? 0.09 : 0.02, volume: 0.8, tipo: 'bandpass', f: 1400, q: 1.1, quando }, saida, t); break
+      case 'z': case 'Z': {
+        const v = p === 'Z' ? 1 : 0.5
+        this.ruido({ dura: 0.09, volume: 0.24 * v, f: 6000 }, saida, t)
+        for (const f of [3520, 4435, 5274]) this.tom({ onda: 'sine', f, dura: 0.08, volume: 0.03 * v, corpo: 0.1 }, saida, t)
+        break
+      }
     }
   }
 
   // ---------------------------------------------------------------- música
-  private montar(m: Musica, saida: AudioNode): { toques: Toque[]; total: number } {
+  private montar(m: Musica, saida: AudioNode, guizos = false): { toques: Toque[]; total: number } {
     const batida = 60 / m.bpm
     const toques: Toque[] = []
     let total = 0
-    for (const canal of m.canais) {
+    m.canais.forEach((canal, i) => {
       const p = lerPartitura(canal.notas)
       total = Math.max(total, p.total * batida)
       for (const n of p.notas) {
         const dura = n.dura * batida
         const volume = (canal.volume * n.volume) / 12
-        for (const tom of n.tons) toques.push({ quando: n.inicio * batida, tocar: (t) => this.nota(canal.voz, tom + (m.transpor ?? 0), dura, volume, t, saida) })
+        // no ukulele os dedos passam corda por corda
+        n.tons.forEach((tom, corda) => toques.push({ quando: n.inicio * batida + (canal.voz === 'ukulele' ? corda * 0.013 : 0), quem: String(i), tocar: (t) => this.nota(canal.voz, tom + (m.transpor ?? 0), dura, volume, t, saida) }))
       }
-    }
-    for (const linha of m.bateria ?? []) {
+    })
+    const bateria = (linha: string, quem: string): void => {
       const b = lerBateria(linha)
       total = Math.max(total, b.total * batida)
-      for (const x of b.batidas) toques.push({ quando: x.inicio * batida, tocar: (t) => this.peca(x.peca, t, saida) })
+      for (const x of b.batidas) toques.push({ quando: x.inicio * batida, quem, tocar: (t) => this.peca(x.peca, t, saida) })
     }
+    m.bateria?.forEach((linha, i) => bateria(linha, 'abc'[i]))
+    if (guizos) bateria(`[Z.z.]${Math.round(total / batida)}`, SEMPRE)
     toques.sort((a, b) => a.quando - b.quando)
     return { toques, total }
   }
@@ -264,12 +297,13 @@ export class Som {
       s.gain.setValueAtTime(s.gain.value, c.currentTime)
       s.gain.linearRampToValueAtTime(0, c.currentTime + corte)
       window.setTimeout(() => s.disconnect(), corte * 1000 + 400)
+      if (FAZENDA.has(this.faixa.nome)) this.paradas.set(this.faixa.nome, this.faixa.volta + 1)
       this.faixa = null
     }
     if (!nome) return
     const saida = c.createGain()
     saida.connect(this.busMusica)
-    this.faixa = { ...this.montar(MUSICAS[nome], saida), inicio: c.currentTime + (corte ? 0.12 : 0.02), proximo: 0, saida, nome }
+    this.faixa = { ...this.montar(MUSICAS[nome], saida, this.guizos && FAZENDA.has(nome)), inicio: c.currentTime + (corte ? 0.12 : 0.02), proximo: 0, volta: this.paradas.get(nome) ?? 0, saida, nome }
     this.agendar()
   }
 
@@ -277,23 +311,27 @@ export class Som {
     const c = this.ctx
     const f = this.faixa
     if (!c || !f || c.state !== 'running') return
+    const virar = (): void => {
+      f.proximo = 0
+      f.inicio += f.total
+      f.volta++
+    }
     if (this.vMusica <= 0) {
       // mudo: não gasta processador, mas continua no compasso
-      while (f.inicio + f.total < c.currentTime) f.inicio += f.total
+      while (f.inicio + f.total < c.currentTime) virar()
       f.proximo = f.toques.findIndex((x) => f.inicio + x.quando > c.currentTime)
-      if (f.proximo < 0) { f.proximo = 0; f.inicio += f.total }
+      if (f.proximo < 0) virar()
       return
     }
+    const { voltas } = MUSICAS[f.nome]
     const limite = c.currentTime + 0.22
     for (;;) {
-      if (f.proximo >= f.toques.length) {
-        f.proximo = 0
-        f.inicio += f.total
-      }
+      if (f.proximo >= f.toques.length) virar()
       const x = f.toques[f.proximo]
       const t = f.inicio + x.quando
       if (t > limite) break
-      if (t > c.currentTime - 0.05) x.tocar(Math.max(t, c.currentTime))
+      const entra = !voltas || x.quem === SEMPRE || voltas[f.volta % voltas.length].includes(x.quem)
+      if (entra && t > c.currentTime - 0.05) x.tocar(Math.max(t, c.currentTime))
       f.proximo++
     }
   }

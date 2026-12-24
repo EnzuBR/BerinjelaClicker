@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lerBateria, lerPartitura } from '../src/som/mml'
-import { MUSICAS, VINHETAS } from '../src/som/musicas'
+import { DA_HORTA, MUSICAS, VINHETAS } from '../src/som/musicas'
 
 describe('partituras', () => {
   it('entende nota, oitava, ponto, ligadura, acorde e repetição', () => {
@@ -24,6 +24,38 @@ describe('partituras', () => {
       const [min, max] = c.voz === 'baixo' ? [28, 62] : [48, 100]
       expect(Math.min(...tons), c.voz).toBeGreaterThanOrEqual(min)
       expect(Math.max(...tons), c.voz).toBeLessThanOrEqual(max)
+    }
+  })
+
+  it.each(Object.entries(MUSICAS))('%s: toda volta tem gente, e todo mundo toca em alguma', (_, m) => {
+    const elenco = [...m.canais.map((_, i) => String(i)), ...(m.bateria ?? []).map((_, i) => 'abc'[i])]
+    const voltas = m.voltas ?? [elenco.join('')]
+    for (const v of voltas) expect([...v].filter((x) => !elenco.includes(x) || v.indexOf(x) !== v.lastIndexOf(x)), v).toEqual([])
+    expect(elenco.filter((x) => !voltas.some((v) => v.includes(x)))).toEqual([])
+  })
+
+  /** Quem toca na mesma volta não pode ficar a um semitom de distância, nem a uma oitava e um semitom. */
+  it.each(Object.entries(MUSICAS))('%s: ninguém esbarra em ninguém', (_, m) => {
+    const canais = m.canais.map((c) => lerPartitura(c.notas))
+    const batidas: string[] = []
+    for (const v of m.voltas ?? [m.canais.map((_, i) => i).join('')]) {
+      const quem = canais.filter((_, i) => v.includes(String(i)))
+      for (let t = 0; t < canais[0].total; t++) {
+        const soando = quem.map((c) => c.notas.filter((n) => n.dura >= 0.5 && n.inicio <= t && n.inicio + n.dura > t).flatMap((n) => n.tons))
+        soando.forEach((a, i) => soando.slice(i + 1).forEach((b) => {
+          for (const x of a) for (const y of b) if ([1, 13].includes(Math.abs(x - y))) batidas.push(`volta ${v}, compasso ${Math.floor(t / 4) + 1}, tempo ${(t % 4) + 1}: ${x} e ${y}`)
+        }))
+      }
+    }
+    expect(batidas).toEqual([])
+  })
+
+  it('cada ato tem a música da revolução de sempre e a da segunda', () => {
+    expect(new Set(Object.values(DA_HORTA).flat()).size).toBe(6)
+    // é de ouvir por horas: nenhuma repete igual antes de dois minutos (a de espera pode, que é a graça dela)
+    for (const nome of Object.values(DA_HORTA).flat().filter((x) => x !== 'mundo2')) {
+      const m = MUSICAS[nome]
+      expect((new Set(m.voltas).size * lerPartitura(m.canais[0].notas).total * 60) / m.bpm, nome).toBeGreaterThan(120)
     }
   })
 

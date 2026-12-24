@@ -1,17 +1,18 @@
 // Liga o que acontece no jogo ao que se ouve.
+import { ehNatal } from '../dados/datas'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, naCasaDela } from '../dados/regioes'
+import { ehSegunda } from '../dados/segunda'
 import { SKIN } from '../dados/skins'
 import type { EventoLuta } from '../jogo/luta'
 import type { EventoJogo, Jogo } from '../jogo/motor'
-import type { NomeMusica } from './musicas'
+import { DA_HORTA, type NomeMusica } from './musicas'
 import type { Efeito, Som } from './som'
-
-const DO_ATO: Record<1 | 2 | 3, NomeMusica> = { 1: 'bairro', 2: 'brasil', 3: 'mundo' }
 
 /** Qual música devia estar tocando agora. */
 export function musicaDaVez(jogo: Jogo): NomeMusica | null {
   const e = jogo.e
+  const daHorta = DA_HORTA[atoDaRegiao(e.regioes)][ehSegunda(e.ciclo) ? 1 : 0]
   const c = jogo.cena
   const l = jogo.luta
   if (l) {
@@ -19,7 +20,7 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
     if (l.truque === 'ultima' && l.fase >= 2) return l.fase === 2 ? null : 'ultima'
     // acabou: a vinheta toca sozinha, e a música da fazenda volta um pouco antes da pessoa
     const r = jogo.resultado
-    if (l.fim) return r && r.total - r.resta > 3 ? DO_ATO[atoDaRegiao(e.regioes)] : null
+    if (l.fim) return r && r.total - r.resta > 3 ? daHorta : null
     return !l.chefe || l.truque === 'ultima' ? 'batalha' : l.jeito === 'bravo' ? 'brava' : 'chefe'
   }
   switch (c?.tipo) {
@@ -28,7 +29,7 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
     case 'dialogo': if (c.regiao === 11) return e.regioes > 11 ? 'ultima' : null; break
     case 'ato': return null
   }
-  return DO_ATO[atoDaRegiao(e.regioes)]
+  return daHorta
 }
 
 const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
@@ -40,6 +41,7 @@ const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
 }
 
 export function sonorizar(jogo: Jogo, som: Som): void {
+  som.guizos = ehNatal(new Date())
   let segundo = 99
   jogo.ouvir((ev: EventoJogo) => {
     switch (ev.tipo) {

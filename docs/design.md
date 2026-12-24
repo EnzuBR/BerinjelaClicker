@@ -203,7 +203,9 @@ No segundo ciclo a fila de missões também é outra: 17 propósitos (`PROPOSITO
 
 ## Som
 
-Não tem arquivo de áudio. As músicas são MML (texto) tocadas por um sintetizador escrito em cima do Web Audio, com as vozes de um console de 8 bits. Cada ato tem a sua, e elas repetem o mesmo tema cada vez mais solene.
+Não tem arquivo de áudio. As músicas são MML (texto) tocadas por um sintetizador escrito em cima do Web Audio, com as vozes de um console de 8 bits. Cada ato tem a sua, e elas repetem o mesmo tema cada vez mais solene. Na segunda revolução ele volta como roda de ukulele, vídeo institucional e música de espera.
+
+Música de horta toca por horas, então nenhuma volta é igual à outra: `voltas` diz quem toca em cada uma, e sempre tem uma em que a melodia descansa. Quem sai pra brigar volta na volta seguinte. Até o dia 25 de dezembro entra um guizo.
 
 No iPhone o jogo toca mesmo com a chavinha no silencioso, como um vídeo tocaria. Quem não quer som desliga no próprio jogo.
 
