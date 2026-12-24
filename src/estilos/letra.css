@@ -64,6 +64,8 @@
   .gene .preco { grid-area: 1 / 3; }
   .gene small { grid-area: 2 / 2 / 3 / 4; }
   .gene > span > i { grid-area: 3 / 2 / 4 / 4; }
+  .notinha { max-width: 640px !important; }
+  .notinha li { line-height: 30px; }
   .pagina-numero, .pagina-nota, .pagina-pe { font-size: 30px; }
   .pagina-nota, .pagina-pe { top: 0; }
   .teclas dt { min-width: 140px; }

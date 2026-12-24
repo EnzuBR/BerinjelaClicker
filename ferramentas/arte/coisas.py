@@ -636,6 +636,7 @@ ICONES = {
     "cesta": (["...B..B...", "..B....B..", ".B......B.", "BBBBBBBBBB", "BDBDBDBDBB", ".BDBDBDBB.", ".BBDBDBDB.", "..BBBBBB.."], {"B": "#dca772", "D": "#8a5742"}),
     "globo": (["...VVVV...", ".VVAAAVVV.", ".VAAAVVVA.", "VVVAAVVAAA", "AVVVAAAVVA", "AAVVAAAVVA", "AAAVAAAAVA", ".AAVVAAAA.", ".AAAVVAAA.", "...AAAA..."], {"V": "#7cc25a", "A": "#3f9fe0"}),
     "jornal": (["WWWWWWWWWW.", "WKKKKKKKKWG", "WWWWWWWWWWG", "WGGGWKKKKWG", "WGGGWWWWWWG", "WGGGWKKKKWG", "WWWWWWWWWWG", "WKKKKKKKKWG", "WWWWWWWWWWG"], {"W": "#ffffff", "K": "#4c4d66", "G": "#a9b0c2"}),
+    "notinha": (["WWWWWWWWW", "WWKKKKKWW", "WWWWWWWWW", "WKKKWWRRW", "WWWWWWWWW", "WKKWWWRRW", "WWWWWWWWW", "WKKKKWRRW", "WWWWWWWWW", "WWWWWWWWW", "WW.WWW.WW", "W...W...W"], {"W": "#ffffff", "K": "#4c4d66", "R": "#d8394a"}),
     "planilha": (["VVVVVVVVVVV", "VWVVVVVVVVV", "WWWWWWWWWWW", "WKKWGRRRRRG", "WWWWWWWWWWW", "WKKWGRRRWWG", "WWWWWWWWWWW", "WKKWGRWWWWG", "WWWWWWWWWWW"], {"V": "#8a6bdb", "W": "#ffffff", "K": "#4c4d66", "G": "#c4cad8", "R": "#8a6bdb"}),
     "rolo": (["RRRRRRR..", "RLLLLLRGG", "RRRRRRR.G", ".r...r..G", "...GGGGGG", "...G.....", "..BBB....", "..BBB....", "..BBB...."], {"R": "#3fbfae", "L": "#86ecd2", "r": "#3fbfae", "G": "#a9b0c2", "B": "#b57a52"}),
     "foto": (["WWWWWWWWWW", "WAAAAAYYAW", "WAAAAAYYAW", "WAABBAAAAW", "WABBBBAAAW", "WABBBBGGGW", "WGGGGGGGGW", "WWWWWWWWWW", "WWWWWWWWWW"], {"W": "#ffffff", "A": "#6fb0ee", "Y": "#ffe36b", "B": "#8a6bdb", "G": "#7cc25a"}),

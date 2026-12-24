@@ -7,7 +7,7 @@ import { comTinta } from '../dados/reformas'
 import * as eco from '../jogo/economia'
 import { curto, de, duracao } from '../jogo/numeros'
 import { soltar, Sprite } from './pecas'
-import { app, fala, mudar, ui, useTique } from './vivo'
+import { app, fala, irPara, mudar, ui, useTique } from './vivo'
 
 const LOTES: [number, string][] = [[1, '1x'], [10, '10x'], [100, '100x'], [Infinity, 'Máx']]
 /** quantos cartazes cabem antes do "ver mais". Em janela baixa eles empurrariam as construções pra fora (no celular a fila rola de lado e mostra todos) */
@@ -49,7 +49,7 @@ export function Horta() {
     p.hidden = sobra < 8
     const [a, b] = ul.children as unknown as HTMLElement[]
     const frente = ul.scrollLeft > sobra - 8 ? p.children.length - 1 : Math.round(ul.scrollLeft / (b.offsetLeft - a.offsetLeft))
-    for (let i = 0; i < p.children.length; i++) p.children[i].classList.toggle('frente', i === frente)
+    for (let i = 0; i < p.children.length; i++) p.children[i].classList.toggle('frente', i === Math.min(frente, p.children.length - 1))
   }
   useLayoutEffect(apontar)
   const { jogo } = app
@@ -73,9 +73,9 @@ export function Horta() {
 
   return (
     <div class="horta" onClickCapture={(ev) => { if (performance.now() - andou.current.em < PASSOU_O_SUSTO) { ev.stopPropagation(); ev.preventDefault() } }}>
-      {melhorias.length > 0 && (
+      {melhorias.length + e.melhorias.length > 0 && (
         <section aria-label="Melhorias">
-          <ul key={melhorias[0].id === pedida ? pedida : ''} class="cartazes" ref={fila} onScroll={apontar}>
+          {melhorias.length > 0 && <ul key={melhorias[0].id === pedida ? pedida : ''} class="cartazes" ref={fila} onScroll={apontar}>
             {melhorias.map((m, i) => {
               const custo = eco.custoMelhoria(e, m)
               const pode = e.berinjelas >= custo
@@ -89,11 +89,13 @@ export function Horta() {
                 </li>
               )
             })}
-          </ul>
+            {e.melhorias.length > 0 && <li class="cartaz-fim"><button type="button" class="compradas" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}><Sprite nome="i_notinha" escala={2} /><span>Já compradas</span><b>{e.melhorias.length}</b></button></li>}
+          </ul>}
           {melhorias.length > 1 && <p class="fila-pontos" ref={pontos} aria-hidden="true">{melhorias.map((m) => <i key={m.id} class={e.berinjelas >= eco.custoMelhoria(e, m) ? 'leva' : ''} />)}</p>}
-          {melhorias.length > cabem && (
-            <button type="button" class="ver-mais" onClick={(ev) => { soltar(ev); setTudo(!tudo) }}>{tudo ? 'Mostrar só as mais baratas' : `Ver mais ${melhorias.length - cabem}`}</button>
-          )}
+          <p class={melhorias.length ? 'cartazes-pe' : 'cartazes-pe cartazes-pe-so'}>
+            {melhorias.length > cabem && <button type="button" class="ver-mais" onClick={(ev) => { soltar(ev); setTudo(!tudo) }}>{tudo ? 'Mostrar só as mais baratas' : `Ver mais ${melhorias.length - cabem}`}</button>}
+            {e.melhorias.length > 0 && <button type="button" class="ver-mais compradas" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}>Já compradas: {e.melhorias.length}</button>}
+          </p>
         </section>
       )}
 

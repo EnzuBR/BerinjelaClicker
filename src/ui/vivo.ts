@@ -9,7 +9,7 @@ import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
 
 export type Aba = 'horta' | 'batalha' | 'skins' | 'trofeus' | 'mais'
-export type Pagina = 'menu' | 'reformas' | 'banco' | 'diario' | 'jornais' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
+export type Pagina = 'menu' | 'compradas' | 'reformas' | 'banco' | 'diario' | 'jornais' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
 
 export interface Aviso {
   id: number
@@ -138,8 +138,11 @@ export function disfarcar(sim: boolean): void {
   mudar({ planilha: sim })
 }
 
+/** A banca está na vitrine da horta, e não numa página aberta a partir dela. */
+export const naHorta = (): boolean => ui.aba === 'horta' && ui.pagina === 'menu'
+
 /** Em pé, quem abre outra página ganha a tela pra ela, e da fazenda sobra o céu com o placar. */
-export const fazendaCoberta = (): boolean => ui.aba !== 'horta' && emPe.matches
+export const fazendaCoberta = (): boolean => !naHorta() && emPe.matches
 
 // ------------------------------------------------------------------ avisos: um por vez, na faixa do letreiro
 let proximo = 1

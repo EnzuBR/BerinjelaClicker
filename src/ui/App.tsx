@@ -21,7 +21,7 @@ import { Reformas, Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
 import { voltarUm } from './volta'
-import { app, baterNaPorta, disfarcar, irPara, mudar, ui, useTique, type Aba } from './vivo'
+import { app, baterNaPorta, disfarcar, irPara, mudar, naHorta, ui, useTique, type Aba } from './vivo'
 
 interface Secao {
   id: Aba
@@ -60,7 +60,7 @@ const CONTA: Partial<Record<Aba, [uma: string, varias: string]>> = { horta: ['me
 function quantos(aba: Aba): number {
   const e = app.jogo.e
   // com a banca rolada pra baixo os cartazes também ficam fora de vista
-  if (ui.aba === aba && !(aba === 'horta' && ui.longe)) return 0
+  if (aba === 'horta' ? naHorta() && !ui.longe : ui.aba === aba) return 0
   switch (aba) {
     case 'horta': return eco.melhoriasVisiveis(e).filter((m) => e.berinjelas >= eco.custoMelhoria(e, m)).length
     case 'skins': return Number(reformasAbertas(e) && !viu(e, 'reformas'))
@@ -113,13 +113,13 @@ function Conteudo() {
   const pagina = ui.aba + ui.pagina
   const rolou = (): void => {
     medir()
-    const longe = ui.aba === 'horta' && rolo.current!.scrollTop > LONGE
+    const longe = naHorta() && rolo.current!.scrollTop > LONGE
     if (longe !== ui.longe) mudar({ longe })
   }
   return (
     <>
       <div class="conteudo" key={pagina} ref={rolo} tabIndex={-1} onScroll={rolou}>
-        {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? ui.pagina === 'reformas' ? <Reformas /> : <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
+        {naHorta() ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? ui.pagina === 'reformas' ? <Reformas /> : <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
       </div>
       <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>
     </>
@@ -232,7 +232,7 @@ export function App() {
   const conversando = !jogo.noTitulo && c?.tipo === 'dialogo'
   /** conversa na horta mesmo: a fazenda volta pra frente de qualquer página */
   const prosa = !jogo.noTitulo && c?.tipo === 'prosa'
-  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', conversando && 'em-conversa', prosa && 'em-prosa', !jogo.luta && !conversando && !prosa && ui.aba !== 'horta' && 'folheando'].filter(Boolean).join(' ')
+  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', conversando && 'em-conversa', prosa && 'em-prosa', !jogo.luta && !conversando && !prosa && !naHorta() && 'folheando'].filter(Boolean).join(' ')
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])

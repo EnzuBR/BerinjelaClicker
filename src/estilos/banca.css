@@ -59,7 +59,13 @@
 /* a etiqueta mostra quanto a pessoa já juntou: vai enchendo da esquerda e troca de cor quando dá pra comprar */
 [aria-disabled='true'] .preco { background: linear-gradient(var(--preco-junta), var(--preco-junta)) 0 0 / calc(var(--k, 0) * 100%) 100% no-repeat var(--preco-fora); color: var(--preco-fora-letra); }
 
-.ver-mais { display: block; width: 100%; min-height: 40px; text-align: center; color: var(--letra-fraca); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.cartazes-pe { display: flex; justify-content: space-between; gap: 16px; padding: 0 12px; }
+.ver-mais { min-height: 40px; color: var(--letra-fraca); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.ver-mais.compradas { margin-left: auto; }
+/* na fila que anda de lado, a notinha é o último cartaz */
+.cartazes .cartaz-fim { display: none; }
+.cartaz-fim .compradas { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 4px 16px 8px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: var(--papel); background-clip: padding-box; color: #231c35; }
+.cartaz-fim b { font-size: 30px; line-height: 28px; color: var(--marca); }
 
 .lotes { display: flex; align-items: center; justify-content: end; gap: 4px; padding: 8px 12px; }
 .lotes > span { margin-right: auto; color: var(--letra-fraca); white-space: nowrap; }
@@ -236,6 +242,20 @@
 .cartao { display: grid; justify-items: center; gap: 16px; }
 .cartao canvas { width: min(378px, 100%); height: auto; border: 4px solid #231c35; image-rendering: auto; }
 
+/* papel de cupom, com o pé picotado da maquininha */
+.notinha { position: relative; display: grid; gap: 16px; justify-self: center; max-width: 480px !important; margin-bottom: 8px; padding: 16px; background: #fffdf4; color: #231c35; }
+.notinha::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%23fffdf4' d='M0 0h16v4h-4v4H4V4H0z'/%3E%3C/svg%3E") 0 0 / 16px 8px; }
+.notinha-topo, .notinha-pe { display: grid; text-align: center; text-wrap: balance; }
+.notinha-topo strong { font-size: 30px; line-height: 28px; }
+.notinha ol, .notinha-total { padding-top: 16px; background: repeating-linear-gradient(90deg, #231c35 0 8px, #0000 8px 16px) 0 0 / 100% 4px no-repeat; }
+.notinha ol { display: grid; gap: 12px; }
+.notinha li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 12px; line-height: 20px; }
+.notinha li .sprite { grid-row: 1 / 3; justify-self: center; }
+.notinha li strong { color: var(--marca); }
+.notinha li > span:not(.sprite) { grid-column: 2 / 4; }
+.notinha li i { color: #6a6358; }
+.notinha-total { display: flex; justify-content: space-between; font-size: 30px; line-height: 28px; }
+
 .numeros div, .teclas div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
 .numeros dd { text-align: right; color: var(--marca); }
 [data-ato='3'] .numeros dd { color: var(--marca-clara); }
@@ -277,7 +297,8 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
 @media (max-width: 899px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px), (max-height: 520px) and (orientation: landscape) {
   .cartazes { display: flex; padding-bottom: 0; overflow-x: auto; scrollbar-width: none; }
   .cartazes li, .cartazes .sobra { display: grid; flex: 0 0 min(300px, 78%); }
-  .ver-mais { display: none; }
+  :root .cartazes .cartaz-fim { display: grid; flex: none; }
+  .cartazes-pe:not(.cartazes-pe-so) { display: none; }
   .fila-pontos:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; height: 16px; }
   .fila-pontos i { width: 8px; height: 8px; background: color-mix(in srgb, var(--letra) 28%, transparent); }
   .fila-pontos .leva { background: var(--selo); }

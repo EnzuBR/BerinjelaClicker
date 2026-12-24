@@ -1,4 +1,4 @@
-// A gaveta: banco genético, diário, jornais, cartão, números, opções e créditos.
+// A gaveta: banco genético, diário, jornais, cartão, notinha, números, opções e créditos.
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { marcaDe } from '../cena/atlas'
@@ -8,6 +8,7 @@ import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
 import { CREDITOS, DIARIO, EQUIPE, revolucao, lerDiario, nomeDoChefe, paginaDoDiario, paginaNova, paginasDoDiario, rabiscos, tituloDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
+import { MELHORIA } from '../dados/melhorias'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { REVANCHES } from '../jogo/campanha'
@@ -21,6 +22,7 @@ import { app, atualizar, avisar, disfarcar, fala, irPara, mudar, ui, useTique, t
 export function Mais() {
   useTique('lento')
   switch (ui.pagina) {
+    case 'compradas': return <Folha titulo="Notinha"><Notinha /></Folha>
     case 'banco': return <Folha titulo="Banco Genético"><Banco /></Folha>
     case 'diario': return <Folha titulo={<Rabiscado texto={tituloDoDiario(app.jogo.e.ciclo)} />}><Diario /></Folha>
     case 'jornais': return <Folha titulo={nomeDaFolha()}><Jornais /></Folha>
@@ -35,7 +37,7 @@ export function Mais() {
 function Folha({ titulo, children }: { titulo: ComponentChildren; children: ComponentChildren }) {
   return (
     <div class="folha">
-      <button type="button" class="voltar" onClick={(ev) => { soltar(ev); irPara('mais') }}><Sprite nome="i_voltar" escala={2} /> Voltar</button>
+      <button type="button" class="voltar" onClick={(ev) => { soltar(ev); irPara(ui.aba) }}><Sprite nome="i_voltar" escala={2} /> Voltar</button>
       <h2>{titulo}</h2>
       {children}
     </div>
@@ -54,6 +56,8 @@ function Menu() {
   ]
   const [batida, setBatida] = useState(0)
   const jornais = edicoes(e)
+  const compradas = e.melhorias.length
+  if (compradas) itens.splice(2, 0, ['compradas', 'i_notinha', 'Notinha', compradas > 1 ? `${compradas} melhorias compradas` : 'Uma melhoria comprada'])
   if (jornais) itens.splice(1, 0, ['jornais', 'i_jornal', nomeDaFolha(), jornais > 1 ? `${jornais} edições guardadas` : 'A primeira edição'])
   const aberto = PORTAS.banco.aberta(e)
   if (aberto) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
@@ -175,6 +179,30 @@ function Cartao() {
     <div class="cartao">
       <MandarNoGrupo enviar={() => mandar(ref.current!, textoDoCartao(e), 'revolucao')} />
       <canvas ref={ref} role="img" aria-label="Prévia do cartão com a sua skin, as regiões tomadas e a produção" />
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ notinha
+/** O que já saiu da banca neste ciclo. A última compra vem em cima: é a que a pessoa quer conferir. */
+function Notinha() {
+  const e = app.jogo.e
+  const itens = e.melhorias.map((id) => MELHORIA.get(id)!)
+  return (
+    <div class="notinha">
+      <p class="notinha-topo"><strong>{fala('Banca {da} {n}')}</strong> <span>Cupom não fiscal</span></p>
+      <ol reversed>
+        {itens.map((m) => (
+          <li key={m.id}>
+            <Sprite nome={m.icone} escala={1} />
+            <strong>{fala(m.nome)}</strong>
+            <b>{curto(m.custo)}</b>
+            <span>{fala(m.faz)}. <i>{fala(m.piada)}</i></span>
+          </li>
+        )).reverse()}
+      </ol>
+      <p class="notinha-total"><strong>Total</strong> <b>{curto(itens.reduce((a, m) => a + m.custo, 0))}</b></p>
+      <p class="notinha-pe">{eco.temRaposa(e) ? 'Segunda via. A primeira a raposa comeu.' : 'Volte sempre.'}</p>
     </div>
   )
 }
