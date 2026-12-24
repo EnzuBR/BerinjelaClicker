@@ -266,10 +266,16 @@ function Desfecho() {
   useTique('rapido')
   const { jogo } = app
   const r = jogo.resultado
+  const ref = useRef<HTMLElement>(null)
+  // no celular ela é alta, e a cena sobe pra ninguém ficar atrás
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && app.palco) app.palco.faixa = app.palco.tela.parentElement!.offsetHeight - el.offsetTop
+  }, [!r, innerWidth, innerHeight])
   if (!r) return null
   const ler = (parado: boolean) => (ev: PointerEvent): void => { if (ev.pointerType === 'mouse') r.parado = parado }
   return (
-    <section class="desfecho" aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={ler(true)} onPointerLeave={ler(false)}>
+    <section class="desfecho" ref={ref} aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={ler(true)} onPointerLeave={ler(false)}>
       <span class="desfecho-tempo" style={{ transform: `scaleX(${Math.max(0, r.resta / r.total)})` }} />
       {r.revanche ? <DaRevanche r={r} /> : <DaCampanha r={r} />}
       <button type="button" class="fechar" aria-label="Voltar pra horta" title="Voltar pra horta" onClick={() => jogo.fecharResultado()}><Sprite nome="i_xis" escala={2} /></button>

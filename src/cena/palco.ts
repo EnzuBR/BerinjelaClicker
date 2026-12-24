@@ -21,6 +21,8 @@ import type { Visao } from './visao'
 const ALTURA_PLACAR = 98
 /** dos pés até a ponta do chapéu mais alto, com o pedaço de chão que fica embaixo dela */
 const ALTURA_DELA = 80
+/** o tanto de chão que dá pra tapar sem encostar nos pés de ninguém */
+const CHAO = 20
 
 /** O que a dourada deu, em letra grande no meio do palco, e o que isso muda. */
 export const DOURADA: Record<EfeitoDourado, [string, string]> = {
@@ -54,6 +56,8 @@ export class Palco {
   /** até onde descem as barras da briga e o cartão da missão, em pixels de CSS */
   barras = 0
   cartao = 0
+  /** quanto do palco a faixa do fim da briga tapa, em pixels de CSS */
+  faixa = 0
   private g: Pincel
   private w = 200
   private h = 160
@@ -63,6 +67,9 @@ export class Palco {
   private placar = 0
   /** chão a mais embaixo dela, pro botão do título não tapar ninguém */
   private folga = 0
+  /** no fim da briga a cena sobe, e a faixa fica embaixo dos pés: o quanto já subiu, e as linhas de chão que o fundo tem de reserva pra isso */
+  private sobe = 0
+  private reserva = 0
   private t = 0
   private tremor = 0
   private fundo: Tela | null = null
@@ -128,12 +135,17 @@ export class Palco {
     const hw = Math.floor(this.w / 2)
     this.part.reduzido = calmo
     this.part.hw = hw
-    const topo = ALTURA_CENA - this.h + this.folga
+    const topo = ALTURA_CENA - this.h + this.erguida
     const tecla = document.documentElement.dataset.entrada === 'tecla'
     const cartao = topo + Math.ceil(this.cartao / this.px)
     // missão de três linhas desce mais do que o placar
     const livre = this.jogo.luta ? topo + Math.ceil(this.barras / this.px) : this.placar ? Math.max(topo + this.placar, cartao) : topo
     return { g: this.g, hw, topo, livre, cartao, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
+  }
+
+  /** Quantas linhas a cena está acima do pé da tela. */
+  private get erguida(): number {
+    return this.folga + Math.round(this.sobe)
   }
 
   // ---------------------------------------------------------------- toque
@@ -142,7 +154,7 @@ export class Palco {
     ev.preventDefault()
     const r = this.tela.getBoundingClientRect()
     const x = ((ev.clientX - r.left) / r.width) * this.w - Math.floor(this.w / 2)
-    const y = ((ev.clientY - r.top) / r.height) * this.h + ALTURA_CENA - this.h + this.folga
+    const y = ((ev.clientY - r.top) / r.height) * this.h + ALTURA_CENA - this.h + this.erguida
     this.tocar(x, y)
   }
 
@@ -396,15 +408,23 @@ export class Palco {
       this.escuro = escuro
       this.fundo = null
     }
-    this.fundo ??= montarFundo(nome, w, h, this.folga, escuro)
+    const falta = jogo.resultado ? Math.max(0, Math.ceil(this.faixa / this.px) - CHAO) : 0
+    if (falta > this.reserva) {
+      this.reserva = falta
+      this.fundo = null
+    }
+    const passo = this.calmo.matches ? Infinity : dt * 60
+    this.sobe = falta > this.sobe ? Math.min(falta, this.sobe + passo) : Math.max(falta, this.sobe - passo)
+    const sobe = Math.round(this.sobe)
+    this.fundo ??= montarFundo(nome, w, h + this.reserva, this.folga + this.reserva, escuro)
     this.tremor = Math.max(0, this.tremor - dt * 4)
     const f = this.tremor
     const dx = f ? Math.round((Math.random() * 2 - 1) * 2.4 * f) : 0
     const dy = f ? Math.round((Math.random() * 2 - 1) * 2 * f) : 0
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.drawImage(this.fundo, 0, 0)
-    if (dx || dy) g.drawImage(this.fundo, dx, dy)
-    mirar(g, w, h, dx, dy - this.folga)
+    g.drawImage(this.fundo, 0, -sobe)
+    if (dx || dy) g.drawImage(this.fundo, dx, dy - sobe)
+    mirar(g, w, h, dx, dy - this.erguida)
     const v = this.visao(dt)
     this.part.passar(dt)
     const c = jogo.cena
@@ -426,7 +446,7 @@ export class Palco {
       this.filtro(filtro)
       if (naHorta) {
         // num mundo de uma cor só, a dourada continua dourada: é pra achar
-        mirar(g, w, h, dx, dy - this.folga)
+        mirar(g, w, h, dx, dy - this.erguida)
         this.fazenda.douradas(v)
         g.setTransform(1, 0, 0, 1, 0, 0)
       }
