@@ -47,6 +47,7 @@ export function sonorizar(jogo: Jogo, som: Som): void {
         som.clique(SKIN.get(jogo.e.skin)?.som ?? 'pop')
         if (ev.critico) som.efeito('critico')
         break
+      case 'cutucou': som.clique(SKIN.get(jogo.e.skin)?.som ?? 'pop'); break
       case 'comprou': som.efeito(ev.oque === 'construcao' ? 'comprar' : ev.oque === 'melhoria' ? 'melhoria' : ev.oque === 'gene' ? 'gene' : 'skin'); break
       case 'semSaldo': som.efeito('semSaldo'); break
       case 'missao': som.efeito('missao'); break

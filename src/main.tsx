@@ -6,6 +6,7 @@ import './estilos/base.css'
 import './estilos/palco.css'
 import './estilos/banca.css'
 import './estilos/cenas.css'
+import './estilos/planilha.css'
 import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
 import { DOURADA } from './cena/palco'
@@ -39,7 +40,10 @@ function nomeDeQuemVeio(c: Caso, ciclo: number): string {
 
 /** Traduz o que o jogo anuncia em aviso na tela. O que dá pra mostrar no lugar onde aconteceu não vira aviso. */
 function anunciar(jogo: Jogo): void {
-  const achou = (skin: string, texto: string): void => avisar({ tipo: 'sistema', titulo: fala(SKIN.get(skin)!.nome), texto: `Skin nova em Achados. ${texto}`, icone: 'i_camiseta' })
+  const achou = (skin: string): void => {
+    const s = SKIN.get(skin)!
+    avisar({ tipo: 'sistema', titulo: fala(s.nome), texto: `Skin nova em Achados. ${s.achou}`, icone: 'i_camiseta' })
+  }
   jogo.ouvir((ev) => {
     switch (ev.tipo) {
       case 'missao': cumprir({ nome: ev.nome, texto: ev.quantas > 1 ? 'Você fez antes de alguém pedir.' : fala(ev.texto), premio: ev.premio, quantas: ev.quantas }); break
@@ -64,16 +68,16 @@ function anunciar(jogo: Jogo): void {
       case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
       case 'pragaFim': if (ev.limpou) ui.dito = `${PRAGAS[ev.ato].grito} Mais ${curto(ev.valor)}.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
-      case 'raposa': if (ev.ganhou) achou('raposa', 'Ela nem viu você levando.'); break
-      case 'tampinhas': achou(ev.skin, 'Onze tampinhas, um cinturão.'); break
+      case 'raposa': if (ev.ganhou) achou('raposa'); break
+      case 'achou': achou(ev.skin); break
       case 'panetone':
-        if (ev.ganhou) achou('noel', 'Não inclui ar-condicionado.')
+        if (ev.ganhou) achou('noel')
         else if (ev.valor) ui.dito = `Fatia de panetone: mais ${curto(ev.valor)}.`
         break
       case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
-      case 'luta': case 'colheu': case 'pingo': case 'bicho': case 'semSaldo': case 'maozinha': case 'presente': return
+      case 'luta': case 'colheu': case 'cutucou': case 'pingo': case 'bicho': case 'semSaldo': case 'maozinha': case 'presente': return
       case 'replantou':
         pintarMundo(ev.ciclo)
         batizar(jogo)
@@ -146,7 +150,7 @@ async function iniciar(): Promise<void> {
   const passar = (agora: number, visivel: boolean): void => {
     const dt = (agora - antes) / 1000
     antes = agora
-    jogo.olhando = !fazendaCoberta()
+    jogo.olhando = !fazendaCoberta() && !ui.planilha
     if (ui.outraAba) return
     if (dt > 90) {
       // na capa ninguém voltou ainda: o "Continuar" faz a conta desde a última saída
@@ -165,7 +169,7 @@ async function iniciar(): Promise<void> {
   const quadro = (agora: number): void => {
     requestAnimationFrame(quadro)
     const dt = Math.min(0.1, Math.max(0, (agora - antes) / 1000))
-    passar(agora, true)
+    passar(agora, !ui.planilha)
     app.palco?.quadro(dt)
     rapido += dt
     lento += dt
@@ -175,7 +179,7 @@ async function iniciar(): Promise<void> {
       soltarAvisos(agora)
       bater('lento')
       som.musica(musicaDaVez(jogo))
-      document.title = jogo.noTitulo ? `${ui.grafia} Clicker` : `${curto(jogo.e.berinjelas)} | ${ui.grafia} Clicker`
+      if (!ui.planilha) document.title = jogo.noTitulo ? `${ui.grafia} Clicker` : `${curto(jogo.e.berinjelas)} | ${ui.grafia} Clicker`
     }
   }
   requestAnimationFrame(quadro)

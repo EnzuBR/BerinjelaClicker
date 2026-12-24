@@ -10,7 +10,7 @@ import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, 
 import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
-import { SKIN } from '../dados/skins'
+import { SKIN, SKIN_DA_PAZ } from '../dados/skins'
 import * as campanha from './campanha'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
 import * as eco from './economia'
@@ -53,8 +53,8 @@ export type Cena =
   /** `arquivo`: saiu do álbum, pra reler */
   | { tipo: 'jornal'; regiao: number; tempo: number | null; desafio: number | null; arquivo?: boolean }
   | { tipo: 'placa' }
-  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso. `mel`: quantas douradas as abelhas guardaram */
-  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number; mel: number }
+  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso. `mel`: quantas douradas as abelhas guardaram. `longe`: já dá pra ter esquecido onde parou */
+  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number; mel: number; longe: boolean }
   | { tipo: 'semVigia' }
   | { tipo: 'final'; paz: boolean }
   | { tipo: 'replantio' }
@@ -80,6 +80,8 @@ export interface ResultadoLuta {
 
 export type EventoJogo =
   | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
+  /** mexeram com ela na capa, onde clique nenhum colhe */
+  | { tipo: 'cutucou' }
   | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
   | { tipo: 'semSaldo' }
   /** `quantas` já estavam feitas e saíram juntas; o nome, o número e o texto são da primeira. A que fura a fila não tem número */
@@ -105,8 +107,8 @@ export type EventoJogo =
   /** a pessoa fechou o jogo no meio da briga, e só agora voltou */
   | { tipo: 'largou'; regiao: number; etapa: number }
   | { tipo: 'regiaoCaiu'; regiao: number }
-  /** a última das onze */
-  | { tipo: 'tampinhas'; skin: string }
+  /** ganhou uma skin sem ninguém ter prometido */
+  | { tipo: 'achou'; skin: string }
   /** `novoNarrador`: quem fala já não é o de sempre */
   | { tipo: 'recado'; quem: string; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
@@ -132,6 +134,8 @@ const DA_HISTORIA: ReadonlySet<Cena['tipo']> = new Set(['dialogo', 'conquista', 
 const VIDA_DOURADA = 12
 /** segundos fora a partir dos quais voltar merece um bilhete da raposa */
 export const AUSENCIA = 300
+/** e a partir dos quais ele também diz onde a gente parou */
+const MUITO_FORA = 6 * 3600
 const FECHAMENTO = 1.5
 /** o primeiro presente sai logo, pra pessoa ver pra que ele serve: quanto do minuto já vem andado */
 const ESTREIA_DO_ESPANTALHO = 0.9
@@ -347,9 +351,13 @@ export class Jogo {
     this.avisar({ tipo: 'missao', nome, numero, texto, premio, quantas })
   }
 
-  /** Os que saem sozinhos, só de a partida estar como está. */
+  /** Os que saem sozinhos, só de a partida estar como está. O cachecol também: quem fez as pazes antes de ele existir não fica sem. */
   private darTrofeus(): void {
-    for (const c of CONQUISTAS) if (c.quando && !this.e.conquistas.includes(c.id) && c.quando(this.e)) this.conceder(c.id)
+    const e = this.e
+    for (const c of CONQUISTAS) if (c.quando && !e.conquistas.includes(c.id) && c.quando(e)) this.conceder(c.id)
+    if (!e.contadores.pazes || e.skins.includes(SKIN_DA_PAZ)) return
+    e.skins.push(SKIN_DA_PAZ)
+    this.avisar({ tipo: 'achou', skin: SKIN_DA_PAZ })
   }
 
   conceder(id: string): void {
@@ -380,6 +388,10 @@ export class Jogo {
     const valor = eco.valorClique(e, f) * (critico ? eco.CRITICO_VEZES : 1)
     eco.colher(e, valor)
     this.avisar({ tipo: 'colheu', valor, critico, x, y })
+  }
+
+  cutucar(): void {
+    if (this.noTitulo) this.avisar({ tipo: 'cutucou' })
   }
 
   /** Atalho de teclado: acerta o alvo mais urgente da briga e, na fazenda, o que só o dedo alcançaria. */
@@ -636,7 +648,7 @@ export class Jogo {
     const { tempo, desafio } = campanha.cronometrar(e, l.regiao, l.decorrido)
     const { gemas, antes, skin } = campanha.vencerRevanche(e, l.regiao, tempo)
     if (l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
-    if (skin) this.avisar({ tipo: 'tampinhas', skin })
+    if (skin) this.avisar({ tipo: 'achou', skin })
     return { tempo, antes, desafio, gemas }
   }
 
@@ -969,7 +981,7 @@ export class Jogo {
     const mel = eco.forca(e).abelhas ? Math.min(quantas(e, 'colmeia') - e.mel, Math.floor(fora / 3600)) : 0
     e.mel += mel
     if (fora < AUSENCIA) return
-    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho, mel })
+    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho, mel, longe: fora >= MUITO_FORA })
     // a fazenda ficou parada: uma vez só, conta quem resolve isso
     else if (eco.melhoriaVisivel(e, MELHORIA.get('raposa')!) && marcarVisto(e, 'semVigia')) this.mostrar({ tipo: 'semVigia' })
   }

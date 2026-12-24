@@ -122,6 +122,7 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'ortografia', nome: 'Reforma ortográfica', descricao: 'Veja todas as grafias do nome do jogo', icone: 'i_jornal', secreta: true, quando: (e) => e.grafias.length >= TOTAL_GRAFIAS },
   { id: 'placa', nome: 'Eu juro que não era assim', descricao: 'Releia a placa do celeiro depois que ela mudar', icone: 'celeiro_1', secreta: true },
   { id: 'raposa', nome: 'Quem me acordou?', descricao: 'Acorde quem está dormindo', icone: 'raposa_acorda', secreta: true, quando: (e) => e.skins.includes('raposa') },
+  { id: 'planilha', nome: 'Reunião às 15h', descricao: 'Esconda a horta atrás de uma planilha', icone: 'i_planilha', secreta: true, quando: (e) => viu(e, 'planilha') },
   { id: 'grupo', nome: 'Mandou no grupo', descricao: 'Mande o jornal ou o cartão no grupo', icone: 'i_jornal', quando: (e) => e.contadores.compartilhou >= 1 },
   { id: 'paz', nome: 'Senta, esfria', descricao: 'Pare de clicar', icone: 'prato_lasanha_abobrinha', secreta: true, quando: (e) => e.contadores.pazes >= 1 },
   { id: 'ciclo2', nome: 'Agora vai ser diferente', descricao: 'Comece o ciclo 2', icone: 'i_semente', secreta: true, quando: (e) => e.ciclo >= 2 },

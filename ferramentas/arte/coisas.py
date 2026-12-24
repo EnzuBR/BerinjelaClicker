@@ -1,6 +1,7 @@
 """Construcoes da fazenda, itens de luta e icones da interface."""
 import numpy as np
 
+from beri import LA, franja, listrar
 from pixelkit import CONTORNO, PRETO, RAMPAS, ROSTO, Tela, cor, menos, misturar, uniao
 
 PALHA = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
@@ -698,6 +699,7 @@ ICONES = {
     "cesta": (["...B..B...", "..B....B..", ".B......B.", "BBBBBBBBBB", "BDBDBDBDBB", ".BDBDBDBB.", ".BBDBDBDB.", "..BBBBBB.."], {"B": "#dca772", "D": "#8a5742"}),
     "globo": (["...VVVV...", ".VVAAAVVV.", ".VAAAVVVA.", "VVVAAVVAAA", "AVVVAAAVVA", "AAVVAAAVVA", "AAAVAAAAVA", ".AAVVAAAA.", ".AAAVVAAA.", "...AAAA..."], {"V": "#7cc25a", "A": "#3f9fe0"}),
     "jornal": (["WWWWWWWWWW.", "WKKKKKKKKWG", "WWWWWWWWWWG", "WGGGWKKKKWG", "WGGGWWWWWWG", "WGGGWKKKKWG", "WWWWWWWWWWG", "WKKKKKKKKWG", "WWWWWWWWWWG"], {"W": "#ffffff", "K": "#4c4d66", "G": "#a9b0c2"}),
+    "planilha": (["VVVVVVVVVVV", "VWVVVVVVVVV", "WWWWWWWWWWW", "WKKWGRRRRRG", "WWWWWWWWWWW", "WKKWGRRRWWG", "WWWWWWWWWWW", "WKKWGRWWWWG", "WWWWWWWWWWW"], {"V": "#8a6bdb", "W": "#ffffff", "K": "#4c4d66", "G": "#c4cad8", "R": "#8a6bdb"}),
     "foto": (["WWWWWWWWWW", "WAAAAAYYAW", "WAAAAAYYAW", "WAABBAAAAW", "WABBBBAAAW", "WABBBBGGGW", "WGGGGGGGGW", "WWWWWWWWWW", "WWWWWWWWWW"], {"W": "#ffffff", "A": "#6fb0ee", "Y": "#ffe36b", "B": "#8a6bdb", "G": "#7cc25a"}),
     "controles": ([".YY.......", "GYYGGGGGGG", ".YY.......", "......YY..", "GGGGGGYYGG", "......YY..", "...YY.....", "GGGYYGGGGG", "...YY....."], {"G": "#dfe5ee", "Y": "#f0b429"}),
     "lua": (["...WWYY...", "..WYYO....", ".WYYO.....", "WYYO...S..", "WYYO..SSS.", "WYYY...S..", "YYYYO.....", ".YYYYOO.YO", "..YYYYYYO.", "...OYYOO.."], {"Y": "#ffe36b", "W": "#fffbd0", "O": "#f0b429", "S": "#ffffff"}),
@@ -731,6 +733,26 @@ ICONES = {
 }
 
 
+def cadeira(cachecol=False):
+    """A cabeceira do jantar do fim. A mesa cobre do assento pra baixo."""
+    t = Tela(40, 50)
+    ouro = ["#7a5a2c", "#a67c3a", "#c89a4a", "#ffe8a8"]
+    t.peca(t.caixa(5, 8, 35, 60, 6), ouro, volume=0.5, linha=False)
+    for x in (6.5, 33.5):
+        t.peca(t.elipse(x, 7, 3.4), ouro, linha=False)
+    t.peca(t.poligono([(13, 9), (20, 1), (27, 9)]), ouro, volume=0.6, linha=False)
+    t.peca(t.caixa(8.5, 12, 31.5, 60, 4), ["#4a1030", "#7a1f3c", "#a83048"], volume=0.5, linha=False)
+    for y in range(18, 50, 8):
+        for x in range(14 if y % 16 == 2 else 18, 30, 8):
+            t.px(x, y, "#4a1030")
+    if cachecol:
+        # dobrado no encosto, com a ponta esquecida pra fora
+        listrar(t, t.peca(t.curva((28, 11), (29.5, 20), (27.5, 30), 3.4, 4.0), LA, volume=0.7), lambda x, y: y % 5 < 2)
+        franja(t, range(24, 32, 2), 34)
+        listrar(t, t.peca(t.curva((25.5, 9), (28.5, 6.8), (31.5, 9), 2.4), LA, volume=0.7), lambda x, y: y % 5 < 2)
+    return t
+
+
 # ------------------------------------------------------------------ particulas (sem contorno, 3 a 7 pixels)
 PARTICULAS = {
     "estrela": (["..Y..", ".YYY.", "YYWYY", ".YYY.", "..Y.."], {"Y": "#ffe36b", "W": "#ffffff"}),
@@ -747,6 +769,7 @@ PARTICULAS = {
     "gota": (["..A..", "..A..", ".AWA.", "AWAAA", ".AAA."], {"A": "#6fd0ff", "W": "#ffffff"}),
     "medalha": (["R.R", "RRR", ".Y.", "YYY", ".Y."], {"R": "#ff4a5a", "Y": "#ffe36b"}),
     "tampinha": ([".CCC.", "CRRRC", "CRYRC", "CRRRC", ".CCC."], {"C": "#dfe5ee", "R": "#d8394a", "Y": "#ffe36b"}),
+    "novelo": ([".CCR..", "CRCCR.", "CCRCR.", "RCCRR.", ".RRR.C", "...C.C", "....C."], {"C": "#cf9bee", "R": "#8a3fb4"}),
     "petala": ([".RR", "RRR", "RR."], {"R": "#ff5a8a"}),
     "moeda": ([".YYY.", "YYWYY", "YWYYO", "YYYYO", ".YOO."], {"Y": "#ffe36b", "W": "#ffffff", "O": "#c07f1e"}),
     "parafuso": (["C.C.C", ".CCC.", "CC.CC", ".CCC.", "C.C.C"], {"C": "#c4d3e2"}),
@@ -801,6 +824,7 @@ def coisas():
         "fazendeiro_zeba": fazendeiro("zeba"), "fazendeiro_kike": fazendeiro("kike"), "fazendeiro_sid": fazendeiro("sid"),
         "celeiro_1": celeiro(1), "celeiro_2": celeiro(2), "celeiro_3": celeiro(3),
         "raposa_dorme": raposa(), "raposa_acorda": raposa(True),
+        "cadeira": cadeira(), "cadeira_cachecol": cadeira(True),
         "nuvem_0": nuvem(0), "nuvem_1": nuvem(1), "nuvem_2": nuvem(2),
         "pe_0": pe_berinjela(0), "pe_1": pe_berinjela(1), "pe_2": pe_berinjela(2),
         "dourada": dourada(), "douradinha": projetil(14, "ouro"), "tomate": tomate(), "mamao": mamao(), "banana": banana(), "conta": conta(),

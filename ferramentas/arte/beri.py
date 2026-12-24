@@ -364,10 +364,41 @@ def cinturao():
     return None, f
 
 
+LA = ["#5a1f7a", "#8a3fb4", "#b06ad6", "#cf9bee"]
+LA_CLARA = ["#b79bd6", "#dcc6f0", "#f3e6fc", "#ffffff"]
+
+
+def listrar(t, mascara, faixa):
+    """Listra sim, listra nao, na mesma luz da la de baixo."""
+    troca = {cor(a): cor(b) for a, b in zip(LA, LA_CLARA)}
+    for y, x in zip(*np.where(mascara)):
+        if faixa(x, y):
+            c = tuple(int(v) for v in t.rgb[y, x])
+            t.px(x, y, troca.get(c, c))
+
+
+def franja(t, xs, y):
+    for i, x in enumerate(xs):
+        t.px(x, y, LA_CLARA[1]), t.px(x, y + 1, LA[1] if i % 2 else LA_CLARA[1])
+
+
+def cachecol():
+    t, f = Tela(W, H), Tela(W, H)
+    # uma ponta voa nas costas, a outra cai do lado
+    listrar(t, t.peca(t.curva((17, 30), (10, 25), (5, 30), 1.7, 2.7), LA, volume=0.7), lambda x, y: x % 5 < 2)
+    for y in range(28, 34, 2):
+        t.px(1, y + 1, LA_CLARA[1]), t.px(2, y, LA_CLARA[1])
+    listrar(f, f.peca(f.curva((29, 31), (32, 34), (30.5, 38), 2.0, 2.6), LA, volume=0.7), lambda x, y: y % 5 < 2)
+    franja(f, range(28, 34, 2), 40)
+    listrar(f, f.peca(f.curva((17.5, 28.6), (25, 33.4), (33, 28.6), 2.0), LA, volume=0.7), lambda x, y: x % 5 < 2)
+    return t, f
+
+
 FANTASIAS = {
     "cangaceira": cangaceira, "junina": junina, "carnaval": carnaval, "torcedora": torcedora, "praia": praia,
     "general": general, "imperatriz": imperatriz, "astronauta": astronauta, "mecha": mecha, "sombria": sombria,
     "ninja": ninja, "maga": maga, "hacker": hacker, "raposa": raposa, "noel": noel, "cinturao": cinturao,
+    "cachecol": cachecol,
 }
 
 

@@ -179,6 +179,19 @@ export const tituloDoDiario = (ciclo: number): string => `Diário ${ciclo > 1 ? 
 export const rabiscos = (texto: string): { jeito: '~' | '_' | ''; texto: string }[] =>
   texto.split(/(~[^~]+~|_[^_]+_)/).filter(Boolean).map((t) => (t.startsWith('~') ? { jeito: '~', texto: t.slice(1, -1) } : t.startsWith('_') ? { jeito: '_', texto: t.slice(1, -1) } : { jeito: '', texto: t }))
 
+/**
+ * No bilhete da raposa, pra quem ficou horas fora: o placar de quem está apanhando, ou onde a última página do diário começa.
+ * Do terceiro ciclo em diante o diário já veio escrito, e não sabe de nada disso.
+ */
+export function ondeParou(e: Estado): string {
+  if (e.apanhou && REGIOES[e.regioes]) return `O placar ela deixou como estava: ${nomeDoInimigo(e.regioes, e.etapa, e.ciclo)} ${e.apanhou}, você 0.`
+  if (e.ciclo > 2) return ''
+  const { texto } = paginaDoDiario(paginasDoDiario(e) - 1, e.ciclo)
+  const limpo = rabiscos(texto).map((r) => (r.jeito === '~' ? '' : r.texto)).join('').replace(/ +/g, ' ').trim()
+  // "Festa." sozinho não lembra ninguém de nada
+  return `Ela leu o seu diário. Parou em "${limpo.match(/^.{12,}?[.?!]/)?.[0]}"`
+}
+
 // ------------------------------------------------------------------ a placa do celeiro muda quieta
 export interface Mandamento {
   texto: string
@@ -270,6 +283,7 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'cerco', letreiro: true, texto: 'Cercamos a casa. Cada minuto tira 1% da resistência de quem está lá dentro.', quando: (e) => e.regioes < 12 && e.cerco >= 240 },
   { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
+  { id: 'planilha', letreiro: true, texto: 'Bonita planilha. Se alguém perguntar, eu também estava trabalhando.', quando: (e) => viu(e, 'planilha') },
   { id: 'voltei', texto: 'Oi. Sou o narrador antigo. Me soltaram. Prefiro não falar sobre isso.', quando: (e) => e.ciclo >= 2 && e.contadores.cliques > 0 && e.regioes === 0 },
   { id: 'composteira', letreiro: true, texto: 'A horta velha virou adubo da nova. Toda revolução faz isso, esta só assumiu.', quando: (e) => quantas(e, 'composteira') >= 1 },
   { id: 'espantalho', letreiro: true, texto: 'O Espantalho não faz nada e tudo aparece feito. Já trabalhei com gente assim.', quando: (e) => quantas(e, 'espantalho') >= 1 },

@@ -126,9 +126,10 @@ export class Palco {
     this.part.reduzido = calmo
     this.part.hw = hw
     const topo = ALTURA_CENA - this.h + this.folga
-    const livre = topo + (this.jogo.luta ? Math.ceil(this.barras / this.px) : this.placar)
     const tecla = document.documentElement.dataset.entrada === 'tecla'
     const cartao = topo + Math.ceil(this.cartao / this.px)
+    // missão de três linhas desce mais do que o placar
+    const livre = this.jogo.luta ? topo + Math.ceil(this.barras / this.px) : this.placar ? Math.max(topo + this.placar, cartao) : topo
     return { g: this.g, hw, topo, livre, cartao, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
   }
 
@@ -138,13 +139,17 @@ export class Palco {
     ev.preventDefault()
     const r = this.tela.getBoundingClientRect()
     const x = ((ev.clientX - r.left) / r.width) * this.w - Math.floor(this.w / 2)
-    const y = ((ev.clientY - r.top) / r.height) * this.h + ALTURA_CENA - this.h
+    const y = ((ev.clientY - r.top) / r.height) * this.h + ALTURA_CENA - this.h + this.folga
     this.tocar(x, y)
   }
 
   private tocar(x: number, y: number): void {
     const { jogo } = this
-    if (jogo.cena || jogo.noTitulo) return
+    if (jogo.noTitulo) {
+      if (this.fazenda.nela(x, y)) jogo.cutucar()
+      return
+    }
+    if (jogo.cena) return
     if (jogo.luta) {
       jogo.clicar(x, y)
       return
@@ -205,6 +210,12 @@ export class Palco {
           this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
           fazenda.dizer(falarAqui(this.sortearFala(s)))
         }
+        break
+      }
+      case 'cutucou': {
+        const s = skinAtual(e.skin)
+        fazenda.cutucar(true)
+        part.soltar(s.particulas[0], (Math.random() - 0.5) * 22, 128, 1, s.voo)
         break
       }
       case 'pingo':

@@ -3,7 +3,7 @@ import { useEffect, useReducer } from 'preact/hooks'
 import { emPe } from '../cena/janela'
 import type { Palco } from '../cena/palco'
 import { falar } from '../dados/legumes'
-import type { Desafio } from '../jogo/estado'
+import { marcarVisto, type Desafio } from '../jogo/estado'
 import type { Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
@@ -58,6 +58,8 @@ interface Interface {
   desafio: Desafio | null
   /** na capa, a janela de trazer a partida de outro aparelho está aberta */
   trazendo: boolean
+  /** o chefe passou: tem uma planilha na frente do jogo */
+  planilha: boolean
   /** outra aba do navegador assumiu a partida */
   outraAba: boolean
   /** o navegador recusou o salvamento */
@@ -66,7 +68,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', desafio: null, trazendo: false, outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', desafio: null, trazendo: false, planilha: false, outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }
@@ -123,6 +125,19 @@ export function baterNaPorta(aba: Aba, diz: string): void {
   window.setTimeout(() => { if (ui.batida?.n === n) mudar({ batida: null }) }, 4500)
 }
 
+/** A tecla do chefe. Atrás da planilha a briga para, a música cala e ninguém bate na porteira; na volta, tudo continua. */
+export function disfarcar(sim: boolean): void {
+  if (ui.planilha === sim) return
+  const { jogo, som } = app
+  const { musica, efeitos } = jogo.e.opcoes
+  som.volumes(sim ? 0 : musica, sim ? 0 : efeitos)
+  if (!sim) {
+    marcarVisto(jogo.e, 'planilha')
+    jogo.retomarLuta()
+  }
+  mudar({ planilha: sim })
+}
+
 /** Em pé, quem abre outra página ganha a tela pra ela, e da fazenda sobra o céu com o placar. */
 export const fazendaCoberta = (): boolean => ui.aba !== 'horta' && emPe.matches
 
@@ -136,7 +151,7 @@ const leitura = (a: Recado): number => 1400 + 40 * [a.titulo, a.detalhe, a.texto
 const espera: Recado[] = []
 /** quando o próximo da fila pode aparecer */
 let vaga = 0
-const ocupado = (): boolean => Boolean(app.jogo.luta || app.jogo.cena || app.jogo.caso?.aberto)
+const ocupado = (): boolean => Boolean(ui.planilha || app.jogo.luta || app.jogo.cena || app.jogo.caso?.aberto)
 
 /** Limpa a tela. O que não deu tempo de ler volta pro começo da fila. */
 function recolher(agora: number): void {

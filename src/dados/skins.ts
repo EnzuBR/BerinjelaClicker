@@ -3,7 +3,7 @@ import type { Rosto } from './regioes'
 
 export type SomClique =
   | 'pop' | 'dente' | 'manga' | 'zabumba' | 'sanfona' | 'apito' | 'corneta' | 'onda' | 'caixa' | 'clarim' | 'radio' | 'metal' | 'grave'
-  | 'vento' | 'sino' | 'tecla' | 'portatil' | 'piano' | 'ganido'
+  | 'vento' | 'sino' | 'tecla' | 'portatil' | 'piano' | 'ganido' | 'agulha'
 /** como as partículas se mexem */
 export type Voo = 'salto' | 'queda' | 'sobe' | 'gira' | 'flutua'
 /** como o corpo reage ao clique */
@@ -19,6 +19,8 @@ export interface Skin {
   preco: number | null
   /** como consegue, quando não se compra */
   como?: string
+  /** o que o aviso diz a quem achou, nas que não se anunciam */
+  achou?: string
   frase: string
   corpo?: string
   fantasia?: string
@@ -166,19 +168,24 @@ export const SKINS: Skin[] = [
   },
   // ------------------------------------------------ secretas
   {
-    id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Alguém dorme toda vez que você joga', frase: 'Ela só queria dormir desde 2023.',
+    id: 'raposa', nome: 'Raposa Raposo', grupo: 'secretas', preco: null, como: 'Alguém dorme toda vez que você joga', achou: 'Ela nem viu você levando.', frase: 'Ela só queria dormir desde 2023.',
     fantasia: 'raposa', rosto: 'contente', particulas: ['p_folha_0', 'p_folha_1', 'p_z'], voo: 'flutua', som: 'ganido', reacao: 'pula',
     falas: ['zzz...', 'Cinco minutinhos.', 'Raposo Studios apresenta: uma soneca.', 'Quem me acordou?', 'Eu fiz o logo sozinha.'],
   },
   {
-    id: 'noel', nome: '{N} Noel', grupo: 'secretas', preco: null, como: 'Tem coisa no fundo do panetone', epoca: 'natal', frase: 'Casaco de lã, trinta e oito graus.',
+    id: 'noel', nome: '{N} Noel', grupo: 'secretas', preco: null, como: 'Tem coisa no fundo do panetone', achou: 'Não inclui ar-condicionado.', epoca: 'natal', frase: 'Casaco de lã, trinta e oito graus.',
     fantasia: 'noel', particulas: ['p_presente_0', 'p_presente_1', 'p_estrela'], voo: 'salto', som: 'sino', reacao: 'pula',
     falas: ['Ho ho ho. Com sotaque de horta.', 'Carvão eu só dou pra quem faz churrasco.', 'Tô suando desde outubro.', 'A chaminé era de um restaurante. Saí correndo.', 'Uva-passa? Retiro o presente.'],
   },
   {
-    id: 'cinturao', nome: 'Peso-Pesto', grupo: 'secretas', preco: null, como: 'Junte as onze tampinhas', frase: 'Onze tampinhas, um cinturão e nenhuma modéstia.',
+    id: 'cinturao', nome: 'Peso-Pesto', grupo: 'secretas', preco: null, como: 'Junte as onze tampinhas', achou: 'Onze tampinhas, um cinturão.', frase: 'Onze tampinhas, um cinturão e nenhuma modéstia.',
     fantasia: 'cinturao', rosto: 'brava', particulas: ['p_tampinha', 'p_estrela'], voo: 'salto', som: 'sino', reacao: 'pula',
     falas: ['Quem é o próximo?', 'No canto esquerdo, eu. No direito, o almoço.', 'Pesei hoje: trezentos gramas de respeito.', 'O juiz contou até dez. Eu, até onze.', 'Esse cinturão gruda na geladeira.'],
+  },
+  {
+    id: 'cachecol', nome: '{Neta|Neto} da Neide', grupo: 'secretas', preco: null, como: 'A Dona Neide ainda não arrematou', achou: 'Estava na cadeira do jantar.', frase: 'Tricô de quem já tentou te refogar.',
+    fantasia: 'cachecol', particulas: ['p_novelo', 'p_coracao'], voo: 'salto', som: 'agulha', reacao: 'amassa',
+    falas: ['Ela mediu o meu pescoço. Eu não tenho pescoço.', 'Ficou comprido. Ela disse que eu ainda cresço.', 'Tá trinta graus. Não tiro.', 'Coça um pouco. Ela não pode saber.', 'Ela perguntou se eu já comi. Nunca tinham me perguntado.'],
   },
 ]
 
@@ -192,5 +199,7 @@ export const SKIN: ReadonlyMap<string, Skin> = new Map(SKINS.map((s) => [s.id, s
 export const SKIN_DA_REGIAO: Record<number, string> = { 4: 'general', 6: 'mecha', 7: 'imperatriz', 8: 'astronauta', 10: 'sombria' }
 /** A de quem ganhou todas as revanches. */
 export const SKIN_DAS_TAMPINHAS = 'cinturao'
+/** E a de quem parou de bater. */
+export const SKIN_DA_PAZ = 'cachecol'
 /** Skins que cada ciclo libera ao começar. */
 export const SKINS_DO_CICLO: Record<number, string[]> = { 2: ['berinjela', 'abobrinha'], 3: ['beterraba'], 4: ['chuchu'], 5: ['jilo'] }

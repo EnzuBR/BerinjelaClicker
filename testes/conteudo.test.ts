@@ -13,12 +13,13 @@ import { MELHORIAS } from '../src/dados/melhorias'
 import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS, PROPOSITOS } from '../src/dados/missoes'
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
+import * as planilha from '../src/dados/planilha'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import * as segunda from '../src/dados/segunda'
 import { daPraLevar, SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
 import { recompensaBatalha } from '../src/jogo/campanha'
 import { forca } from '../src/jogo/economia'
-import { novoEstado } from '../src/jogo/estado'
+import { novoEstado, type Estado } from '../src/jogo/estado'
 import { sorteador } from '../src/jogo/numeros'
 
 const quadros = new Set(Object.keys(atlas))
@@ -80,6 +81,7 @@ describe('portas trancadas', () => {
 describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    Object.values(planilha), planilha.linhas(novoEstado()), planilha.linhas({ ...novoEstado(), ciclo: 2, regioes: 12 }), planilha.arquivo(2027),
     PRIMEIRO_PRESENTE, CONSTRUCOES.map((c) => [1, 5, 10].map((n) => c.volta?.faz(n, forca(novoEstado())))),
     Object.values(acontecimentos), Object.values(segunda), historia.RECADOS, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
     Array.from({ length: 13 }, (_, r) => patente(r, 1)),
@@ -180,6 +182,19 @@ describe('textos', () => {
     for (const _ of GRAFIAS) vistas.push(sortearGrafia('berinjela', vistas[vistas.length - 1], r, vistas))
     expect(new Set(vistas).size).toBe(GRAFIAS.length)
   })
+  it('quem volta de longe lê o placar, se está perdendo, ou o começo da última página do diário', () => {
+    const onde = (ciclo: number, regioes: number, apanhou = 0): string => historia.ondeParou({ ...novoEstado(), ciclo, regioes, apanhou, etapa: 3 })
+    expect(onde(1, 3, 2)).toBe('O placar ela deixou como estava: Chef Gaston 2, você 0.')
+    expect(onde(1, 3)).toBe('Ela leu o seu diário. Parou em "Festa. Fiz um discurso em cima da mesa bamba."')
+    expect(onde(1, 5)).toBe('Ela leu o seu diário. Parou em "Contratei um assessor."')
+    expect(onde(2, 5)).toBe('Ela leu o seu diário. Parou em "Contratei uma consultora."')
+    expect(onde(3, 5)).toBe('')
+    for (const ciclo of [1, 2]) {
+      const paginas = REGIOES.map((_, r) => onde(ciclo, r))
+      expect(new Set(paginas).size).toBe(REGIOES.length)
+      for (const p of paginas) expect(p, p).toMatch(/^Ela leu o seu diário\. Parou em "[A-Z][^~_]{10,60}[.?!]"$/)
+    }
+  })
   it('todo chefe manda alguém chamar pra briga, menos a da última cozinha', () => {
     REGIOES.forEach((_, r) => {
       const { id, fala } = historia.visitante(r, 3)
@@ -213,6 +228,37 @@ describe('textos', () => {
     }
     expect(historia.DIARIO).toHaveLength(REGIOES.length + 2)
     expect(historia.EQUIPE).toHaveLength(REGIOES.length)
+  })
+})
+
+describe('a planilha do chefe', () => {
+  const linha = (e: Estado, nome: string): number => planilha.linhas(e).findIndex((l) => l.celulas[0]?.[0] === nome)
+  it('toda construção tem um setor, e só aparece o que a banca já vende', () => {
+    expect(Object.keys(planilha.SETORES).sort()).toEqual(CONSTRUCOES.map((c) => c.id).sort())
+    const setores = (parte: Partial<Estado>): number => planilha.linhas({ ...novoEstado(), ...parte }).filter((l) => l.qual !== undefined).length
+    expect([setores({}), setores({ regioes: 3 }), setores({ regioes: 12 }), setores({ regioes: 12, ciclo: 2 })]).toEqual([2, 5, 12, 16])
+  })
+  it('a soma fecha, e as fórmulas falam da linha em que estão', () => {
+    const e = { ...novoEstado(), regioes: 3, berinjelas: 1234, gemas: 700 }
+    ;[40, 30, 5, 2, 1].forEach((n, i) => { e.construcoes[i] = n })
+    const l = planilha.linhas(e)
+    const total = linha(e, 'Total')
+    expect(l[total].celulas[2]).toEqual(['78', `=SOMA(C2:C${total})`])
+    expect(l[total - 1].celulas[2][0]).toBe('1')
+    const caixa = linha(e, 'Caixa 2')
+    expect(l[caixa].celulas[1]).toEqual(['700', `=OCULTAR(B${caixa + 1})`])
+    const concorrente = linha(e, 'Concorrência')
+    expect(l[concorrente].celulas[1]).toEqual([historia.nomeDoInimigo(3, 0, 1), `=PROCV("ponto fraco";B${concorrente + 1};FALSO)`])
+    l.forEach(({ qual, celulas }, i) => { if (qual !== undefined) expect(celulas[3][1]).toBe(`=C${i + 1}*HORA_EXTRA("sem pagar")`) })
+    // o cursor começa na conta de verdade
+    expect(l.filter((x) => x.aqui).map((x) => x.celulas[1][0])).toEqual(['1.234'])
+  })
+  it('a concorrência conta como andam as brigas', () => {
+    const diz = (parte: Partial<Estado>): string[] => { const e = { ...novoEstado(), ...parte }; return planilha.linhas(e)[linha(e, 'Concorrência')].celulas.slice(1).map(([t]) => t) }
+    expect(diz({})[1]).toBe('Em negociação.')
+    expect(diz({ apanhou: 1 })[1]).toBe('Uma reunião ruim.')
+    expect(diz({ apanhou: 3 })[1]).toBe('3 reuniões ruins.')
+    expect(diz({ regioes: 12, apanhou: 3 })).toEqual(['Todos contratados', 'Comprada.'])
   })
 })
 
@@ -252,7 +298,7 @@ describe('sprites', () => {
   })
   it('quem aparece na horta tem desenho', () => {
     for (const { prosas } of HISTORIAS) for (const { quem } of prosas) existe(`visita_${quem}`)
-    ;['visita_juca', 'visita_fiscal_0', 'visita_fiscal_1', 'visita_fiscal_2', 'p_gota', 'i_clique'].forEach(existe)
+    ;['visita_juca', 'visita_fiscal_0', 'visita_fiscal_1', 'visita_fiscal_2', 'p_gota', 'i_clique', 'cadeira', 'cadeira_cachecol'].forEach(existe)
     for (const ato of [0, 1, 2]) for (const pose of [0, 1]) existe(`praga_${ato}_${pose}`)
   })
   it('toda skin tem corpo, fantasia, rosto e partícula', () => {
@@ -262,6 +308,8 @@ describe('sprites', () => {
       if (s.rosto) existe(`rosto_${s.rosto}`)
       s.particulas.forEach(existe)
       expect(s.preco !== null || s.como, s.id).toBeTruthy()
+      // o que não se anuncia precisa dizer alguma coisa a quem achou
+      expect(Boolean(s.achou), s.id).toBe(s.grupo === 'secretas')
     }
     for (const id of [...Object.values(SKIN_DA_REGIAO), ...Object.values(SKINS_DO_CICLO).flat()]) expect(SKIN.has(id)).toBe(true)
     for (const l of LEGUMES) existe(`corpo_${l.corpo}_alegre`)

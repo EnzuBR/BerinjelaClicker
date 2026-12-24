@@ -191,19 +191,21 @@ export const mundoTomado: Ilustracao = (f) => {
 
 const ALTURA_MESA = 111
 
+/** `vazio`: ela foi jantar em outro lugar, e na cadeira ficou o que a Dona Neide tricotou. */
 function jantar(f: Folha, rosto: Rosto, olhando: boolean, vazio = false): void {
   const { g, t } = f
   fundo(f, 'jantar')
+  // a mesa cobre do meio pra baixo
+  g.save()
+  g.beginPath()
+  g.rect(-f.hw - 2, f.topo, f.w + 4, ALTURA_MESA - f.topo)
+  g.clip()
+  noChao(g, vazio ? 'cadeira_cachecol' : 'cadeira', 0, 118)
   if (!vazio) {
-    // sentada: a mesa cobre do meio pra baixo
-    g.save()
-    g.beginPath()
-    g.rect(-f.hw - 2, f.topo, f.w + 4, ALTURA_MESA - f.topo)
-    g.clip()
     const mastiga = !f.calmo && rosto === 'contente' && Math.floor(t * 4) % 2 ? 1 : 0
     g.drawImage(heroi({ skin: 'imperatriz', ciclo: f.ciclo, rosto }), -MEIO, 122 - PE + mastiga, LADO, LADO - mastiga)
-    g.restore()
   }
+  g.restore()
   const x = 0
   const y = 137
   sombra(g, x, y, 44)

@@ -1,0 +1,68 @@
+/* A tela que não pode parecer do jogo: letra do aparelho, cinza de escritório e nenhum pixel à vista. */
+.planilha {
+  --linha: 24px;
+  --risco: #d9dce1;
+  --cinza: #f3f4f6;
+  position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #fff; color: #1f2328; font: 13px/18px system-ui, 'Segoe UI', Roboto, Arial, sans-serif; -webkit-font-smoothing: auto;
+}
+.planilha strong, .planilha b { font-weight: 600; }
+.planilha > header { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding-left: 12px; background: var(--marca-escura); color: #fff; }
+.planilha > header strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.planilha > header button { flex: none; width: 48px; height: 36px; font-size: 20px; text-align: center; }
+.planilha > nav { display: flex; overflow-x: auto; scrollbar-width: none; background: var(--cinza); border-bottom: 1px solid var(--risco); }
+.planilha > nav button { flex: none; padding: 6px 12px; }
+.planilha-formula { display: flex; align-items: center; gap: 12px; min-width: 0; height: 30px; padding: 0 12px; border-bottom: 1px solid var(--risco); white-space: nowrap; }
+.planilha-formula b { min-width: 36px; }
+.planilha-formula i { color: #6b7280; font-family: Georgia, serif; font-style: italic; }
+.planilha-formula span { overflow: hidden; text-overflow: ellipsis; }
+
+.planilha-grade { position: relative; overflow: auto; overscroll-behavior: contain; }
+.planilha-grade:focus-visible { outline: none; }
+.planilha table { --a: 140px; --b: clamp(160px, 100vw - 185px, 240px); width: calc(2272px + var(--a) + var(--b)); table-layout: fixed; border-spacing: 0; cursor: cell; }
+.planilha :is(th, td) { height: var(--linha); padding: 0 6px; border: solid var(--risco); border-width: 0 1px 1px 0; white-space: nowrap; font-weight: 400; }
+.planilha th { background: var(--cinza); color: #5b6270; text-align: center; }
+.planilha th.ali { background: color-mix(in srgb, var(--marca) 18%, #fff); color: var(--marca-escura); }
+.planilha thead th { position: sticky; top: 0; z-index: 2; width: 88px; }
+.planilha tbody th { position: sticky; left: 0; z-index: 1; }
+.planilha thead th:first-child { left: 0; z-index: 3; width: 44px; }
+.planilha thead th:nth-child(2) { width: var(--a); }
+.planilha thead th:nth-child(3) { width: var(--b); }
+.planilha thead th:nth-child(4) { width: 80px; }
+.planilha thead th:nth-child(5) { width: 148px; }
+.planilha thead th:nth-child(6) { width: 152px; }
+.planilha td { scroll-margin: calc(var(--linha) + 4px) 4px 4px 48px; }
+/* número encosta na direita, como em toda planilha */
+:is(.planilha-titulos, .planilha-setor, .planilha-total) td:nth-child(n + 4), .planilha-conta td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+.planilha-setor td:nth-child(3) { overflow: hidden; }
+.planilha-titulos td:nth-child(-n + 6) { background: color-mix(in srgb, var(--marca) 10%, #fff); font-weight: 600; }
+.planilha-total td:nth-child(-n + 6) { border-top: 1px solid #5b6270; font-weight: 600; }
+.planilha td.cabe { color: #1a7f37; }
+.planilha td.erro { color: #c81e3a; }
+.planilha td.aqui { outline: 2px solid var(--marca); outline-offset: -2px; }
+
+.planilha-grafico { position: absolute; top: calc(var(--linha) * 2); left: 848px; width: 384px; padding: 12px 16px 16px; border: 1px solid var(--risco); background: #fff; cursor: default; }
+.planilha-grafico figcaption { margin-bottom: 8px; font-weight: 600; }
+.planilha-grafico div { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; height: 20px; }
+.planilha-grafico dt { overflow: hidden; text-align: right; color: #5b6270; white-space: nowrap; }
+.planilha-grafico dd { display: flex; align-items: center; gap: 6px; padding-right: 48px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.planilha-grafico dd i { flex: none; height: 12px; min-width: 1px; border-radius: 0 3px 3px 0; background: var(--marca); }
+
+.planilha > .planilha-folhas { border-bottom: 0; border-top: 1px solid var(--risco); }
+.planilha-folhas button { border-right: 1px solid var(--risco); }
+.planilha-folhas [aria-current] { background: #fff; color: var(--marca-escura); font-weight: 600; box-shadow: inset 0 -2px var(--marca); }
+.planilha > footer { display: flex; justify-content: space-between; gap: 16px; padding: 3px 12px; background: var(--marca-escura); color: #fff; white-space: nowrap; }
+.planilha > footer span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+/* no dedo a linha engorda */
+@media (pointer: coarse) {
+  .planilha { --linha: 32px; }
+  .planilha > header button { height: 44px; }
+  .planilha > nav button { padding-block: 10px; }
+}
+@media (max-height: 420px) {
+  .planilha > nav button { padding-block: 4px; }
+  .planilha > header button { height: 32px; }
+  .planilha-formula { height: 24px; }
+}

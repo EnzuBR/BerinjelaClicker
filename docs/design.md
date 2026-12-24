@@ -20,7 +20,7 @@ Isso quase nunca é dito em voz alta. Aparece nas beiradas:
 - na banca, a frase de cada construção muda de conversa quando o ato vira (`viradas`, em `src/dados/construcoes.ts`)
 - a interface escurece junto
 
-Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é de propósito.
+Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é de propósito. Quem chega nele encontra o trono vazio, com um cachecol esquecido no encosto, e o cachecol vira skin. Na loja, até lá, só tem a silhueta e a frase "A Dona Neide ainda não arrematou".
 
 ### A segunda revolução
 
@@ -113,6 +113,9 @@ Preço e prêmio são contados em segundos de horta (`src/jogo/casos.ts`), pra u
 - Missão pede o que a pessoa ainda não fez. As de contar (cliques, douradas, batalhas) contam de quando chegam, e as que mesmo assim já estavam feitas saem todas num cartão só. Já foram contadas desde o começo do jogo, e metade da fila passava voando, pedindo o que a pessoa tinha acabado de fazer.
 - Quem replanta e sai do Banco Genético sem plantar nada recebe uma missão extra, fora da numeração, até achar o caminho de volta.
 - A capa já conta o que a raposa guardou, e quem passou mais de cinco minutos em outra aba fica sabendo que a horta não parou. Quem chega de outro aparelho traz a partida direto da capa.
+- Quem ficou mais de seis horas fora lê também onde parou: o placar, se estava apanhando de um chefe, ou o começo da última página do diário. Não é resumo. Uma frase chega pra lembrar.
+- A Beri da capa sente cutucão. Ali clique não colhe, então ela só reclama, cada vez mais.
+- A tecla P é pra quem joga no trabalho. Uma planilha cobre tudo, o som cala, e a aba do navegador troca de nome e de ícone. Os números são os da horta, com nome de firma, e dá pra jogar por ela: célula colhe, preço contrata. Atrás dela a briga para, e na volta conta até três. É a única tela fora do estilo da casa. No celular ela mora em Opções, no botão "O chefe tá vindo". Os textos estão em `src/dados/planilha.ts`.
 - Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu.
 - Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
 - As abas abrem conforme a história chega nelas. Até lá ficam à vista, com um cadeado, e respondem quando abrem a quem tenta entrar. Já foram escondidas, e o buraco na barra parecia defeito. A regra e a resposta de cada uma moram juntas, em `PORTAS` (`src/dados/missoes.ts`).

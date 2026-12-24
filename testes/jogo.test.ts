@@ -3,7 +3,7 @@ import { QTD_CONSTRUCOES } from '../src/dados/construcoes'
 import { FATIAS } from '../src/dados/datas'
 import { missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
 import { cerco, replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
-import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
+import { DOURADA_VEM, marcarVisto, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
 import { turnoDaRaposa } from '../src/jogo/economia'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
 import { sorteador } from '../src/jogo/numeros'
@@ -54,6 +54,27 @@ describe('motor', () => {
     const recados = ev.filter((x) => x.tipo === 'recado')
     expect(recados).toHaveLength(6)
     expect(recados.filter((x) => !x.letreiro)).toHaveLength(1)
+  })
+
+  it('quem se escondeu atrás da planilha ganha o troféu, e o narrador comenta uma vez', () => {
+    const { j, ev } = novo()
+    passar(j, 2)
+    expect(j.e.conquistas).not.toContain('planilha')
+    marcarVisto(j.e, 'planilha')
+    passar(j, 4)
+    expect(j.e.conquistas).toContain('planilha')
+    expect(ev.filter((x) => x.tipo === 'recado' && /planilha/.test(x.texto))).toMatchObject([{ letreiro: true }])
+  })
+
+  it('com a tela coberta a briga para, e a dourada também', () => {
+    const { j } = novo({ ...novoEstado(), missao: MISSAO_GUERRA })
+    const falta = j.e.proximaDourada
+    for (let i = 0; i < 40; i++) { j.olhando = false; j.tick(0.05, false) }
+    expect(j.e.proximaDourada).toBe(falta)
+    j.lutar()
+    const antes = j.luta!.decorrido
+    for (let i = 0; i < 40; i++) j.tick(0.05, false)
+    expect(j.luta!.decorrido).toBe(antes)
   })
 
   it('o que a pessoa fez antes de a missão pedir sai num cartão só, e a próxima espera ele comemorar', () => {
@@ -571,6 +592,20 @@ describe('motor', () => {
     expect(ev.at(-1)).toMatchObject({ vez: 11, acordou: true, ganhou: false })
   })
 
+  it('quem fez as pazes ganha o cachecol uma vez só, e quem fez antes de ele existir também', () => {
+    const achados = (ev: EventoJogo[]): EventoJogo[] => ev.filter((x) => x.tipo === 'achou')
+    const e = { ...novoEstado(), regioes: 12 }
+    const { j, ev } = novo(e)
+    passar(j, 3)
+    expect(achados(ev)).toEqual([])
+    e.contadores.pazes = 1
+    passar(j, 3)
+    expect(achados(ev)).toEqual([{ tipo: 'achou', skin: 'cachecol' }])
+    expect(j.e.skins).toContain('cachecol')
+    passar(j, 3)
+    expect(achados(ev)).toHaveLength(1)
+  })
+
   it('a missão de gastar gemas não se cumpre com skin achada, só com skin comprada', () => {
     const { j } = novo()
     j.e.missao = MISSAO_SKIN
@@ -594,9 +629,9 @@ describe('motor', () => {
       j.voltar()
       return j
     }
-    expect(voltarDepoisDe(0.25).cena).toMatchObject({ tipo: 'ausencia', segundos: 900, dormiu: false })
+    expect(voltarDepoisDe(0.25).cena).toMatchObject({ tipo: 'ausencia', segundos: 900, dormiu: false, longe: false })
     const j = voltarDepoisDe(9)
-    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 1800, dormiu: true })
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 1800, dormiu: true, longe: true })
     expect(j.e.conquistas).toContain('voltou')
   })
 
@@ -616,6 +651,18 @@ describe('motor', () => {
     }
     expect(contar(0)).toBe(1200)
     expect(contar(300)).toBe(900)
+  })
+
+  it('na capa ela sente o cutucão, mas não colhe nada', () => {
+    const { j, ev } = novo()
+    j.noTitulo = true
+    j.cutucar()
+    j.clicar(0, 120)
+    expect(ev.map((x) => x.tipo)).toEqual(['cutucou'])
+    expect(j.e.contadores.cliques).toBe(0)
+    j.noTitulo = false
+    j.cutucar()
+    expect(ev).toHaveLength(1)
   })
 
   it('na capa já aparece o que a raposa guardou, e é isso que ela entrega', () => {

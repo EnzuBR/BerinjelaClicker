@@ -28,6 +28,9 @@ const acaso = (n: number): number => {
   return s - Math.floor(s)
 }
 
+/** o que ela acha de ser cutucada na capa, conforme a insistência, e por quantos segundos a cara fica */
+const CARETAS: Rosto[] = ['assustada', 'contente', 'contente', 'neutra', 'brava', 'brava', 'malvada']
+const CARETA_DURA = 1.6
 /** quem aparece na horta: segundos até parar no lugar, até quando fica falando, e quanto leva pra sair */
 const CHEGOU = 1.2
 const FALOU = 5
@@ -74,6 +77,8 @@ export class Fazenda {
   readonly fogos = new Fogos()
   private batida = 9
   private batidas = 0
+  /** quantas vezes seguidas mexeram com ela na capa */
+  private cocegas = 0
   private semClicar = 0
   private piscar = 2
   private fala = ''
@@ -107,8 +112,9 @@ export class Fazenda {
     quandoPintar(() => this.nuvens.clear())
   }
 
-  /** A protagonista levou um clique. */
-  cutucar(): void {
+  /** A protagonista levou um clique. `aToa`: foi na capa, e não colheu nada. */
+  cutucar(aToa = false): void {
+    this.cocegas = aToa ? this.cocegas + 1 : 0
     this.batida = 0
     this.batidas++
     this.semClicar = 0
@@ -188,6 +194,11 @@ export class Fazenda {
       y: teto + ((d.y - 52) / 52) * Math.min(52, 138 - teto),
     }
     return this.vaga
+  }
+
+  /** O dedo caiu em cima dela mesmo? */
+  nela(x: number, y: number): boolean {
+    return Math.abs(x) < 17 && y > CHAO - 46 && y < CHAO + 5
   }
 
   /** O que tem debaixo do dedo. */
@@ -732,6 +743,8 @@ export class Fazenda {
     this.piscar -= v.dt
     if (this.piscar < -0.12) this.piscar = 2.5 + Math.random() * 3
     if (this.semClicar > 45) return 'dormindo'
+    if (this.batida > CARETA_DURA) this.cocegas = 0
+    if (this.cocegas) return CARETAS[Math.min(this.cocegas, CARETAS.length) - 1]
     if (this.batida < 0.28) return s.rosto === 'malvada' ? 'malvada' : 'contente'
     if (temBonus(e, 'dedo') || temBonus(e, 'safra')) return 'contente'
     if (this.piscar < 0) return 'pisca'

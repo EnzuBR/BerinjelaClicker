@@ -9,7 +9,7 @@ import type { Ilustracao } from '../cena/quadrinhos'
 import { VISITANTES } from '../dados/acontecimentos'
 import { chegamCom } from '../dados/construcoes'
 import { saldoDoDesafio, textoDaCapa } from '../dados/desafio'
-import { abertura, chaveDaProsa, chefeNaFrase, FIM_EM_PAZ, revolucao, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
+import { abertura, chaveDaProsa, chefeNaFrase, FIM_EM_PAZ, revolucao, legendaDaFoto, nomeDoChefe, nomeNaProsa, ondeParou, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
@@ -294,6 +294,7 @@ function Placa() {
 
 function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
   useAvancar(avancar)
+  const onde = cena.longe && ondeParou(app.jogo.e)
   const tempo = duracao(cena.segundos)
   const quanto = <strong>{curto(cena.ganho)} {de(cena.ganho)}{fala('{ls}')}</strong>
   return (
@@ -303,6 +304,7 @@ function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
         <h2>A raposa cuidou da horta</h2>
         <p>{cena.dormiu ? <>Ela vigiou por {tempo} e foi dormir.</> : <>Você ficou {tempo} fora.</>} A sua parte: {quanto}.</p>
         {cena.mel > 0 && <p>{fala(`As abelhas guardaram ${cena.mel > 1 ? `${cena.mel} {douradas}` : '{uma} {dourada}'}.`)}</p>}
+        {onde && <p>{onde}</p>}
         <div class="pe"><Botao foco aoClicar={avancar}>Pegar minha parte</Botao></div>
       </div>
     </Cortina>

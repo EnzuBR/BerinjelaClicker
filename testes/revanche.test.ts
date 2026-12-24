@@ -107,7 +107,7 @@ describe('revanche', () => {
 
   it('onze tampinhas viram um cinturão, uma vez só', () => {
     const { j, ev } = jogo({ regioes: 12, bravas: NENHUMA.map((_, i) => (i < 10 ? 50 : null)) })
-    const cinturao = (): number => ev.filter((x) => x.tipo === 'tampinhas').length
+    const cinturao = (): number => ev.filter((x) => x.tipo === 'achou').length
     terminar(j, 9, 40)
     expect(cinturao()).toBe(0)
     terminar(j, 10, 70)

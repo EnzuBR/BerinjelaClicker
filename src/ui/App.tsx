@@ -13,11 +13,12 @@ import { Horta } from './Horta'
 import { alternarMudo, Mais } from './Mais'
 import { Mundo } from './Mundo'
 import { Botao, Cadeado, calmo, soltar, Sprite, useRolagem } from './pecas'
+import { Planilha } from './Planilha'
 import { Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
 import { voltarUm } from './volta'
-import { app, baterNaPorta, irPara, mudar, ui, useTique, type Aba } from './vivo'
+import { app, baterNaPorta, disfarcar, irPara, mudar, ui, useTique, type Aba } from './vivo'
 
 interface Secao {
   id: Aba
@@ -134,7 +135,10 @@ function useTeclado(): void {
     const tecla = (ev: KeyboardEvent): void => {
       const { jogo } = app
       const alvo = ev.target as HTMLElement
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || jogo.noTitulo || ui.outraAba) return
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || ui.outraAba) return
+      // o chefe não espera: esta vale na capa, no meio da briga e no meio da conversa
+      if ((ev.key === 'p' || ev.key === 'P') && !ev.repeat && !alvo.closest('textarea')) return disfarcar(true)
+      if (jogo.noTitulo) return
       if (ev.key === 'Escape') {
         // no meio da briga quem foge é o botão. Sem nada aberto, solta a banca e o espaço volta a ser da horta
         if (!(jogo.luta && !jogo.luta.fim) && !voltarUm()) alvo.blur()
@@ -167,7 +171,7 @@ function useEmbalo(): void {
     const segurar = (ev: Event): void => { ev.preventDefault(); ev.stopPropagation() }
     const bateu = (ev: PointerEvent | KeyboardEvent): void => {
       const tecla = 'key' in ev
-      if (tecla && ![' ', 'Enter', 'x', 'X'].includes(ev.key)) return
+      if (ui.planilha || (tecla && ![' ', 'Enter', 'x', 'X'].includes(ev.key))) return
       const agora = performance.now()
       const { luta, cena, noTitulo } = app.jogo
       const naBriga = luta !== null && !luta.fim
@@ -179,6 +183,7 @@ function useEmbalo(): void {
       if (preso && tecla && !naBriga) segurar(ev)
     }
     const clicou = (ev: MouseEvent): void => {
+      if (ui.planilha) return
       const { luta } = app.jogo
       const agora = performance.now()
       // no meio dela só o "Fugir" espera: comprar correndo faz parte. No primeiro instante a banca também, que ela acabou de virar horta
@@ -241,6 +246,7 @@ export function App() {
       {jogo.noTitulo && <Titulo />}
       <CenaAtual />
       {ui.outraAba && <OutraAba />}
+      {ui.planilha && <Planilha />}
     </>
   )
 }

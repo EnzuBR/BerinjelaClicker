@@ -300,7 +300,8 @@ export class Som {
   /** Toca uma vinheta por cima, com a música de fundo abaixando a cabeça. */
   vinheta(nome: NomeVinheta): void {
     const c = this.ctx
-    if (!c) return
+    // sem ninguém ouvindo o relógio do som está parado: elas ficariam na fila e tocariam todas juntas na volta
+    if (!c || this.vEfeitos <= 0 || document.hidden) return
     const { toques, total } = this.montar(VINHETAS[nome], this.busEfeitos)
     const t = c.currentTime + 0.02
     for (const x of toques) x.tocar(t + x.quando)
@@ -338,6 +339,8 @@ export class Som {
       case 'tecla': r({ dura: 0.018, volume: 0.17, tipo: 'bandpass', f: 2600 * v, q: 2 }); r({ dura: 0.02, volume: 0.09, tipo: 'bandpass', f: 1500 * v, q: 2, quando: 0.045 }); break
       case 'portatil': t({ onda: 'p50', f: 988, dura: 0.035, volume: 0.1 }); t({ onda: 'p50', f: 1319, dura: 0.08, volume: 0.1, quando: 0.035, corpo: 0.2 }); break
       case 'piano': { const f = [262, 294, 330, 392, 440, 523][Math.floor(Math.random() * 6)]; t({ onda: 'triangle', f, dura: 0.3, volume: 0.24, corpo: 0.04 }); t({ onda: 'triangle', f: f * 1.008, dura: 0.26, volume: 0.1, corpo: 0.04 }); break }
+      // o tique-tique de duas agulhas
+      case 'agulha': for (const [q, f] of [[0, 1760], [0.055, 2350]]) { t({ onda: 'triangle', f: f * v, dura: 0.025, volume: 0.12, corpo: 0.1, quando: q }); r({ dura: 0.012, volume: 0.09, tipo: 'bandpass', f: 4200, q: 3, quando: q }) } break
       case 'ganido': t({ onda: 'triangle', f: 620 * v, ate: 980 * v, dura: 0.06, volume: 0.18 }); t({ onda: 'triangle', f: 940 * v, ate: 560, dura: 0.07, volume: 0.16, quando: 0.06 }); break
     }
   }

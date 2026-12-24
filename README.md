@@ -18,7 +18,9 @@ A história tem três atos e um final (dois, na verdade). Leva de oito a catorze
 
 Cada chefe que cai sai na capa do jornal, e a capa sai do jogo como imagem, pronta pro grupo. O link que vai junto leva o seu tempo, pra quem receber tentar bater.
 
-As 26 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
+As 27 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
+
+Se o chefe passar atrás de você, aperte P.
 
 O jogo salva sozinho no navegador. Pra levar a horta pra outro aparelho, é só copiar o código do save na aba Mais.
 

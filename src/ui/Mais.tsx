@@ -16,7 +16,7 @@ import type { Estado } from '../jogo/estado'
 import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
 import { Botao, Cadeado, calmo, escalaDe, Foto, MandarNoGrupo, soltar, Sprite } from './pecas'
-import { app, atualizar, avisar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
+import { app, atualizar, avisar, disfarcar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
   useTique('lento')
@@ -321,6 +321,7 @@ function Opcoes() {
       <label>Efeitos<input type="range" min={0} max={1} step={0.05} value={o.efeitos} onInput={(ev) => mexer({ efeitos: Number(ev.currentTarget.value) })} onChange={() => som.efeito('comprar')} /></label>
       <label class="marcar"><input type="checkbox" checked={o.numeros} onChange={(ev) => mexer({ numeros: ev.currentTarget.checked })} />Mostrar quanto cada clique rendeu</label>
       <label class="marcar"><input type="checkbox" checked={o.tremer && !calmo()} disabled={calmo()} onChange={(ev) => mexer({ tremer: ev.currentTarget.checked })} />Tremer a tela nas pancadas{calmo() && '. Seu aparelho pediu menos movimento, então ela fica quieta.'}</label>
+      <Botao tipo="claro" aoClicar={() => disfarcar(true)}>O chefe tá vindo</Botao>
 
       <h3>Salvamento</h3>
       <p>O jogo salva sozinho neste navegador, a cada dez segundos. Pra continuar em outro aparelho, copie daqui e carregue lá.</p>
@@ -346,6 +347,7 @@ function Opcoes() {
           <div><dt><kbd>Tab</kbd></dt><dd>escolhe, e o <kbd>Enter</kbd> aperta</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>fecha e volta</dd></div>
           <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
+          <div><dt><kbd>P</kbd></dt><dd>se o chefe passar</dd></div>
         </dl>
       </div>
 
