@@ -1001,7 +1001,10 @@ describe('salvar', () => {
     }
   })
   it('quem zerou antes de a conta das sementes mudar leva as que ela prometeu', () => {
-    const { deGraca: _, ...deOntem } = { ...novoEstado(), regioes: 12, colhidas: 1.5e20 }
+    const { tabela: ___, ...deHoje } = { ...novoEstado(), regioes: 12, colhidas: 1.5e20 }
+    // a segunda horta já existia: cada ciclo tinha a sua conta
+    expect([1, 2, 3, 6, 9].map((ciclo) => sementesDoReplantio(higienizar({ ...deHoje, ciclo, colhidas: 1.5e20 * [1, 1200, 1000, 1000, 10000, 19000][Math.min(ciclo, 6) - 1] })!))).toEqual([12, 14, 16, 22, 28])
+    const { deGraca: _, ...deOntem } = deHoje
     const { apanhou: __, ...deAntes } = { ...deOntem, colhidas: 1e19 }
     for (const antigo of [deOntem, deAntes]) {
       const e = higienizar(antigo)!

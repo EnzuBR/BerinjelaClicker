@@ -30,13 +30,21 @@ export interface Construcao {
   viradas?: [string | 2 | 3, string][]
   custo: number
   producao: number
-  /** nome e piada de cada nível: 5, 20, 45, 75 e 110 unidades */
+  /** nome e piada de cada um dos `NIVEIS` */
   niveis: [string, string][]
   volta?: DaVolta
 }
 
-export const NIVEIS_EM = [5, 20, 45, 75, 110] as const
+/** Por quanto o preço multiplica a cada unidade. */
 export const CRESCIMENTO = 1.15
+/**
+ * Quantas unidades cada nível pede, e por quanto ele multiplica. O preço da unidade nunca para de subir, então o nível cresce junto: já foi sempre o dobro, e insistir numa velha não rendia nada.
+ * Com 150 ela já não faz diferença sozinha, e o nível vale pra horta inteira.
+ */
+export const NIVEIS: readonly { unidades: number; vezes: number; daHorta?: true }[] = [
+  { unidades: 5, vezes: 2 }, { unidades: 20, vezes: 2 }, { unidades: 45, vezes: 4 }, { unidades: 75, vezes: 8 }, { unidades: 100, vezes: 10 }, { unidades: 125, vezes: 10 },
+  { unidades: 150, vezes: 1.1, daHorta: true },
+]
 
 const DE_SEMPRE: Construcao[] = [
   {
@@ -55,6 +63,8 @@ const DE_SEMPRE: Construcao[] = [
       ['Vaso de verdade', 'Ganhou no amigo secreto.'],
       ['Varanda gourmet', 'Bate sol das 14h às 14h15.'],
       ['Mudinha premiada', 'Saiu no jornal do bairro. A avó recortou.'],
+      ['Broto influencer', 'Fez publi de terra. Com cupom.'],
+      ['Continua mudinha', 'Tem oito metros. A avó não aceita outro nome.'],
     ],
   },
   {
@@ -68,6 +78,8 @@ const DE_SEMPRE: Construcao[] = [
       ['Previsão do joelho', 'Dói quando vai chover. Nunca errou.'],
       ['Enxada ergonômica', 'Homologada pela coluna.'],
       ['Fazendeiro do mês', 'É sempre o mesmo. Só ele quer.'],
+      ['Galo aposentado', 'Agora quem canta é ele. Às 3h40.'],
+      ['Férias na praia', 'Capinou a areia inteira.'],
     ],
   },
   {
@@ -81,6 +93,8 @@ const DE_SEMPRE: Construcao[] = [
       ['Balança honesta', 'Estranharam no começo.'],
       ['Pastel e caldo de cana', 'O verdadeiro motivo de ir à feira.'],
       ['Barraca de esquina', 'Ponto nobre. Aluguel de shopping.'],
+      ['Xepa premium', 'É a mesma xepa, só que às oito da manhã.'],
+      ['Feira 24 horas', 'De madrugada o grito é cochichado.'],
     ],
   },
   {
@@ -94,6 +108,8 @@ const DE_SEMPRE: Construcao[] = [
       ['Cinto de barbante', 'Aprovado por quem amarrou.'],
       ['Rodízio de motorista', 'Cada um pisa num pedal.'],
       ['Kombi voadora', 'Foi só uma lombada. Mas foi lindo.'],
+      ['Revisão em dia', 'O dia era uma terça de 1998.'],
+      ['Freio de verdade', 'Veio na caixa. Ninguém quis instalar.'],
     ],
   },
   {
@@ -107,6 +123,8 @@ const DE_SEMPRE: Construcao[] = [
       ['Happy hour o dia todo', 'Aí vira só "hour".'],
       ['Caipirinha de {l}', 'Ninguém pediu. Todo mundo repetiu.'],
       ['Karaokê', 'Dano psicológico em área.'],
+      ['Sinuca torta', 'Toda bola cai na mesma caçapa. É tradição.'],
+      ['Filial no Japão', 'Lá já é amanhã. O fiado quebrou a casa.'],
     ],
   },
   {
@@ -120,32 +138,38 @@ const DE_SEMPRE: Construcao[] = [
       ['Luz intimista', 'As mudinhas não enxergam nada.'],
       ['Selo de origem', 'Origem: ali atrás.'],
       ['Harmonização', 'Notas de terra, com final de terra.'],
+      ['Menu degustação', 'Quinze etapas. Todas são {l}.'],
+      ['Lista de espera', 'Até a semente precisa de reserva.'],
     ],
   },
   {
     id: 'robo', nome: 'Planta Robotizada', plural: 'Plantas Robotizadas', sprite: 'c_robo',
     frase: 'Metade planta, metade máquina, 100% sem férias.',
     viradas: [[3, 'Metade planta, metade máquina. A metade planta não fala mais.']],
-    custo: 3.3e8, producao: 3.7e5,
+    custo: 3.4e8, producao: 3.8e5,
     niveis: [
       ['Óleo vegetal', 'Ela acha de mau gosto.'],
       ['Atualização de folha', 'Reinicie a planta para concluir.'],
       ['Modo turbo', 'Faz barulho de liquidificador.'],
       ['Consciência própria', 'Pediu aumento. Voltamos a versão.'],
       ['Sindicato das máquinas', 'Reconhecido pelo Ministério. O nosso.'],
+      ['Modo avião', 'Ela tentou voar. Foi até o muro.'],
+      ['Não sou um robô', 'Marcou a caixinha e passou de primeira.'],
     ],
   },
   {
     id: 'tv', nome: 'TV {L}', plural: 'TVs {L}', sprite: 'c_tv',
     frase: 'Passa {l} 24 horas. De madrugada, reprise.',
     viradas: [[3, 'Passa {l} 24 horas. O botão de desligar era opcional.']],
-    custo: 6.4e9, producao: 6.1e6,
+    custo: 6.3e9, producao: 5.9e6,
     niveis: [
       ['Novela das nove', 'A vilã é um garfo.'],
       ['Merchan discreto', 'Compre {l}. Compre {l}.'],
       ['Repórter no local', 'O local é sempre a horta.'],
       ['Ibope de 100%', 'Os outros canais saíram do ar. Que pena.'],
       ['Horário eleitoral eterno', 'Só tem {uma candidata|um candidato}.'],
+      ['Reality da horta', 'Ninguém é eliminado. Ninguém pode sair.'],
+      ['Controle remoto novo', 'Só tem o botão de aumentar.'],
     ],
   },
   {
@@ -159,42 +183,50 @@ const DE_SEMPRE: Construcao[] = [
       ['Cobertura com piscina', '{L} não nada. É status.'],
       ['Puxadinho no andar 81', 'A prefeitura agora é nossa.'],
       ['Promoção do Wanderley', 'Agora são dois Wanderleys. Ninguém pergunta como.'],
+      ['Vaga de trator', 'Ficava entre duas colunas. Agora é entre uma.'],
+      ['Subsolo 12', 'O botão existe. O elevador nega.'],
     ],
   },
   {
     id: 'ministerio', nome: 'Ministério {da} {L}', plural: 'Ministérios {da} {L}', sprite: 'c_ministerio',
     frase: 'Cuida de tudo que é {roxo}. E agora tudo é {roxo}.',
-    custo: 9.7e12, producao: 6.8e9,
+    custo: 1.2e13, producao: 8.1e9,
     niveis: [
       ['Carimbo duplo', 'Um pra aprovar, outro pra aprovar.'],
       ['Feriado da Colheita', 'Folga obrigatória. Trabalhando.'],
       ['Formulário B-3R1', 'Preencha pra pedir o formulário.'],
       ['Secretaria do Sorriso', 'Sorria. É lei.'],
       ['Arquivo secreto', 'Não tem nada aqui. Circulando.'],
+      ['Fila da fila', 'Senha 4.012 pra pegar a senha.'],
+      ['Ministério do Ministério', 'Fiscaliza este aqui. E vice-versa.'],
     ],
   },
   {
     id: 'satelite', nome: 'Satélite {Roxo}', plural: 'Satélites {Roxos}', sprite: 'c_satelite',
     frase: 'Fotossíntese em órbita. Também vê você.',
-    custo: 4.4e14, producao: 2.8e11,
+    custo: 5.5e14, producao: 3.5e11,
     niveis: [
       ['Antena de bombril', 'Pega até pensamento.'],
       ['Zoom de 400x', 'Dá pra ler o seu extrato.'],
       ['Sol particular', 'O outro ficou pra quem não colabora.'],
       ['Previsão do tempo', 'Amanhã: {roxo}.'],
       ['Constelação própria', 'As estrelas antigas foram realocadas.'],
+      ['Zona azul em órbita', 'A Lua levou multa.'],
+      ['Sinal de vida', 'Tem alguém lá fora. Já mandamos o boleto.'],
     ],
   },
   {
     id: 'planeta', nome: 'Planeta {L}', plural: 'Planetas {L}', sprite: 'c_planeta',
     frase: 'E, por fim, se fez {a} {l}.',
-    custo: 1.8e16, producao: 1.1e13,
+    custo: 3e16, producao: 1.8e13,
     niveis: [
       ['Gravidade local', 'Só puxa pra baixo quem discorda.'],
       ['Anel de casca', 'Descascado à mão. Muitas mãos.'],
       ['Duas luas', 'Uma sorri. A outra também.'],
       ['Fuso horário único', 'É sempre hora da colheita.'],
       ['Órbita própria', 'O Sol que se adapte.'],
+      ['Mapa novo', 'Ficou fácil de pintar. É uma cor só.'],
+      ['Big Bang 2', 'O primeiro não tinha patrocínio.'],
     ],
   },
 ]

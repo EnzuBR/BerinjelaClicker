@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { CONSTRUCOES } from '../src/dados/construcoes'
+import { CONSTRUCOES, CRESCIMENTO, NIVEIS } from '../src/dados/construcoes'
 import * as eco from '../src/jogo/economia'
-import { novoEstado } from '../src/jogo/estado'
+import { novoEstado, type Estado } from '../src/jogo/estado'
 import { curto, duracao, longo } from '../src/jogo/numeros'
+import { simularCampanha } from '../src/jogo/robo'
 
 describe('números em português', () => {
   it('escreve curto do jeito que se fala', () => {
@@ -83,6 +84,31 @@ describe('fazenda', () => {
     const semKombi = eco.producaoPorConstrucao(e)[3]
     e.melhorias.push('sin_kombi')
     expect(eco.producaoPorConstrucao(e)[3]).toBeCloseTo(semKombi * 2)
+  })
+
+  it('insistir numa construção velha ainda conta, e não passa a que acabou de chegar', () => {
+    /** a construção `i` comprada até a próxima custar dez segundos de horta, com todos os níveis dela, e que parte da horta ela vira */
+    const insistir = (e: Estado, i: number): number => {
+      const x = { ...e, construcoes: [...e.construcoes], melhorias: [...e.melhorias], berinjelas: 1e30, regioes: 12 }
+      const segundos = eco.producaoBase(e)
+      x.construcoes[i] = 0
+      while (CONSTRUCOES[i].custo * CRESCIMENTO ** x.construcoes[i] < segundos * 10) x.construcoes[i]++
+      NIVEIS.forEach((_, k) => eco.comprarMelhoria(x, `${CONSTRUCOES[i].id}_${k + 1}`))
+      return eco.producaoPorConstrucao(x)[i] / eco.producaoBase(e)
+    }
+    for (const ate of [4, 5, 6, 7]) {
+      const { estado: e } = simularCampanha({ semente: 7, ate })
+      // a última e a penúltima são de agora. As três de antes delas são as velhas de quem está nesta região
+      const nova = insistir(e, ate - 1)
+      for (const i of [ate - 2, ate - 3, ate - 4]) {
+        const parte = insistir(e, i)
+        expect(parte, `${CONSTRUCOES[i].id} na região ${ate}`).toBeGreaterThan(0.003)
+        expect(parte, `${CONSTRUCOES[i].id} na região ${ate}`).toBeLessThan(nova)
+      }
+    }
+    // o caso de quem reclamou: cem mudinhas na quinta região rendiam um milésimo da horta
+    const { estado: e } = simularCampanha({ semente: 7, ate: 5 })
+    expect(insistir(e, 0)).toBeGreaterThan(0.01)
   })
 
   it('o que a dourada deu só vale na horta: a força da briga é a mesma com ela ou sem ela', () => {

@@ -9,7 +9,7 @@ import { MELHORIA } from '../dados/melhorias'
 import { OBRAS, REFORMA } from '../dados/reformas'
 import { SKIN } from '../dados/skins'
 import { colheitaReferencia } from './campanha'
-import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
+import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, TABELA, type Bonus, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -32,6 +32,12 @@ function historiaPendente(v: unknown, regioes: number): Historia | null {
   }
 }
 
+/** Quanto cada tabela de preços que já existiu pedia pelo pacote básico de sementes. */
+function pediaAntes(bruto: Record<string, unknown>, ciclo: number): number {
+  if (!('apanhou' in bruto)) return 1e19
+  return 1.5e20 * ('deGraca' in bruto ? [1, 1200, 1000, 1000, 10000, 19000][Math.min(ciclo, 6) - 1] : 1)
+}
+
 /** Transforma qualquer coisa num Estado válido, ou devolve null se não for um save nosso. */
 export function higienizar(bruto: unknown): Estado | null {
   if (!ehObjeto(bruto) || bruto.versao !== 1) return null
@@ -39,8 +45,8 @@ export function higienizar(bruto: unknown): Estado | null {
   e.berinjelas = numero(bruto.berinjelas)
   e.colhidas = Math.max(e.berinjelas, numero(bruto.colhidas))
   e.ciclo = inteiro(bruto.ciclo, 1, 1)
-  // zerou quando a campanha era mais curta, ou o ciclo rendia menos, e ainda não replantou: a conta das sementes mudou, e o que já estava prometido não
-  if (!('deGraca' in bruto) && bruto.regioes === 12) e.colhidas *= colheitaReferencia(e) / ('apanhou' in bruto ? 1.5e20 : 1e19)
+  // zerou com outra tabela e ainda não replantou: a conta das sementes mudou, e o que já estava prometido não
+  if (bruto.tabela !== TABELA && bruto.regioes === 12) e.colhidas *= colheitaReferencia(e) / pediaAntes(bruto, e.ciclo)
   e.colhidasSempre = Math.max(e.colhidas, numero(bruto.colhidasSempre))
   e.cliquesCiclo = numero(bruto.cliquesCiclo)
   e.gemas = numero(bruto.gemas)

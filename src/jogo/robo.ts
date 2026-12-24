@@ -1,8 +1,8 @@
 // Um jogador de mentira, usado pelo simulador e pelos testes de ritmo. Não entra no pacote do site.
 import { CONQUISTAS } from '../dados/conquistas'
-import { CONSTRUCOES, CRESCIMENTO, NIVEIS_EM, QTD_DE_SEMPRE, quantas } from '../dados/construcoes'
+import { CONSTRUCOES, NIVEIS, QTD_DE_SEMPRE, quantas } from '../dados/construcoes'
 import { GENES } from '../dados/genetica'
-import { MELHORIA, MELHORIAS } from '../dados/melhorias'
+import { MELHORIA, MELHORIAS, precoDoNivel } from '../dados/melhorias'
 import { andarFila, missaoDaFila } from '../dados/missoes'
 import { DUREZA, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
@@ -316,7 +316,7 @@ export function mudarConstrucao(i: number, custo: number, producao: number): voi
   const c = CONSTRUCOES[i]
   c.custo = bonito(custo)
   c.producao = bonito(producao)
-  NIVEIS_EM.forEach((n, k) => { MELHORIA.get(`${c.id}_${k + 1}`)!.custo = bonito(c.custo * 8 * CRESCIMENTO ** n) })
+  NIVEIS.forEach(({ unidades }, k) => { MELHORIA.get(`${c.id}_${k + 1}`)!.custo = precoDoNivel(c.custo, unidades) })
 }
 
 const FRACOES = [0.24, 0.5, 0.76, 1]

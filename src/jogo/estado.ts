@@ -77,6 +77,8 @@ export interface Opcoes {
 
 export interface Estado {
   versao: 1
+  /** com que tabela de preços esta partida foi salva */
+  tabela: number
   berinjelas: number
   /** produzidas neste ciclo */
   colhidas: number
@@ -148,6 +150,8 @@ export interface Estado {
   opcoes: Opcoes
 }
 
+/** Sobe quando os preços mudam tanto que a colheita de antes não se compara com a de agora (salvar.ts, `pediaAntes`). */
+export const TABELA = 2
 /** De quem ainda não brigou. */
 export const RITMO = 6
 /** Segundos até a dourada: a primeira da partida, e depois o intervalo entre uma e outra. */
@@ -168,7 +172,7 @@ export function novosContadores(): Contadores {
 
 export function novoEstado(agora = 0): Estado {
   return {
-    versao: 1,
+    versao: 1, tabela: TABELA,
     berinjelas: 0, colhidas: 0, colhidasSempre: 0, cliquesCiclo: 0, gemas: 0,
     construcoes: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     deGraca: Array.from({ length: QTD_CONSTRUCOES }, () => 0),

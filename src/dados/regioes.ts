@@ -90,7 +90,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Levou uma, leva duas!',
       recado: 'O Osvaldo quer te ver. Ele tá juntando fruta.',
     },
-    tempo: 45, hp: [4200, 5600, 7000, 30000],
+    tempo: 45, hp: [4200, 5500, 6900, 29000],
   },
   {
     id: 'boteco', nome: 'Boteco do Jair', lugar: 'Na esquina, desde sempre', ato: 1, cenario: 'boteco',
@@ -110,7 +110,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Faltou cobrar os 10%.',
       recado: 'O Jair vai te atender. É sério dessa vez.',
     },
-    tempo: 45, hp: [38000, 70000, 90000, 2.2e5],
+    tempo: 45, hp: [38000, 71000, 92000, 2.1e5],
   },
   {
     id: 'restaurante', nome: 'Le Berinjéle', lugar: 'O último da rua, e o mais caro', ato: 1, cenario: 'restaurante',
@@ -130,7 +130,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mais espuma! É conceitual!',
       recado: 'O chef te espera. Com reserva, claro.',
     },
-    tempo: 50, hp: [2.3e5, 7.5e5, 1.4e6, 2e6],
+    tempo: 50, hp: [2.4e5, 7.7e5, 1.4e6, 2e6],
   },
   {
     id: 'academia', nome: 'Academia Corpo & Marmita', lugar: 'Sul e Sudeste', ato: 2, cenario: 'academia',
@@ -150,7 +150,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Só mais uma. Só mais uma. Só mais uma.',
       recado: 'O Kléber tá aquecendo. É o quarto aquecimento.',
     },
-    tempo: 50, hp: [8.3e6, 1.6e7, 2.8e7, 9e7],
+    tempo: 50, hp: [8.3e6, 1.7e7, 3.1e7, 9.1e7],
   },
   {
     id: 'estudio', nome: 'Reality Panela Quente', lugar: 'Nordeste, ao vivo', ato: 2, cenario: 'estudio',
@@ -170,7 +170,7 @@ export const REGIOES: Regiao[] = [
       furia: 'TROCA A LUZ! TROCA! TROCA!',
       recado: 'Os jurados te chamaram. Leva lenço.',
     },
-    tempo: 50, hp: [2e8, 3.3e8, 4.6e8, 1.4e9],
+    tempo: 50, hp: [2.1e8, 3.5e8, 4.9e8, 1.3e9],
   },
   {
     id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',
@@ -190,7 +190,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Eu tenho outro avião. Tenho doze.',
       recado: 'O patrão vem aí. De avião, que é mais perto.',
     },
-    tempo: 55, hp: [7.5e9, 3.2e10, 4e10, 1.4e11],
+    tempo: 55, hp: [8e9, 3.1e10, 3.9e10, 1.7e11],
   },
   {
     id: 'brasilia', nome: 'CPI {da} {L}', lugar: 'Brasília', ato: 2, cenario: 'brasilia',
@@ -210,7 +210,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mudou a norma. Agora são quatro vias.',
       recado: 'O deputado vai te receber. Traga três vias.',
     },
-    tempo: 60, hp: [3.8e11, 1.1e12, 1.6e12, 3.9e12],
+    tempo: 60, hp: [3.4e11, 1.1e12, 1.8e12, 4.3e12],
   },
   {
     id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
@@ -229,7 +229,7 @@ export const REGIOES: Regiao[] = [
       vence: 'Volte sempre! Sua senha é o número DOIS!',
       recado: 'O Tio Combo te chamou. Acho que é promoção.',
     },
-    tempo: 60, hp: [1.8e13, 4.6e13, 7.4e13, 2.3e14],
+    tempo: 60, hp: [2.2e13, 6.8e13, 9.8e13, 3e14],
   },
   {
     id: 'vilarejo', nome: 'Vilarejo da Nonna', lugar: 'Itália', ato: 3, cenario: 'vilarejo',
@@ -249,7 +249,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Já limpou? Então repete.',
       recado: 'A Nonna mandou entrar. E mandou comer.',
     },
-    tempo: 60, hp: [8.9e14, 3.1e15, 3.8e15, 9.6e15],
+    tempo: 60, hp: [1.6e15, 5e15, 6.2e15, 1.6e16],
   },
   {
     id: 'cupula', nome: 'Cúpula Mundial dos Chefs', lugar: 'O resto do mundo', ato: 3, cenario: 'cupula',
@@ -269,7 +269,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Votação em regime de urgência.',
       recado: 'A Madame abriu a sessão. A pauta é você.',
     },
-    tempo: 60, hp: [6.5e16, 1.6e17, 1.9e17, 8.4e17],
+    tempo: 60, hp: [2.5e17, 3.6e17, 1e18, 4.7e18],
   },
   {
     id: 'ultima', nome: 'A Última Cozinha', lugar: 'Rua das Abobrinhas, 24', ato: 3, cenario: 'ultima_cozinha',
@@ -285,7 +285,7 @@ export const REGIOES: Regiao[] = [
       depois: [n('E, por fim, se fez {a} {l}.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
-    tempo: 60, hp: [3.1e17, 1.1e18, 1.3e18, 4.1e18],
+    tempo: 60, hp: [1.5e18, 1.8e18, 4.2e18, 1.5e19],
   },
 ]
 
@@ -295,11 +295,11 @@ export const naCasaDela = (regiao: number): boolean => regiao === QTD_REGIOES - 
 /** Quanto a resistência de cada região engrossa em cada ciclo. Do 6º em diante é sempre igual. Também sai da calibração. */
 export const DUREZA: number[][] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-  [6, 8.1, 43, 210, 75, 530, 270, 690, 460, 1000, 1000, 1200],
-  [13, 35, 99, 620, 420, 650, 560, 470, 870, 1000, 980, 1000],
-  [240, 980, 2400, 3400, 1500, 1500, 2000, 2400, 1100, 2600, 650, 1000],
-  [5300, 14000, 27000, 64000, 27000, 29000, 22000, 18000, 19000, 7800, 15000, 10000],
-  [29000, 42000, 71000, 230000, 56000, 61000, 45000, 38000, 29000, 53000, 44000, 19000],
+  [6.1, 8, 41, 380, 310, 960, 1400, 29000, 86000, 5000000, 1600000, 1300000],
+  [13, 36, 210, 1400, 2900, 13000, 85000, 310000, 1600000, 5000000, 1700000, 1400000],
+  [580, 1300, 5000, 29000, 190000, 520000, 660000, 7400000, 4000000, 6600000, 980000, 1500000],
+  [38000, 690000, 470000, 56000000, 68000000, 35000000, 72000000, 51000000, 47000000, 20000000, 14000000, 8600000],
+  [2100000, 5900000, 17000000, 880000000, 190000000, 170000000, 150000000, 97000000, 80000000, 75000000, 27000000, 15000000],
 ]
 export const TEMPO_ESCARAMUCA = 30
 
