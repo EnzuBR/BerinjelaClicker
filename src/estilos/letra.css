@@ -93,6 +93,12 @@
   @media (max-width: 359px), (max-width: 666px) and (orientation: landscape) {
     .lotes > span:not(.lotes-saldo), .passar > span { display: none; }
   }
+  /* de menos de 360px: o nome da primeira arara não cabe do lado das lojas, e elas ganham uma linha */
+  @media (max-width: 359px), (max-width: 719px) and (orientation: landscape) {
+    .skins > .lojas { grid-area: 2 / 1; padding-left: 12px; }
+    .lojas + section { grid-row: 3; }
+    .lojas + section .faixa { --linha: 32px; margin: -4px 0 0; padding-right: 12px; }
+  }
 
   /* ------------------------------------------------ a janela larga tem sala: a banca engorda, e o que flutua na fazenda cresce junto */
   @media (min-width: 1080px) and (min-height: 521px) {
@@ -150,9 +156,9 @@
   @media (max-height: 520px) and (orientation: landscape) {
     .cartaz-piada { display: none; }
     .folha h2 { font-size: 30px; line-height: 32px; }
-    /* ele gruda em cima: maior que isto, não sobra arara embaixo */
-    .provador, .provador p { font-size: 20px; line-height: 20px; }
   }
+  /* ele gruda em cima: maior que isto, não sobra arara embaixo */
+  @media (max-height: 520px) { .provador, .provador p { font-size: 20px; line-height: 20px; } }
   /* e aqui o botão de lutar iria parar embaixo da dobra */
   @media (max-height: 299px) { .proxima-texto p { font-size: 20px; line-height: 22px; } }
 

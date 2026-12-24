@@ -23,8 +23,8 @@ export function AreaDoPalco() {
   useEffect(() => { app.palco = new Palco(ref.current!, app.jogo) }, [])
   return (
     <main class="palco">
-      <div class="palco-tela"><canvas ref={ref} role="img" aria-label="A fazenda. Clique, ou aperte espaço, pra colher." /></div>
-      {fazendaCoberta() && <button type="button" class="ver-fazenda" aria-label="Voltar pra fazenda" onClick={() => irPara('horta')} />}
+      <div class="palco-tela"><canvas ref={ref} role="img" aria-label="A horta. Clique, ou aperte espaço, pra colher." /></div>
+      {fazendaCoberta() && <button type="button" class="ver-fazenda" aria-label="Voltar pra horta" onClick={() => irPara('horta')} />}
       <Placar />
       <Missao />
       <Bonus />

@@ -56,18 +56,21 @@ export class Fogos {
   }
 
   lancar(x: number, alvo: number): void {
-    if (this.foguetes.length < 12) this.foguetes.push({ x, y: CERCA, alvo: Math.min(alvo, CERCA - 24), rastro: 0 })
+    if (this.foguetes.length < 12) this.foguetes.push({ x, y: Math.max(CERCA, alvo + 24), alvo, rastro: 0 })
   }
 
   passar(v: Visao): void {
-    const { dt, hoje, hw, livre, calmo } = v
+    const { dt, hoje, hw, topo, livre, calmo } = v
     this.falta -= dt
     if (this.falta <= 0) {
       const s = this.salva > 0 ? 0.3 : espera(hoje)
       if (this.salva > 0) this.salva--
       if (s === Infinity) this.falta = 1
       else {
-        this.lancar(ac(-0.86, 0.86) * hw, ac(Math.min(livre + 14, 60), 82))
+        // no celular o placar e a missão tapam o céu: uns estouram no vão entre os dois, e os outros logo embaixo
+        const tapado = livre > topo
+        if (tapado && Math.random() < 0.6) this.lancar(ac(-0.86, 0.86) * hw, Math.min(livre + ac(4, 12), CERCA - 6))
+        else this.lancar((tapado ? ac(-0.3, 0) : ac(-0.86, 0.86)) * hw, ac(Math.min(livre + 14, 60), 82))
         this.falta = s * ac(0.6, 1.4) * (calmo ? 4 : 1)
       }
     }

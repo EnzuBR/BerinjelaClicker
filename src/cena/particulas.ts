@@ -81,10 +81,10 @@ export class Particulas {
     return this.numeros.some((n) => n.grande)
   }
 
-  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. */
+  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
   manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub }: { cor?: string; total?: number; sub?: string } = {}): void {
     this.numeros = this.numeros.filter((n) => !n.grande)
-    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: 6, grande: true, sub })
+    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: Math.min(6, 8 / total), grande: true, sub })
   }
 
   numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = SOBE): void {
