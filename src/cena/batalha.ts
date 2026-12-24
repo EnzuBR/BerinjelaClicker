@@ -3,14 +3,14 @@ import { ULTIMA } from '../dados/historia'
 import { falar, legumeDoCiclo } from '../dados/legumes'
 import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { danoFazenda, forca } from '../jogo/economia'
-import { alvoUrgente, APRESENTA, forcaDaFazenda, LUGAR, PAPEIS, TEMPO_REFRI, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { alvoUrgente, APRESENTA, FIADO, forcaDaFazenda, LUGAR, PAPEIS, TEMPO_REFRI, valorDoPonto, VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { chapado, desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, type Pincel } from './atlas'
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
 import { tecla } from './tecla'
-import { escrever, GRANDE, letreiro } from './texto'
+import { escrever, letreiro } from './texto'
 import type { Visao } from './visao'
 
 const PREFIXO: Record<TipoTruque, string> = {
@@ -19,8 +19,12 @@ const PREFIXO: Record<TipoTruque, string> = {
 }
 const JURADOS = ['jurado_lagrima', 'jurado_berro', 'jurado_jejum']
 const FRUTAS = ['tomate', 'mamao', 'banana']
+/** o que ele grita quando uma delas chega na cara de quem está comprando */
+const VENDEU = ['VENDIDO!', 'VENDIDO!', 'VENDIDA!']
 /** o que ele grita a cada papel que põe na mesa */
 const COBRANCA = ['A CONTA!', 'OS 10%!', 'O COUVERT!']
+/** e o que ele pendura nela a cada tantos golpes que leva */
+const ITENS = ['CAFÉ', 'PALITO', 'GELO', 'SORRISO', 'CADEIRA']
 const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a'], ['#f2bd36', '#ffe36b', '#fff6b8']]
 /** até onde desce o balão do chefe */
 const BALAO = 98
@@ -167,6 +171,7 @@ export class Batalha {
       case 'splat':
         this.susto = 1
         part.estilhaco(SUCO[ev.fruta], ev.x, ev.y, 16, 1.2)
+        this.gritar(v, VENDEU[ev.fruta], ev.x, ev.y - 20, '#ff7a8a')
         return 1
       case 'estouro':
         part.estilhaco(SUCO[ev.fruta], ev.x, ev.y, 14)
@@ -183,6 +188,9 @@ export class Batalha {
         this.gritar(v, `PAGO +${PAPEIS[ev.parte ?? 0]}s`, ev.x!, ev.y! - 16, '#7dffb0')
         part.soltar('p_moeda', ev.x!, ev.y!, 6)
         return 0
+      case 'fiado':
+        this.gritar(v, `${ITENS[(ev.parte! - 1) % ITENS.length]} -${FIADO.segundos}s`, ev.x!, ev.y! - 28, '#ff7a8a')
+        return 0.3
       case 'aviaoVem':
         return 0
       case 'aviaoHit':
@@ -238,14 +246,15 @@ export class Batalha {
         return 0.4
       case 'sancao':
         this.susto = 0.6
-        this.gritar(v, '-5s', -12, 106, '#ff7a8a', 1.4)
+        this.gritar(v, `${VOTO.ruim}s`, ev.x!, ev.y! - 2, '#ff7a8a', 1.4)
         return 0.6
       case 'aprovado':
-        this.gritar(v, '+4s', -12, 106, '#7dffb0', 1.4)
+        this.gritar(v, `+${VOTO.boa}s`, ev.x!, ev.y! - 2, '#7dffb0', 1.4)
         return 0
       case 'vetouBom':
-        this.gritar(v, 'Essa era boa...', ev.x!, ev.y! - 4, '#dfe5ee', 1.4)
-        return 0
+        this.susto = 0.6
+        this.gritar(v, `Essa era boa... ${VOTO.vetouBoa}s`, ev.x!, ev.y! - 4, '#ff7a8a', 1.6)
+        return 0.4
       case 'frigideira':
         if (l?.truque !== 'ultima' && this.falaResta <= 0 && Math.random() < 0.3) this.dizer('Vem que tem!', 1.2)
         return 0
@@ -345,9 +354,9 @@ export class Batalha {
       if (a.idade >= 0) this.alvo(v, l, a)
     }
     if (l.fazendaParada > 0 && !l.fim) {
-      const estilo = { cor: '#ff7a8a', ...GRANDE }
+      const estilo = { cor: '#ff7a8a' }
       const meia = Math.ceil(letreiro('Fazenda parada', estilo).width / 2)
-      escrever(g, 'Fazenda parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 74), estilo)
+      escrever(g, 'Fazenda parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 70), estilo)
     }
     const vez = v.tecla && !l.fim ? alvoUrgente(l) : null
     if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)
@@ -573,9 +582,9 @@ export class Batalha {
         break
       }
       case 'veto': {
+        // o tempo que falta está no papel da votação, lá em cima
         const aperta = PROPOSTAS[l.proposta] ? Math.floor(t * 4) % 2 : 0
         noMeio(g, 'veto', a.x, a.y + aperta)
-        relogio(g, a, a.dado)
         break
       }
       case 'ponto':
@@ -648,10 +657,10 @@ function relogio(g: Pincel, a: Alvo, total: number): void {
   g.fillRect(x, y, Math.round(30 * k), 3)
 }
 
-/** Quantos toques ainda faltam, pro que precisa de mais de um. */
+/** Quantos toques ainda faltam, pro que precisa de mais de um. O couvert só pede um, mas sem o quadradinho ninguém diria que é pra tocar nele. */
 function pontinhos(g: Pincel, a: Alvo): void {
   const n = a.vidaMax
-  if (n < 2) return
+  if (n < 2 && a.tipo !== 'conta') return
   const x = Math.round(a.x - (n * 4) / 2)
   const y = Math.round(a.y - a.raio - 7)
   g.fillStyle = '#231c35'

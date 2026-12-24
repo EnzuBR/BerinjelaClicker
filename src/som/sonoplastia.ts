@@ -37,7 +37,7 @@ const DA_LUTA: Partial<Record<EventoLuta['tipo'], Efeito>> = {
   contaPaga: 'contaPaga', espumou: 'espuma', plop: 'plop', barraAlta: 'barraAlta', barraBaixa: 'barraBaixa', luzMudou: 'luz', reprovado: 'reprovado', aviaoVem: 'aviaoVem',
   aviaoHit: 'aviaoHit', aviaoCaiu: 'explosao', veneno: 'veneno', carimbo: 'carimbo', filaErrada: 'erro', imune: 'imune', imunidadeCaiu: 'livre', imunidadeVoltou: 'imune',
   camada: 'camada', mole: 'mole', refrescou: 'refresco', garfada: 'garfada', pratoLimpo: 'limpo', mangia: 'mangia', votacao: 'martelo', vetado: 'carimbo', sancao: 'erro',
-  aprovado: 'aprovado', vetouBom: 'erro', baixouPanela: 'silencio', ultimoGolpe: 'silencio', finta: 'finta', caiuNaFinta: 'riso', barraMeio: 'esforco', falhou: 'barraBaixa', repete: 'martelo',
+  aprovado: 'aprovado', vetouBom: 'erro', baixouPanela: 'silencio', ultimoGolpe: 'silencio', finta: 'finta', caiuNaFinta: 'riso', barraMeio: 'esforco', falhou: 'barraBaixa', repete: 'martelo', fiado: 'contaChegou',
 }
 
 export function sonorizar(jogo: Jogo, som: Som): void {

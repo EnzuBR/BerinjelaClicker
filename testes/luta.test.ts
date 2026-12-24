@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta, type TipoAlvo } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, FIADO, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, VOTO, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta, type TipoAlvo } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
 import { armas as armasDe, COMUM, palpite, robozada, type Armas, type Dificuldade } from '../src/jogo/palpite'
 import { simularCampanha } from '../src/jogo/robo'
@@ -122,11 +122,10 @@ describe('batalha', () => {
     return melhor
   }
   it('nenhum truque de mirar se resolve batendo sempre no mesmo lugar', () => {
-    for (const [truque, tipo] of [['tomates', 'fruta'], ['conta', 'conta'], ['aviao', 'aviao'], ['camadas', 'refri'], ['mangia', 'prato']] as const) {
-      for (const jeito of ['comum', 'torcido'] as const) expect(deOlhoFechado(truque, tipo, jeito), `${truque} ${jeito}`).toBeLessThan(0.5)
+    for (const [truque, tipo] of [['tomates', 'fruta'], ['conta', 'conta'], ['halter', 'ponto'], ['aviao', 'aviao'], ['camadas', 'refri'], ['mangia', 'prato'], ['votos', 'veto']] as const) {
+      // com dois aviões em três alturas, às vezes um deles não tem pra onde fugir
+      for (const jeito of ['comum', 'torcido'] as const) expect(deOlhoFechado(truque, tipo, jeito), `${truque} ${jeito}`).toBeLessThan(truque === 'aviao' ? 0.3 : 0.1)
     }
-    // das pernas do Kléber dá pra vigiar uma, e nunca as duas
-    expect(deOlhoFechado('halter', 'ponto', 'comum')).toBeLessThanOrEqual(0.6)
   })
 
   it('1. frigideira levantada faz TÓIN e não dói', () => {
@@ -194,6 +193,34 @@ describe('batalha', () => {
     expect(l.hp).toBe(hp)
   })
 
+  it('2. a fruta que passa debaixo de quem só martela segue viagem, e quem vai até ela acerta', () => {
+    const { l, a, ate } = montar('tomates')
+    /** martela onde a fruta vai estar, com a mão chegando ali agora ou plantada faz tempo */
+    const acerta = (antes: number): boolean => {
+      ate(() => l.alvos.some((o) => o.idade > 0.4))
+      const f = l.alvos.find((o) => o.idade > 0.4)!
+      for (let i = 0; i < antes; i++) cliqueLuta(l, f.x + 60, f.y, a)
+      l.parada.x = f.x
+      l.atordoado = 0
+      cliqueLuta(l, f.x, f.y, a)
+      const foi = !l.alvos.includes(f)
+      l.alvos = []
+      l.tempo = l.tempoMax
+      return foi
+    }
+    expect(acerta(0)).toBe(true)
+    expect(acerta(6)).toBe(false)
+    expect(acerta(0)).toBe(true)
+  })
+
+  it('2. fruta na cara dela é venda: ele recupera vida', () => {
+    const { l, ev, ate } = montar('tomates')
+    l.hp = l.hpMax / 2
+    ate(() => ev.some((x) => x.tipo === 'splat'))
+    expect(l.hp).toBeCloseTo(l.hpMax * 0.52)
+    expect(ev.at(-1)).toMatchObject({ tipo: 'cura' })
+  })
+
   it('2. cada fruta tem o seu caminho: o tomate não encosta no chão, o mamão sim, e a banana passa por ela e volta', () => {
     const { l, ate } = montar('tomates')
     const voos = new Map<Alvo, [number, number, number][]>()
@@ -232,6 +259,27 @@ describe('batalha', () => {
     for (let i = 0; i < 3; i++) cliqueLuta(l, c.x, c.y, a)
     expect(l.alvos).toHaveLength(0)
     expect(l.tempo - antes).toBeCloseTo(PAPEIS[0])
+  })
+
+  it('3. bater nele com a conta na mesa faz a conta crescer. Quem parou pra pagar não paga a mais', () => {
+    const { l, a, ev, ate } = montar('conta')
+    const bate = (vezes: number): number => {
+      const { tempo } = l
+      for (let i = 0; i < vezes; i++) noCorpo(l, a)
+      return tempo - l.tempo
+    }
+    // sem conta, é só briga
+    expect(bate(FIADO.golpes * 3)).toBe(0)
+    ate(() => l.alvos.length > 0)
+    // o que já estava a caminho quando ela chegou não entra
+    expect(bate(FIADO.golpes * 3)).toBe(0)
+    correr(l, a, 0.6)
+    expect(bate(FIADO.golpes * 3)).toBeCloseTo(FIADO.segundos * 3)
+    expect(ev.filter((x) => x.tipo === 'fiado').map((x) => 'parte' in x && x.parte)).toEqual([1, 2, 3])
+    // acertou a conta, ela escorregou, e o dedo passou direto: também não
+    const [c] = l.alvos
+    cliqueLuta(l, c.x, c.y, a, c)
+    expect(bate(FIADO.golpes)).toBe(0)
   })
 
   it('4. espuma amortece o golpe, e o da fazenda também', () => {
@@ -356,6 +404,38 @@ describe('batalha', () => {
     }
     expect(vetadas).toBeGreaterThan(0)
     expect(aprovadas).toBeGreaterThan(0)
+  })
+
+  it('11. vetar a boa também custa, e o botão nunca nasce onde a mão está', () => {
+    const { l, a, ev, ate } = montar('votos')
+    const lugares = new Set<string>()
+    for (let k = 0; k < 40; k++) {
+      ate(() => l.alvos.length > 0)
+      const [v] = l.alvos
+      lugares.add(`${v.x},${v.y}`)
+      expect(alvoEm(l, ...l.mao)).toBeNull()
+      l.tempo = 30
+      cliqueLuta(l, v.x, v.y, a)
+      expect(ev.at(-1)?.tipo === 'vetouBom').toBe(PROPOSTAS[l.proposta].boa)
+      expect(l.tempo).toBeCloseTo(30 + (PROPOSTAS[l.proposta].boa ? VOTO.vetouBoa : 0))
+    }
+    expect(lugares.size).toBe(3)
+  })
+
+  it('11. nenhuma proposta volta antes de todas terem ido a votação', () => {
+    for (const jeito of ['comum', 'torcido'] as const) {
+      const { l, a, ate } = montar('votos', 1e9, jeito)
+      const cabem = PROPOSTAS.filter((p) => jeito === 'torcido' || !p.torcida).length
+      const vieram: number[] = []
+      while (vieram.length < cabem * 3) {
+        l.tempo = l.tempoMax
+        ate(() => l.alvos.length > 0)
+        vieram.push(l.proposta)
+        cliqueLuta(l, l.alvos[0].x, l.alvos[0].y, a, l.alvos[0])
+      }
+      for (let i = 0; i < 3; i++) expect(new Set(vieram.slice(i * cabem, (i + 1) * cabem)).size).toBe(cabem)
+      expect(vieram.every((p, i) => p !== vieram[i - 1])).toBe(true)
+    }
   })
 
   it('12. o último golpe é seu: nem a fazenda nem um clique gigante terminam sozinhos', () => {
@@ -697,7 +777,7 @@ describe('palpite', () => {
   it('vai de suicídio a moleza conforme a força', () => {
     expect(palpite(0, CHEFE, 1e6, armas(1))).toEqual({ nivel: 'suicidio', chama: false })
     expect(palpite(0, CHEFE, 100, armas(50))).toEqual({ nivel: 'moleza', chama: true })
-    const notas = Array.from({ length: 70 }, (_, i) => ORDEM.indexOf(palpite(10, CHEFE, 800 * 1.04 ** i, armas(5, 20)).nivel))
+    const notas = Array.from({ length: 280 }, (_, i) => ORDEM.indexOf(palpite(10, CHEFE, 800 * 1.01 ** i, armas(5, 20)).nivel))
     expect(notas).toEqual([...notas].sort((p, q) => p - q))
     expect(new Set(notas).size).toBe(5)
   })
