@@ -62,7 +62,7 @@
 .aviso-conquista strong, [data-ato='3'] .aviso-conquista strong { color: #b8152f; }
 /* o narrador fala na legenda, como em documentário */
 .aviso-recado { justify-content: center; padding-left: 60px; border-color: #3f3359; background-color: #231c35; color: #fff6dc; text-align: center; }
-.aviso-recado strong { color: #ffe14d; }
+.aviso-recado strong, [data-ato='3'] .aviso-recado strong { color: #ffe14d; }
 [data-ato='3'] .aviso-oficial strong { color: var(--marca-clara); }
 .aviso .fechar { top: calc(50% - 22px); right: 8px; pointer-events: auto; }
 

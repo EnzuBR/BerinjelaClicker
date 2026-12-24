@@ -19,7 +19,7 @@ import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
 import { SKIN } from './dados/skins'
-import { novoEstado } from './jogo/estado'
+import { novoEstado, viu } from './jogo/estado'
 import type { Caso } from './jogo/casos'
 import { AUSENCIA, Jogo } from './jogo/motor'
 import { curto, de } from './jogo/numeros'
@@ -27,6 +27,7 @@ import { carregar, CHAVE, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
+import { esquece } from './ui/pecas'
 import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
 import { vigiarVoltar } from './ui/volta'
 
@@ -69,6 +70,11 @@ function anunciar(jogo: Jogo): void {
       case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
       case 'pragaFim': if (ev.limpou) ui.dito = `${PRAGAS[ev.ato].grito} Mais ${curto(ev.valor)}.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
+      case 'regiaoCaiu':
+        // já tem o que perder: o navegador fica sabendo que não é pra jogar fora quando o aparelho encher. O Firefox perguntaria pra pessoa, então a ele não se pede
+        if (!CSS.supports('-moz-appearance', 'none')) navigator.storage?.persist?.().catch(() => false)
+        if (esquece() && [2, 8].includes(jogo.e.regioes) && !viu(jogo.e, 'copia')) avisar({ tipo: 'sistema', titulo: 'Este navegador esquece', texto: 'Uma semana fora e a horta some. Guarde uma cópia em Mais, Opções.', icone: 'i_alerta' })
+        break
       case 'raposa': if (ev.ganhou) achou('raposa'); break
       case 'achou': achou(ev.skin); break
       case 'panetone':

@@ -47,7 +47,7 @@ export function Titulo() {
         {desafio && <p class="titulo-desafio">{provocacao(desafio, e.tempos[desafio.regiao])}</p>}
         <Botao foco aoClicar={entrar}>{nova ? 'Começar a revolução' : 'Continuar'}</Botao>
         {nova
-          ? <button type="button" class="titulo-outro" onClick={() => mudar({ trazendo: true })}>Já jogo em outro aparelho</button>
+          ? <button type="button" class="titulo-outro" onClick={() => mudar({ trazendo: true })}>Já comecei em outro lugar</button>
           : !desafio && (
             <p>
               <span class="titulo-onde">{e.ciclo > 1 && `Ciclo ${e.ciclo}. `}{e.regioes >= QTD_REGIOES ? 'O mundo é seu' : `${NOME_ATO[atoDaRegiao(e.regioes)]}, ${e.regioes} de ${QTD_REGIOES} regiões`}{guardado >= 1 ? '. ' : `, ${curto(e.berinjelas)} em caixa.`}</span>

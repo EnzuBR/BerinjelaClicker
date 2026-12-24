@@ -169,6 +169,10 @@ function letraDoAparelho(): number {
   return vezes
 }
 let pedida = 0
+
+/** No iPhone e no Safari, o que um site guarda some depois de uma semana sem visita. Escapa quem abre o jogo pela tela de início. */
+export const esquece = (): boolean => CSS.supports('font', '-apple-system-body') && !matchMedia('(display-mode: standalone)').matches
+
 /** Num monitor destes a fazenda cresce tanto que a letra de sempre some do lado dela. */
 const monitorGrande = matchMedia('(min-width: 2200px) and (min-height: 1100px)')
 /** O que a pessoa escolheu nas Opções ou, enquanto ela não escolhe, o que a tela e o aparelho dela já pedem. O desenho está em letra.css. */

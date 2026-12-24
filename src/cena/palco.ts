@@ -327,6 +327,8 @@ export class Palco {
         break
       }
       case 'cena':
+        // quem vai conversar não leva junto o que ainda voava na horta
+        if (jogo.cena?.tipo === 'dialogo' || jogo.cena?.tipo === 'prosa') part.limpar()
         // quem chega antes de o turno acabar ainda pega ela de pé
         if (this.rendendo && !jogo.cena) fazenda.acordarRaposa(4)
         this.rendendo = jogo.cena?.tipo === 'ausencia' && !jogo.cena.dormiu

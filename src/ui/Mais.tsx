@@ -12,10 +12,10 @@ import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { REVANCHES } from '../jogo/campanha'
 import * as eco from '../jogo/economia'
-import type { Estado } from '../jogo/estado'
+import { marcarVisto, type Estado } from '../jogo/estado'
 import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
-import { Botao, Cadeado, calmo, escalaDe, Foto, letraGrande, MandarNoGrupo, soltar, Sprite } from './pecas'
+import { Botao, Cadeado, calmo, escalaDe, esquece, Foto, letraGrande, MandarNoGrupo, soltar, Sprite } from './pecas'
 import { app, atualizar, avisar, disfarcar, fala, irPara, mudar, ui, useTique, type Pagina } from './vivo'
 
 export function Mais() {
@@ -263,7 +263,7 @@ export function Trazer() {
       <div class="bilhete">
         <h2>Trazer minha partida</h2>
         {/* o erro entra no lugar da explicação: embaixo da caixa, na tela pequena, ninguém veria */}
-        <p class={erro && 'erro'} role="status">{erro || 'No outro aparelho, abra Mais, depois Opções, e copie o salvamento. É só mandar pra cá e colar aqui.'}</p>
+        <p class={erro && 'erro'} role="status">{erro || 'Onde você já joga, abra Mais, depois Opções, e copie o salvamento. É só mandar pra cá e colar aqui.'}</p>
         <CaixaDoTexto foco codigo={codigo} aoMudar={(s) => { setErro(''); setCodigo(s) }} />
         <div class="pe escolha">
           <Botao desligado={!codigo.trim()} aoClicar={trazer}>Trazer</Botao>
@@ -290,11 +290,12 @@ function Opcoes() {
     atualizar()
   }
   const copiar = async (): Promise<void> => {
+    marcarVisto(jogo.e, 'copia')
     const s = codificar(jogo.e)
     setCodigo(s)
     try {
       await navigator.clipboard.writeText(s)
-      avisar({ tipo: 'sistema', titulo: 'Salvamento copiado', texto: 'Cole no outro aparelho, nesta mesma tela.', icone: 'i_certo' })
+      avisar({ tipo: 'sistema', titulo: 'Salvamento copiado', texto: 'Cole onde for continuar, ou guarde pra depois.', icone: 'i_certo' })
     } catch {
       avisar({ tipo: 'sistema', titulo: 'Não deu pra copiar sozinho', texto: 'Selecione o texto da caixa e copie.', icone: 'i_alerta' })
     }
@@ -326,6 +327,7 @@ function Opcoes() {
 
       <h3>Salvamento</h3>
       <p>O jogo salva sozinho neste navegador, a cada dez segundos. Pra continuar em outro aparelho, copie daqui e carregue lá.</p>
+      {esquece() && <p>Este navegador apaga a horta de quem passa uma semana sem abrir. {matchMedia('(pointer: coarse)').matches ? 'Pela tela de início isso não acontece: ponha o jogo lá, abra e cole a cópia.' : 'Antes de sumir, guarde uma cópia.'}</p>}
       <Botao tipo="claro" aoClicar={() => void copiar()}>Copiar salvamento</Botao>
       <CaixaDoTexto codigo={codigo} aoMudar={(s) => { setErro(''); setOutra(null); setCodigo(s) }} />
       {erro && <p class="erro" role="alert">{erro}</p>}
