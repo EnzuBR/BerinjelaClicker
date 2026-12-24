@@ -192,6 +192,10 @@
 }
 @media (max-width: 479px) {
   .bilhete-largo { --lado: 16px; }
+  /* do lado, o rótulo espremia o texto e jogava o que fica pra trás pra fora da tela */
+  .replantio { --borda: 12px; }
+  .replantio .troca { gap: 8px; }
+  .replantio .troca div { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 359px) {
   .bilhete { --lado: 12px; }
@@ -243,7 +247,7 @@
   .banco-fundo h2 { font-size: 30px; line-height: 30px; }
 }
 /* a semente enfeita, mas aqui ela empurra pra fora o que se ganha e o que se perde */
-@media (max-height: 599px) { .replantio .bilhete > .sprite { display: none; } }
+@media (max-height: 599px), (max-height: 719px) and (max-width: 479px) { .replantio .bilhete > .sprite { display: none; } }
 /* a assinatura encosta no botão de começar: fica só o nome */
 @media (max-height: 520px) and (max-width: 719px) and (orientation: landscape) { .estudio-raposa { display: none; } }
 @media (max-height: 340px) and (orientation: landscape) {

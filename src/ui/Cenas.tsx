@@ -340,7 +340,7 @@ function Replantio() {
         <dl class="troca">
           <div><dt>Você ganha</dt><dd><strong>{n} sementes</strong>. Cada uma aumenta a produção em 10% pra sempre e compra genes no Banco Genético.</dd></div>
           {e.ciclo === 1 && <div><dt>Vem junto</dt><dd>Quatro construções que esta horta nunca viu.</dd></div>}
-          <div><dt>Fica com você</dt><dd>Gemas, skins, troféus, missões, genes e a raposa.</dd></div>
+          <div><dt>Fica com você</dt><dd>Gemas, skins, reformas, troféus, missões, genes e a raposa.</dd></div>
           <div><dt>Fica pra trás</dt><dd>{fala('{Ls}')}, construções, melhorias e as doze regiões.</dd></div>
         </dl>
         <div class="pe escolha">
