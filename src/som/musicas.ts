@@ -24,14 +24,14 @@ const bairro: Musica = {
   bpm: 112,
   canais: [
     {
-      voz: 'sanfona', volume: 0.5, notas: `
+      voz: 'sanfona', volume: 0.56, notas: `
       o4 l8 d g g16a16 b a g e d | g. a16 b >d< b4 r4 | f a >c< a f g a4 | g4 d d16e16 g4 r4 |
       d g g16a16 b a g e d | g. a16 b >c+ d4 e4 | f e d c< b a g a | g2 r4 d16e16g16a16 |
       b4. b16a16 g4 a4 | >c4. c16<b16 a4 g4 | b4. b16>c16 d4< b4 | a2 r8 d8 e8 g8 |
       b4. b16a16 g4 a4 | >c4 e4 d4 c4< | b8 a8 g8 a8 b8 >c+8 d4< | g2 r2 |`,
     },
     {
-      voz: 'flauta', volume: 0.26, notas: `
+      voz: 'flauta', volume: 0.23, notas: `
       o3 l8 b >d d16f16 g f d c< b | >d. f16 g b g4 r4 | c f a f c e f4 | d4< b b16>c16 d4 r4 |
       <b >d d16f16 g f d c< b | >d. f16 g a b4 >c4 | d c< b a g f d f | d2 r2 |
       g4. g16f+16 e4 f+4 | e4. e16e16 e4 e4 | g4. g16a16 b4 g4 | f+2 r2 |
@@ -89,14 +89,14 @@ const mundo: Musica = {
   bpm: 74,
   canais: [
     {
-      voz: 'flauta', volume: 0.34, notas: `
+      voz: 'flauta', volume: 0.45, notas: `
       o4 d4 g4 g8 a-8 b-4 | a-4 g4 e-4 d4 | c4 f4 f8 g8 a-4 | g2. r4 |
       d4 g4 g8 a8 b-4 | >d4 c4 <b-4 a-4 | g8 f8 e-8 c8 d2 | g1 |
       r1 | r2 >d8 c8 <b-8 a-8 | g1 | r2 e-8 d8 c8 <b8> |
       c4 e-4 g4 >c4 | <b-4 a-4 g4 f4 | e-4 d4 c4 <a-4 | g1 |`,
     },
     {
-      voz: 'dedilhado', volume: 0.17, notas: `
+      voz: 'dedilhado', volume: 0.24, notas: `
       o3 l16 [g b- >d <b-]4 [a- >c e- c<]2 [e- g b- g]2 [f a- >c <a-]4 [g b- >d <b-]4
       [g b- >d <b-]4 [b- >d f d<]2 [a- >c e- c<]2 [c e- g e-]2 [d f+ a f+]2 [g b- >d <b-]4
       [g b- >d <b-]4 [a- >c e- c<]4 [g b- >d <b-]4 [g b >d <b]4
@@ -169,7 +169,7 @@ const ultima: Musica = {
 const final: Musica = {
   bpm: 88,
   canais: [
-    { voz: 'sanfona', volume: 0.36, notas: CANTIGA.replace('o5', 'o4') },
+    { voz: 'sanfona', volume: 0.3, notas: CANTIGA.replace('o5', 'o4') },
     ...ultima.canais.map((c) => ({ ...c, volume: c.volume * 0.7 })),
     {
       voz: 'baixo', volume: 0.55, notas: `
@@ -188,19 +188,19 @@ export const MUSICAS: Record<NomeMusica, Musica> = { bairro, brasil, mundo, bata
 export type NomeVinheta = 'vitoria' | 'derrota' | 'conquista' | 'regiao' | 'plantao' | 'dourada' | 'ato'
 
 export const VINHETAS: Record<NomeVinheta, Musica> = {
-  vitoria: { bpm: 150, canais: [{ voz: 'corneta', volume: 0.46, notas: 'o5 c16e16g16>c16 <g8 >c4.' }, { voz: 'corneta', volume: 0.26, notas: 'o4 g16>c16e16g16 e8 g4.' }, { voz: 'baixo', volume: 0.6, notas: 'o3 c4 <g8 >c4.' }] },
-  derrota: { bpm: 104, canais: [{ voz: 'corneta', volume: 0.36, notas: 'o4 g4 f+4 f4 e2.' }, { voz: 'baixo', volume: 0.6, notas: 'o2 e-4 d4 d-4 c2.' }] },
-  conquista: { bpm: 168, canais: [{ voz: 'caixinha', volume: 0.5, notas: 'o5 e16g+16b16>e8.<b16>e4' }] },
+  vitoria: { bpm: 150, canais: [{ voz: 'corneta', volume: 0.2, notas: 'o5 c16e16g16>c16 <g8 >c4.' }, { voz: 'corneta', volume: 0.12, notas: 'o4 g16>c16e16g16 e8 g4.' }, { voz: 'baixo', volume: 0.6, notas: 'o3 c4 <g8 >c4.' }] },
+  derrota: { bpm: 104, canais: [{ voz: 'corneta', volume: 0.18, notas: 'o4 g4 f+4 f4 e2.' }, { voz: 'baixo', volume: 0.6, notas: 'o2 e-4 d4 d-4 c2.' }] },
+  conquista: { bpm: 168, canais: [{ voz: 'caixinha', volume: 0.24, notas: 'o5 e16g+16b16>e8.<b16>e4' }] },
   regiao: {
     bpm: 132,
     canais: [
-      { voz: 'corneta', volume: 0.46, notas: 'o4 g8.g16 >c4 e8.e16 g4 | f8 e8 d8 f8 e4 c4 | <a8 >c8 f8 a8 g8 e8 c8 e8 | d4 <b4 >c2' },
-      { voz: 'corneta', volume: 0.26, notas: 'o4 e8.e16 g4 >c8.c16 e4 | d8 c8 <b8 >d8 c4 <g4 | f8 a8 >c8 f8 e8 c8 <g8 >c8 | <b4 g4 g2' },
+      { voz: 'corneta', volume: 0.2, notas: 'o4 g8.g16 >c4 e8.e16 g4 | f8 e8 d8 f8 e4 c4 | <a8 >c8 f8 a8 g8 e8 c8 e8 | d4 <b4 >c2' },
+      { voz: 'corneta', volume: 0.12, notas: 'o4 e8.e16 g4 >c8.c16 e4 | d8 c8 <b8 >d8 c4 <g4 | f8 a8 >c8 f8 e8 c8 <g8 >c8 | <b4 g4 g2' },
       { voz: 'baixo', volume: 0.6, notas: 'o2 c4 c4 c4 c4 | g4 g4 >c4 c4< | f4 f4 >c4 c4< | g4 g4 c2' },
     ],
     bateria: ['S.ssK...S.ssK...K.S.K.S.K...S...K.S.K.S.K.S.K.S.K.ssS.ssK.......'],
   },
-  plantao: { bpm: 140, canais: [{ voz: 'corneta', volume: 0.4, notas: 'o5 l16 [cr]3 e-8 r8 <b8 >c4' }, { voz: 'baixo', volume: 0.6, notas: 'o3 l16 [cr]3 <a-8 r8 g8 >c4' }], bateria: ['h.h.h.K...K.S...'] },
-  dourada: { bpm: 180, canais: [{ voz: 'caixinha', volume: 0.44, notas: 'o5 l16 g b >d g b >d8' }] },
-  ato: { bpm: 72, canais: [{ voz: 'corneta', volume: 0.34, notas: 'o4 d4 g4 g8a8 b4' }, { voz: 'baixo', volume: 0.6, notas: 'o2 g1' }], bateria: ['K.......K.......'] },
+  plantao: { bpm: 140, canais: [{ voz: 'corneta', volume: 0.18, notas: 'o5 l16 [cr]3 e-8 r8 <b8 >c4' }, { voz: 'baixo', volume: 0.6, notas: 'o3 l16 [cr]3 <a-8 r8 g8 >c4' }], bateria: ['h.h.h.K...K.S...'] },
+  dourada: { bpm: 180, canais: [{ voz: 'caixinha', volume: 0.2, notas: 'o5 l16 g b >d g b >d8' }] },
+  ato: { bpm: 72, canais: [{ voz: 'corneta', volume: 0.16, notas: 'o4 d4 g4 g8a8 b4' }, { voz: 'baixo', volume: 0.6, notas: 'o2 g1' }], bateria: ['K.......K.......'] },
 }

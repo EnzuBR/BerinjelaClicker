@@ -206,3 +206,5 @@ No segundo ciclo a fila de missões também é outra: 17 propósitos (`PROPOSITO
 Não tem arquivo de áudio. As músicas são MML (texto) tocadas por um sintetizador escrito em cima do Web Audio, com as vozes de um console de 8 bits. Cada ato tem a sua, e elas repetem o mesmo tema cada vez mais solene.
 
 No iPhone o jogo toca mesmo com a chavinha no silencioso, como um vídeo tocaria. Quem não quer som desliga no próprio jogo.
+
+O volume de cada coisa está na fórmula dela e saiu de medida, com o som padrão: música perto de -25 LUFS, efeito solto entre -24 e -31, o clique de cada skin perto de -31 a oito por segundo, botão e aba lá embaixo, em -35. Quase todo mundo joga no alto-falante do celular, que não toca quase nada abaixo de uns 600 Hz. Por isso todo som grave leva junto um par mais agudo: o aviso do chefe que some no celular vira golpe que ninguém viu chegar.
