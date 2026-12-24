@@ -1,15 +1,16 @@
 // O palco das batalhas. A regra toda está em jogo/luta.ts; aqui só se mostra (e se exagera).
 import { ULTIMA } from '../dados/historia'
 import { falar, legumeDoCiclo } from '../dados/legumes'
-import { PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
-import { alvoUrgente, LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
+import { danoFazenda, forca } from '../jogo/economia'
+import { alvoUrgente, APRESENTA, forcaDaFazenda, LUGAR, TEMPO_PRATO, TEMPO_REFRI, TEMPO_VOTO, TROCO, valorDoPonto, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, silhueta, type Pincel } from './atlas'
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
 import { tecla } from './tecla'
-import { escrever } from './texto'
+import { escrever, GRANDE, letreiro } from './texto'
 import type { Visao } from './visao'
 
 const PREFIXO: Record<TipoTruque, string> = {
@@ -19,6 +20,10 @@ const PREFIXO: Record<TipoTruque, string> = {
 const JURADOS = ['jurado_lagrima', 'jurado_berro', 'jurado_jejum']
 const FRUTAS = ['tomate', 'mamao', 'banana']
 const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a'], ['#f2bd36', '#ffe36b', '#fff6b8']]
+/** até onde desce o balão do chefe */
+const BALAO = 98
+/** golpe que quase não entra */
+const FRACO = '#9fb0cc'
 
 interface Tiro {
   nome: string
@@ -29,7 +34,10 @@ interface Tiro {
   arco: number
   k: number
   dura: number
+  /** do que ele se desfaz */
+  cores: string[]
 }
+const ondeVai = ({ x0, y0, x1, y1, arco, k }: Tiro): [number, number] => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - 4 * arco * k * (1 - k)]
 
 export class Batalha {
   /** região e etapa de quem está na cena */
@@ -52,6 +60,8 @@ export class Batalha {
   /** já acertou um ponto fraco desde que abriu o jogo */
   private acertou = false
   private carimbos: { x: number; y: number; vida: number }[] = []
+  /** último número da contagem de quem voltou no meio da briga */
+  private contado = 0
 
   /** `naCena`: a tela já mostrava este lugar, então só entra andando quem ainda não estava nele. `apresentado`: já falou na fazenda. */
   comecar(l: Luta, ciclo: number, naCena: boolean, apresentado: boolean): void {
@@ -67,14 +77,15 @@ export class Batalha {
     this.queda = 0
     this.susto = 0
     this.carimbos = []
+    this.contado = 0
     const g = REGIOES[l.regiao]
     // a escaramuça não tem diálogo: o inimigo se apresenta num balão
     if (l.chefe || apresentado) this.dizer('', 0)
-    else this.dizer(falar(g.inimigos[l.etapa].fala, ciclo), 3.4)
+    else this.dizer(falar(g.inimigos[l.etapa].fala, ciclo), APRESENTA)
   }
 
-  private piscar(segundos: number): void {
-    if (this.descansoClarao > 0) return
+  private piscar({ calmo }: Visao, segundos: number): void {
+    if (calmo || this.descansoClarao > 0) return
     this.clarao = segundos
     this.descansoClarao = 0.36
   }
@@ -84,10 +95,11 @@ export class Batalha {
     this.falaResta = segundos
   }
 
-  /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. */
+  /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. Se tem balão aberto ali, sai embaixo dele. */
   private gritar(v: Visao, s: string, x: number, y: number, cor: string, total = 1): void {
-    const sobe = 12
-    v.part.numero(s, x, Math.max(y, v.livre + 2 + sobe * total), cor, total, sobe)
+    const coberto = this.falaResta > 0 && this.fala !== '' && y - 12 * total < BALAO
+    const sobe = coberto ? 3 : 12
+    v.part.numero(s, x, coberto ? BALAO + 2 + sobe * total : Math.max(y, v.livre + 2 + sobe * total), cor, total, sobe)
   }
 
   /** Reage a tudo que a luta conta. Devolve quanto a tela deve tremer. */
@@ -99,19 +111,19 @@ export class Batalha {
       case 'golpe': {
         const x = ev.x ?? LUGAR.chefe + (Math.random() - 0.5) * 24
         const y = ev.y ?? 118 + (Math.random() - 0.5) * 14
-        this.piscar(0.06)
+        this.piscar(v, 0.06)
         this.tranco = ev.critico ? 1 : 0.5
         this.bote = 0
         const forte = ev.critico || (l !== null && guardaAberta(l))
         const fraco = !forte && l !== null && amortecido(l)
-        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, forte ? '#ffe36b' : fraco ? '#9fb0cc' : '#ffffff', forte ? 1.1 : 0.8)
+        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, forte ? '#ffe36b' : fraco ? FRACO : '#ffffff', forte ? 1.1 : 0.8)
         part.estilhaco(cores, x, y, ev.critico ? 9 : 4)
         const s = skinAtual(v.jogo.e.skin)
         if (Math.random() < 0.6) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], x, y, 1, s.voo)
         return ev.critico ? 0.7 : 0.18
       }
       case 'golpeEspecial':
-        this.piscar(0.1)
+        this.piscar(v, 0.1)
         this.tranco = 1
         if (ev.seguidos) this.acertou = true
         part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', 1.2)
@@ -120,8 +132,10 @@ export class Batalha {
       case 'toin':
         this.toin = 0.4
         this.bote = 0
-        part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 12, 112, 6, 1.2)
-        this.gritar(v, 'TÓIN!', LUGAR.chefe - 21, 119, '#ffffff', 0.7) // em cima da frigideira
+        // na frigideira, ou na ponta da barra
+        if (l?.truque === 'halter') part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 19, 130, 6, 1.2)
+        else part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 12, 112, 6, 1.2)
+        this.gritar(v, 'TÓIN!', LUGAR.chefe - 21, 119, '#ffffff', 0.7)
         return 0.35
       case 'imune':
         this.bote = 0
@@ -129,7 +143,7 @@ export class Batalha {
         return 0
       case 'mole':
         this.bote = 0
-        part.numero('ploc', LUGAR.chefe, 112, '#b9e06b', 0.6)
+        part.numero('ploc', LUGAR.chefe, 112, FRACO, 0.6)
         return 0
       case 'nada':
         this.bote = 0
@@ -140,11 +154,11 @@ export class Batalha {
         return 0
       case 'splat':
         this.susto = 1
-        part.estilhaco(SUCO[0], ev.x ?? LUGAR.heroi, ev.y ?? 128, 16, 1.2)
+        part.estilhaco(SUCO[ev.fruta], ev.x, ev.y, 16, 1.2)
         return 1
       case 'estouro':
-        part.estilhaco(SUCO[Math.floor(Math.random() * 3)], ev.x!, ev.y!, 14)
-        this.tiros.push({ nome: FRUTAS[Math.floor(Math.random() * 3)], x0: ev.x!, y0: ev.y!, x1: LUGAR.chefe, y1: 118, arco: 12, k: 0, dura: 0.22 })
+        part.estilhaco(SUCO[ev.fruta], ev.x, ev.y, 14)
+        this.tiros.push({ nome: FRUTAS[ev.fruta], x0: ev.x, y0: ev.y, x1: LUGAR.chefe, y1: 118, arco: 12, k: 0, dura: 0.22, cores: SUCO[ev.fruta] })
         return 0.2
       case 'plop':
       case 'garfada':
@@ -154,7 +168,7 @@ export class Batalha {
         this.gritar(v, 'A CONTA!', 0, 90, '#ff7a8a')
         return 0.3
       case 'contaPaga':
-        this.gritar(v, 'PAGO', ev.x!, ev.y! - 16, '#7dffb0')
+        this.gritar(v, `PAGO +${TROCO}s`, ev.x!, ev.y! - 16, '#7dffb0')
         part.soltar('p_moeda', ev.x!, ev.y!, 6)
         return 0
       case 'aviaoVem':
@@ -168,6 +182,9 @@ export class Batalha {
         return 0.9
       case 'veneno':
         this.susto = 1.2
+        // o que a fazenda já tinha jogado cai no meio do caminho
+        for (const t of this.tiros) part.soltar(t.nome, ...ondeVai(t), 1, 'queda', { vx: 0, vy: 0, total: 0.8 })
+        this.tiros = []
         for (let i = 0; i < 14; i++) part.soltar('p_fumaca', (Math.random() * 2 - 1) * v.hw, 96, 1, 'queda', { vy: 30 + Math.random() * 20, total: 1.6 })
         return 0.4
       case 'carimbo':
@@ -239,14 +256,14 @@ export class Batalha {
     const r = jogo.resultado
     this.queda = 0.001
     if (fim === 'derrota' && l.chefe) this.dizer(falar(REGIOES[l.regiao].chefe.vence, jogo.e.ciclo), 12)
-    if (fim !== 'vitoria') return
-    if (l.truque !== 'ultima') {
-      this.dizer('', 0)
+    if (fim !== 'vitoria' || l.truque === 'ultima') return
+    this.dizer('', 0)
+    if (!naCasaDela(l.regiao)) {
       // ganhou do capanga, as barras já saíram da tela
       part.manchete('Nocaute!', Math.max((l.chefe ? v.livre : v.topo) + 8, 54))
+      part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
+      part.soltar('p_estrela', LUGAR.chefe, 116, 8)
     }
-    part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
-    part.soltar('p_estrela', LUGAR.chefe, 116, 8)
     if (!r) return
     // o que ele guardava cai no chão da cozinha
     for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
@@ -269,6 +286,10 @@ export class Batalha {
     this.tranco = Math.max(0, this.tranco - dt * 5)
     this.falaResta -= dt
     if (this.queda > 0) this.queda += dt
+    // quem voltou no meio da briga ganha uns segundos pra se achar
+    const conta = Math.ceil(v.jogo.respiro)
+    if (conta !== this.contado && conta > 0) v.part.manchete(String(conta), Math.max(v.livre + 5, 72), { total: 0.95 })
+    this.contado = conta
 
     const entra = v.calmo ? 1 : Math.min(1, this.entrou / 0.45)
     const longe = Math.round((1 - entra) ** 3 * (v.hw + 8))
@@ -279,8 +300,17 @@ export class Batalha {
     this.fazendaAtaca(v, l)
     v.part.desenhar(g)
     // o balão tapa os números, e nada tapa o que é pra acertar
-    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? 98 : 116, v.hw, v.livre)
-    for (const a of l.alvos) if (a.idade >= 0) this.alvo(v, l, a)
+    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? BALAO : 116, v.hw, v.livre)
+    for (const a of l.alvos) {
+      if (a.idade >= 0) this.alvo(v, l, a)
+      // ainda na mão dele: dá pra ver qual vem
+      else if (a.tipo === 'fruta') noMeio(g, FRUTAS[a.dado], a.x, a.y)
+    }
+    if (l.fazendaParada > 0 && !l.fim) {
+      const estilo = { cor: '#ff7a8a', ...GRANDE }
+      const meia = Math.ceil(letreiro('Fazenda parada', estilo).width / 2)
+      escrever(g, 'Fazenda parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 74), estilo)
+    }
     const vez = v.tecla && !l.fim ? alvoUrgente(l) : null
     if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)
     for (const c of this.carimbos) {
@@ -317,25 +347,34 @@ export class Batalha {
     }
 
     const e = v.jogo.e
-    const rosto = ate.find((f) => f.quem === 'beri')?.rosto ?? (depois ? 'contente' : 'neutra')
+    const rosto = ate.find((f) => f.quem === 'beri')?.rosto ?? (depois && chefe.truque !== 'ultima' ? 'contente' : 'neutra')
     sombra(g, LUGAR.heroi, LUGAR.chao + 1, 24)
     g.drawImage(heroi({ skin: e.skin, ciclo: e.ciclo, rosto }), LUGAR.heroi - MEIO, LUGAR.chao - PE - pulo(atual.quem === 'beri'))
     v.part.desenhar(g)
   }
 
   private fazendaAtaca(v: Visao, l: Luta): void {
-    const { g, dt, hw } = v
+    const { g, dt, hw, part } = v
+    const { e, respiro } = v.jogo
+    const entra = l.fim || respiro > 0 ? 0 : forcaDaFazenda(l)
+    /** no pão e na imunidade quase nada entra: o que ela joga bate e volta */
+    const quica = entra > 0 && entra < 0.5
+    const cadencia = v.calmo ? 1.2 : 0.34
     this.proximoTiro -= dt
-    const ataca = !l.fim && l.fazendaParada <= 0 && l.fase !== 3 && v.jogo.e.construcoes.some((n) => n > 0)
-    if (ataca && this.proximoTiro <= 0) {
-      this.proximoTiro = v.calmo ? 1.2 : 0.34
-      this.tiros.push({ nome: `projetil_${Math.floor(Math.random() * 4)}`, x0: -hw - 8, y0: 84 + Math.random() * 40, x1: LUGAR.chefe - 8 + Math.random() * 14, y1: 116 + Math.random() * 22, arco: 16 + Math.random() * 14, k: 0, dura: 0.55 })
+    if (entra > 0 && this.proximoTiro <= 0 && e.construcoes.some((n) => n > 0)) {
+      this.proximoTiro = cadencia
+      const x1 = LUGAR.chefe + (quica ? (l.truque === 'formularios' ? -33 : -16) : -8 + Math.random() * 14)
+      this.tiros.push({ nome: `projetil_${Math.floor(Math.random() * 4)}`, x0: -hw - 8, y0: 84 + Math.random() * 40, x1, y1: 116 + Math.random() * 22, arco: 16 + Math.random() * 14, k: 0, dura: 0.55, cores: ['#a689f2', '#6352ad'] })
     }
     for (const t of this.tiros) {
-      t.k += dt / t.dura
-      const k = Math.min(1, t.k)
-      noMeio(g, t.nome, t.x0 + (t.x1 - t.x0) * k, t.y0 + (t.y1 - t.y0) * k - 4 * t.arco * k * (1 - k), Math.floor(k * 8) % 2 === 1)
-      if (t.k >= 1) v.part.estilhaco(['#a689f2', '#6352ad'], t.x1, t.y1, 2, 0.6)
+      t.k = Math.min(1, t.k + dt / t.dura)
+      const [x, y] = ondeVai(t)
+      noMeio(g, t.nome, x, y, Math.floor(t.k * 8) % 2 === 1)
+      if (t.k < 1) continue
+      if (quica) part.soltar(t.nome, x, y, 1, 'salto', { vx: -25 - Math.random() * 35, vy: -40 - Math.random() * 30, total: 0.7 })
+      else part.estilhaco(t.cores, x, y, 2, 0.6)
+      // na salada o dedo não vale nada: quem mostra número é ela
+      if (l.truque === 'camadas' && l.fase === 1 && entra > 0) part.numero(curto(danoFazenda(e, forca(e)) * entra * cadencia), x, y - 12, '#e3c8ff', 0.8)
     }
     this.tiros = this.tiros.filter((t) => t.k < 1)
   }
@@ -357,13 +396,16 @@ export class Batalha {
     if (!v.calmo && !l.fim) y += Math.sin(t * 2.4) > 0 ? 1 : 0
     if (this.toin > 0) x += Math.floor(this.toin * 40) % 2 ? 2 : -2
     if (l.fim === 'vitoria') {
-      if (!l.chefe) {
+      const some = Math.floor(this.queda * 14) % 2 === 1
+      if (!l.chefe && naCasaDela(l.regiao)) {
+        if (some || this.queda > 0.5) return
+      } else if (!l.chefe) {
         // escaramuça vai embora rodopiando
         const k = this.queda
         x += k * 70
         y += -60 * k + 130 * k * k
         if (k > 1.1) return
-      } else if (l.truque !== 'ultima' && Math.floor(this.queda * 14) % 2 && this.queda < 0.5) return
+      } else if (l.truque !== 'ultima' && some && this.queda < 0.5) return
     }
     if (l.fim === 'derrota' && !v.calmo) y -= Math.abs(Math.sin(t * 9)) * 4 // comemora
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
@@ -418,7 +460,7 @@ export class Batalha {
   }
 
   private rosto(l: Luta): Rosto {
-    if (l.fim === 'vitoria') return 'contente'
+    if (l.fim === 'vitoria') return l.truque === 'ultima' ? 'vazia' : naCasaDela(l.regiao) ? 'neutra' : 'contente'
     if (l.fim === 'derrota' || l.atordoado > 0) return 'ferida'
     if (this.susto > 0) return 'assustada'
     if (l.truque === 'ultima' && l.fase >= 2) return l.fase === 3 ? 'vazia' : 'neutra'
@@ -434,12 +476,11 @@ export class Batalha {
     let x = LUGAR.heroi + vindo + avanco - MEIO
     let y = LUGAR.chao - PE
     if (l.atordoado > 0) x += Math.floor(t * 20) % 2 ? 1 : -1
-    if (l.fim === 'vitoria' && !v.calmo && l.truque !== 'ultima') y -= Math.round(Math.abs(Math.sin(t * 7)) * 8 * Math.max(0, 1 - this.queda / 2.4))
+    if (l.fim === 'vitoria' && !v.calmo && !naCasaDela(l.regiao)) y -= Math.round(Math.abs(Math.sin(t * 7)) * 8 * Math.max(0, 1 - this.queda / 2.4))
     sombra(g, LUGAR.heroi + vindo, LUGAR.chao + 1, 24)
     const baixo = !v.calmo && !l.fim && Math.sin(t * 3 + 1) > 0 ? 1 : 0
     g.drawImage(im, x, y + baixo, LADO, LADO - baixo)
     if (l.atordoado > 0) for (let i = 0; i < 3; i++) noMeio(g, 'p_estrela', LUGAR.heroi + Math.cos(t * 5 + i * 2.1) * 13, 108 + Math.sin(t * 5 + i * 2.1) * 3)
-    if (l.fazendaParada > 0) escrever(g, 'fazenda parada', -v.hw * 0.45, 96, { cor: '#b9e06b' })
   }
 
   private alvo(v: Visao, l: Luta, a: Alvo): void {
@@ -464,10 +505,12 @@ export class Batalha {
         if (!v.calmo && Math.random() < 0.3) v.part.soltar('p_fumaca', a.x + 22, a.y + 2, 1, 'sobe', { vx: 12, vy: -4, total: 0.5 })
         pontinhos(g, a)
         break
-      case 'formulario':
-        noMeio(g, a.vida > 0 ? 'formulario' : 'carimbado', a.x, a.y - Math.round((1 - chega) * 30))
-        if (a.vida > 0) escrever(g, String(a.dado), a.x + 1, a.y - 6, { cor: '#d8394a', contorno: '#ffffff', familia: 'Jersey 10', corpo: 20, altura: 14 })
+      case 'formulario': {
+        const y = a.y - Math.round((1 - chega) * 30)
+        noMeio(g, a.vida > 0 ? 'formulario' : 'carimbado', a.x, y)
+        if (a.vida > 0) escrever(g, String(a.dado), a.x + 1, y - 6, { cor: '#d8394a', contorno: '#ffffff', familia: 'Jersey 10', corpo: 20, altura: 14 })
         break
+      }
       case 'refri':
         noChao(g, 'inimigo_refri', a.x, a.y + 21 + quica)
         relogio(g, a, TEMPO_REFRI)
@@ -500,7 +543,7 @@ export class Batalha {
 /** O golpe de agora vale mais do que o normal: ela baixou a frigideira, ele levantou a barra. */
 const guardaAberta = (l: Luta): boolean => l.aberta > 0 || (l.truque === 'halter' && l.fase === 1)
 /** O golpe de agora vale menos do que o normal. */
-const amortecido = (l: Luta): boolean => (l.truque === 'halter' && l.fase === 0) || (l.truque === 'espuma' && l.alvos.length > 0)
+const amortecido = (l: Luta): boolean => l.truque === 'espuma' && l.alvos.length > 0
 
 /** O ponto fraco: quanto vale no meio, e um aro que fecha enquanto ainda dá tempo. */
 function pontoFraco(g: Pincel, a: Alvo, vezes: number): void {

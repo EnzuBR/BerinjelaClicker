@@ -79,12 +79,16 @@
 .barra-tempo > span { background: #ffe14d; box-shadow: none; }
 .luta-aperto { color: #ff8d8f; }
 .luta-aperto .barra-tempo > span { background: #ff5a6e; }
+/* a conta está na mesa: o relógio dispara, e dá pra ver */
+.luta-corre > :is(.sprite, .sprite + span) { animation: disparar 0.16s steps(1) infinite; }
+.luta-corre > .sprite + span { animation-delay: -0.08s; }
+@keyframes disparar { 50% { transform: translateY(-4px); } }
 
 .luta-base { grid-area: 2 / 1; position: relative; display: flex; align-items: center; min-height: 72px; padding: 8px 20px; background: #231c35; color: #fff6dc; }
 .luta-calada { visibility: hidden; }
 .proposta { position: absolute; top: 132px; left: 50%; width: min(560px, calc(100% - 40px)); transform: translateX(-50%); padding: 8px 16px 12px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #fff6dc; background-clip: padding-box; color: #231c35; text-align: center; pointer-events: none; }
 .proposta strong { color: #1f6b52; }
-.proposta p { margin: 4px 0 8px; font-size: 30px; line-height: 30px; }
+.proposta p { margin: 4px 0 8px; font-size: 30px; line-height: 30px; text-wrap: balance; }
 .proposta .barra { height: 16px; }
 .proposta .barra > span { background: #e8742c; box-shadow: none; }
 
@@ -113,6 +117,12 @@
   .desfecho { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 20px; align-items: center; min-height: 72px; padding: 8px 64px 8px 20px; }
   .desfecho h2 { padding: 0; }
   .fechar { top: calc(50% - 22px); right: 8px; }
+}
+/* perdeu feio: dois caminhos, lado a lado */
+@container palco (max-width: 699px) {
+  .desfecho:has(.botao ~ .botao) { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1 / -1; }
+  .desfecho:has(.botao ~ .botao) > .botao { padding-inline: 4px; }
 }
 
 /* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
@@ -196,7 +206,8 @@
   .luta-tempo { margin: 0; }
 }
 @media (max-height: 520px) and (orientation: portrait) {
-  .proposta { top: calc(80px + env(safe-area-inset-top)); }
+  .proposta { top: calc(80px + env(safe-area-inset-top)); padding-bottom: 4px; }
+  .proposta p { margin: 0 0 4px; line-height: 20px; }
 }
 
 /* ------------------------------------------------ celular deitado: a banca continua do lado, mais magra */
@@ -213,7 +224,12 @@
 @media (max-height: 520px) and (orientation: landscape) {
   @container palco (min-width: 540px) and (max-width: 699px) {
     .desfecho { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; padding-right: 64px; }
+    .desfecho h2 { padding: 0; }
     .desfecho .botao { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .desfecho:has(.botao ~ .botao) { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; }
+    .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1; }
+    .desfecho:has(.botao ~ .botao) > .botao { padding-inline: 8px; }
+    .desfecho .botao ~ .botao { grid-column: 3; }
   }
 }
 /* celular pequeno deitado, com as barras do navegador à mostra */
@@ -224,11 +240,14 @@
   /* a vida num canto e o tempo no outro: o meio é do que o chefe levanta */
   .luta-topo { grid-template-columns: 208px 1fr 172px; width: calc(100% - 24px); background: none; box-shadow: none; }
   .luta-tempo { grid-column: 3; }
+  .proposta { top: 44px; padding: 4px 8px 8px; }
+  .proposta strong { display: none; }
+  .proposta p { margin: 0 0 4px; line-height: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .letreiro { height: auto; min-height: 36px; padding: 4px 12px; }
   .letreiro-texto { position: static; display: block; white-space: normal; animation: none; }
-  .aviso, .desfecho, .missao-feita, .placar-gemas { animation: none; }
+  .aviso, .desfecho, .missao-feita, .placar-gemas, .luta-corre > :is(.sprite, .sprite + span) { animation: none; }
   .barra-vida > span { transition: none; }
 }

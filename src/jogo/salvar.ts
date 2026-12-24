@@ -6,6 +6,7 @@ import { valeDesafio } from '../dados/desafio'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
+import { COLHEITA_REFERENCIA } from './campanha'
 import { DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
@@ -34,6 +35,8 @@ export function higienizar(bruto: unknown): Estado | null {
   const e = novoEstado()
   e.berinjelas = numero(bruto.berinjelas)
   e.colhidas = Math.max(e.berinjelas, numero(bruto.colhidas))
+  // zerou quando a campanha era mais curta e ainda não replantou: a conta das sementes mudou, e o que já estava prometido não
+  if (!('apanhou' in bruto) && bruto.regioes === 12) e.colhidas *= COLHEITA_REFERENCIA / 1e19
   e.colhidasSempre = Math.max(e.colhidas, numero(bruto.colhidasSempre))
   e.cliquesCiclo = numero(bruto.cliquesCiclo)
   e.gemas = numero(bruto.gemas)
@@ -43,6 +46,8 @@ export function higienizar(bruto: unknown): Estado | null {
   e.lembranca = textos(bruto.lembranca, (id) => MELHORIA.has(id))
   e.regioes = inteiro(bruto.regioes, 0, 0, 12)
   e.etapa = inteiro(bruto.etapa, 0, 0, 3)
+  e.apanhou = inteiro(bruto.apanhou)
+  e.cerco = numero(bruto.cerco)
   e.briga = bruto.briga === 'valendo' || bruto.briga === 'decidida' ? bruto.briga : null
   e.historia = historiaPendente(bruto.historia, e.regioes)
   e.ciclo = inteiro(bruto.ciclo, 1, 1)

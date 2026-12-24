@@ -76,6 +76,10 @@ export interface Estado {
   regioes: number
   /** próxima etapa dentro da região: 0..2 escaramuça, 3 chefe */
   etapa: number
+  /** quantas vezes já perdeu pra este inimigo */
+  apanhou: number
+  /** segundos jogados desde que este inimigo é o próximo */
+  cerco: number
   /** a briga na tela: valendo, ou já decidida e contando como foi */
   briga: 'valendo' | 'decidida' | null
   historia: Historia | null
@@ -136,7 +140,7 @@ export function novoEstado(agora = 0): Estado {
     berinjelas: 0, colhidas: 0, colhidasSempre: 0, cliquesCiclo: 0, gemas: 0,
     construcoes: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     melhorias: [],
-    regioes: 0, etapa: 0, briga: null, historia: null, ciclo: 1,
+    regioes: 0, etapa: 0, apanhou: 0, cerco: 0, briga: null, historia: null, ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
     missao: 0, missaoBase: 0,
     conquistas: [], trofeusVistos: 0,

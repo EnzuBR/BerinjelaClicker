@@ -1,7 +1,7 @@
 // Partículas e números que voam. Tudo em pixels lógicos do palco.
 import type { Voo } from '../dados/skins'
 import { noMeio, type Pincel } from './atlas'
-import { escrever, letreiro } from './texto'
+import { escrever, GRANDE, letreiro } from './texto'
 
 interface Particula {
   nome: string | null
@@ -38,7 +38,6 @@ const LIMITE = 180
 const SOBE = 36
 /** altura de um número com o contorno */
 const LINHA = 9
-const GRANDE = { familia: 'Jersey 10', corpo: 20, altura: 15 } as const
 /** sobe sem frear: freando, a fila de um clique rápido se amontoa lá em cima */
 const alturaDe = (n: Numero): number => n.y - n.sobe * n.vida
 const ac = (a: number, b: number): number => a + Math.random() * (b - a)
@@ -75,6 +74,11 @@ export class Particulas {
         cor: cores[Math.floor(Math.random() * cores.length)], vx: ac(-70, 70) * forca, vy: ac(-90, 10) * forca, g: 210, total: ac(0.35, 0.7),
       })
     }
+  }
+
+  /** Tem manchete na tela? */
+  get gritando(): boolean {
+    return this.numeros.some((n) => n.grande)
   }
 
   /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. */

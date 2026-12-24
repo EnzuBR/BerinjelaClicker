@@ -1,6 +1,6 @@
 // Liga o que acontece no jogo ao que se ouve.
 import { PORTAS } from '../dados/missoes'
-import { atoDaRegiao } from '../dados/regioes'
+import { atoDaRegiao, naCasaDela } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import type { EventoLuta } from '../jogo/luta'
 import type { EventoJogo, Jogo } from '../jogo/motor'
@@ -68,7 +68,8 @@ export function sonorizar(jogo: Jogo, som: Som): void {
         }
         break
       }
-      case 'lutaDecidida': if (ev.resultado !== 'paz' && jogo.luta?.truque !== 'ultima') som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
+      // na casa dela, ganhar é em silêncio
+      case 'lutaDecidida': if (!naCasaDela(jogo.luta!.regiao)) som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
       case 'raposa': som.efeito('raposa'); break
       case 'panetone': som.efeito(ev.ganhou ? 'skin' : ev.valor ? 'garfada' : 'mole'); break
       case 'anoNovo':
@@ -87,10 +88,10 @@ export function sonorizar(jogo: Jogo, som: Som): void {
     }
   })
 
-  // tique nos cinco segundos finais da batalha
+  // tique nos cinco segundos finais da batalha. Com a conta na mesa o relógio dispara, e ele junto
   window.setInterval(() => {
     const l = jogo.luta
-    if (!l || l.fim || !l.correndo || l.tempo > 5) { segundo = 99; return }
+    if (!l || l.fim || !l.correndo || (l.tempo > 5 && !l.alvos.some((a) => a.tipo === 'conta'))) { segundo = 99; return }
     const s = Math.ceil(l.tempo)
     if (s !== segundo) som.efeito('tempoAcabando')
     segundo = s

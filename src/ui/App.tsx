@@ -46,8 +46,7 @@ function quemChama(): Aba | null {
   const e = app.jogo.e
   if (missaoAtual(e).aba === 'skins') return 'skins'
   if (e.regioes >= QTD_REGIOES || app.jogo.luta || !PORTAS.batalha.aberta(e)) return null
-  const d = app.jogo.veredito()
-  return d === 'moleza' || d === 'parelho' ? 'batalha' : null
+  return app.jogo.veredito().chama ? 'batalha' : null
 }
 
 const CONTA: Partial<Record<Aba, [uma: string, varias: string]>> = { horta: ['melhoria pra comprar', 'melhorias pra comprar'], trofeus: ['novo', 'novos'], mais: ['novidade', 'novidades'] }
@@ -183,7 +182,10 @@ function useEmbalo(): void {
       const agora = performance.now()
       // no meio dela só o "Fugir" espera: comprar correndo faz parte. No primeiro instante a banca também, que ela acabou de virar horta
       if (luta && !luta.fim && luta.decorrido > 0.6 && !(ev.target as Element).closest('.luta-base')) return
-      if (!embalo.vale(agora) || agora - saiu < 300) segurar(ev)
+      if (embalo.vale(agora) && agora - saiu >= 300) return
+      segurar(ev)
+      // o botão mostra que sentiu, e que ainda não é a hora
+      if (!calmo()) (ev.target as Element).closest('.botao')?.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }], { duration: 160, easing: 'steps(2, jump-none)' })
     }
     window.addEventListener('pointerdown', bateu, true)
     window.addEventListener('keydown', bateu, true)

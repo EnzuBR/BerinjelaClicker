@@ -5,12 +5,11 @@
 //   npm run simular -- inicio     linha do tempo dos primeiros minutos
 import { readFileSync, writeFileSync } from 'node:fs'
 import { CONSTRUCOES } from '../src/dados/construcoes'
-import { GENES } from '../src/dados/genetica'
 import { MELHORIAS } from '../src/dados/melhorias'
-import { REGIOES } from '../src/dados/regioes'
-import { aplicarGenesDeInicio, replantar, sementesDoReplantio } from '../src/jogo/campanha'
+import { DUREZA, REGIOES } from '../src/dados/regioes'
+import { sementesDoReplantio } from '../src/jogo/campanha'
 import { curto, duracao } from '../src/jogo/numeros'
-import { ALVOS_MIN, calibrar, guardaRoupa, simularCampanha, type Resultado } from '../src/jogo/robo'
+import { ALVOS_MIN, calibrar, guardaRoupa, replantarPlantando, simularCampanha, type Resultado } from '../src/jogo/robo'
 
 const quer = (nome: string): boolean => process.argv.includes(nome)
 const n = (v: number): string => (v < 1e5 ? String(v) : v.toExponential().replace('e+', 'e'))
@@ -23,6 +22,7 @@ if (quer('calibrar')) {
   for (const m of MELHORIAS) if (m.exige.regioes) console.log(`  ${m.id.padEnd(18)} ${n(m.custo)}`)
   console.log('regiões')
   for (const g of REGIOES) console.log(`  ${g.id.padEnd(12)} hp: [${g.hp.map(n).join(', ')}]`)
+  console.log(`dureza dos ciclos: ${JSON.stringify(DUREZA)}`)
   if (quer('gravar')) gravar()
 }
 
@@ -39,7 +39,10 @@ function trocar(arquivo: string, trocas: [RegExp, string][]): void {
 
 function gravar(): void {
   trocar('construcoes.ts', CONSTRUCOES.map((c) => [new RegExp(`(id: '${c.id}'[\\s\\S]*?custo: )[\\d.e]+, producao: [\\d.e]+(,)`), `${n(c.custo)}, producao: ${n(c.producao)}`]))
-  trocar('regioes.ts', REGIOES.map((g) => [new RegExp(`(id: '${g.id}', nome: '[^']*', lugar[\\s\\S]*?hp: \\[)[^\\]]*(\\])`), g.hp.map(n).join(', ')]))
+  trocar('regioes.ts', [
+    ...REGIOES.map((g): [RegExp, string] => [new RegExp(`(id: '${g.id}', nome: '[^']*', lugar[\\s\\S]*?hp: \\[)[^\\]]*(\\])`), g.hp.map(n).join(', ')]),
+    [/(DUREZA: \[number, number\]\[\] = \[).*(\]\n)/, DUREZA.map((par) => `[${par.join(', ')}]`).join(', ')],
+  ])
   trocar('melhorias.ts', MELHORIAS.filter((m) => m.exige.regioes).map((m) => {
     const num = m.id.split('_')[1]
     if (m.id.startsWith('pesticida')) return [new RegExp(`(pesticida\\(${num}, '[^']*', )[\\d.e]+(, \\d+\\),)`), n(m.custo)]
@@ -52,15 +55,15 @@ function gravar(): void {
 }
 
 function mostrar(r: Resultado): void {
-  console.log('\nregião          alvo      chegou    prod/s       clique       chefe        construções')
+  console.log('\nregião          alvo      chegou    prod/s       clique       chefe        apanhou  construções')
   r.regioes.forEach((t, i) => {
     console.log(
-      `${String(i + 1).padStart(2)} ${REGIOES[i].id.padEnd(12)} ${duracao(ALVOS_MIN[i] * 60).padEnd(9)} ${duracao(t.tempo).padEnd(9)} ${curto(t.producao).padEnd(12)} ${curto(t.clique).padEnd(12)} ${curto(REGIOES[i].hp[3]).padEnd(12)} ${t.construcoes.join(' ')}`,
+      `${String(i + 1).padStart(2)} ${REGIOES[i].id.padEnd(12)} ${duracao(ALVOS_MIN[i] * 60).padEnd(9)} ${duracao(t.tempo).padEnd(9)} ${curto(t.producao).padEnd(12)} ${curto(t.clique).padEnd(12)} ${curto(t.hp).padEnd(12)} ${String(r.derrotas[i]).padEnd(8)} ${t.construcoes.join(' ')}`,
     )
   })
   const e = r.estado
   console.log(`fim: ${duracao(e.tempoCiclo)}, colhidas ${curto(e.colhidas)} (${e.colhidas.toExponential(2)}), melhorias ${e.melhorias.length}/${MELHORIAS.length}`)
-  console.log(`compras ${r.compras}, derrotas ${r.derrotas}, maior espera na 1ª hora ${duracao(r.maiorEspera1h)}, depois ${duracao(r.maiorEsperaDepois)}`)
+  console.log(`compras ${r.compras}, derrotas pra capanga ${r.tropecos}, maior espera na 1ª hora ${duracao(r.maiorEspera1h)}, depois ${duracao(r.maiorEsperaDepois)}`)
   console.log(`missões ${e.missao}, conquistas ${e.conquistas.length}, sementes ${sementesDoReplantio(e)}`)
   console.log(`gemas ${curto(r.gemas.reduce((a, [, n]) => a + n, 0))}, skins da loja aos ${guardaRoupa(r.gemas).map((t) => duracao(t)).join(', ')}`)
 }
@@ -72,14 +75,7 @@ for (const semente of quer('ciclos') || quer('inicio') ? [7] : [7, 21, 99, 5, 6]
   mostrar(r)
   if (!quer('ciclos')) continue
   for (let c = 2; c <= 8; c++) {
-    const n = replantar(r.estado)
-    for (const g of [...GENES].sort((a, b) => a.custo - b.custo)) {
-      if (!n.genes.includes(g.id) && n.sementes >= g.custo) {
-        n.sementes -= g.custo
-        n.genes.push(g.id)
-      }
-    }
-    aplicarGenesDeInicio(n)
+    const n = replantarPlantando(r.estado)
     console.log(`\n===== ciclo ${c}: ${n.sementesTotais} sementes, genes ${n.genes.join(', ')}`)
     r = simularCampanha({ semente: semente + c, estado: n })
     mostrar(r)

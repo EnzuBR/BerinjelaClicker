@@ -13,7 +13,7 @@ import * as eco from './economia'
 import { DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
-import { armas, palpite, type Dificuldade } from './palpite'
+import { armas, palpite, type Palpite } from './palpite'
 
 export type EfeitoDourado = TipoBonus | 'achado' | 'chuva'
 
@@ -110,6 +110,10 @@ const FECHAMENTO = 1.5
 /** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
 const ESPERA_VITORIA = 6
 const ESPERA_DERROTA = 9
+/** o toque que passou a última fala não vale como golpe */
+const SEM_QUERER = 0.4
+/** segundos pra quem volta no meio da briga se achar */
+const RESPIRO = 3
 /** segundos de sossego na fazenda até alguém bater na porteira */
 const SOSSEGO = { chegou: 4, venceu: 15, perdeu: 40 }
 
@@ -124,6 +128,8 @@ export class Jogo {
   noTitulo = true
   /** a fazenda está à vista? Com outra página por cima dela a dourada e a visita esperam */
   olhando = true
+  /** segundos até a briga voltar a andar, pra quem estava fora */
+  respiro = 0
   private ouvintes = new Set<(ev: EventoJogo) => void>()
   private naTela: Luta | null = null
   private fechando = 0
@@ -137,7 +143,7 @@ export class Jogo {
   /** segundos que a fazenda já rendeu atrás do título: a raposa não cobra de novo por eles */
   private naCapa = 0
   private proximoPingo = 1
-  private feito: { chave: string; ate: number; d: Dificuldade } | null = null
+  private feito: { chave: string; ate: number; d: Palpite } | null = null
   readonly r: Sorteio
   readonly agora: () => number
 
@@ -180,6 +186,7 @@ export class Jogo {
       if (!this.fila.some((o) => DA_HISTORIA.has(o.tipo))) this.e.historia = null
     }
     if (c?.tipo === 'final') this.fila.unshift({ tipo: 'replantio' })
+    if (c?.tipo === 'ausencia' || c?.tipo === 'semVigia') this.retomarLuta()
     this.avisar({ tipo: 'cena' })
   }
 
@@ -206,6 +213,7 @@ export class Jogo {
       return
     }
     this.naCapa = 0
+    e.cerco += dt
     if (this.luta) {
       if (visivel && !this.cena) this.passarLuta(Math.min(dt, 0.1), f)
     } else if (!this.cena) {
@@ -289,7 +297,7 @@ export class Jogo {
     if (this.cena || this.noTitulo) return
     const e = this.e
     if (this.luta) {
-      if (this.luta.fim) return
+      if (!this.valendo) return
       e.contadores.cliques++
       e.cliquesCiclo++
       if (x === undefined || y === undefined) cliqueLuta(this.luta, LUGAR.chefe, 130, this.ajuda(eco.forca(e)), null)
@@ -317,7 +325,7 @@ export class Jogo {
       else if ((this.panetone ?? FATIAS) < FATIAS) this.comerPanetone()
       return
     }
-    if (this.luta.fim) return
+    if (!this.valendo) return
     const alvo = alvoUrgente(this.luta)
     if (!alvo) return
     this.e.contadores.cliques++
@@ -382,13 +390,24 @@ export class Jogo {
   }
 
   // ---------------------------------------------------------------- batalha
+  /** Clique na briga conta agora? */
+  private get valendo(): boolean {
+    const l = this.luta
+    return l !== null && !l.fim && l.decorrido >= SEM_QUERER && this.respiro <= 0
+  }
+
+  /** A pessoa voltou e a briga estava no meio: ela conta até três antes de continuar. */
+  retomarLuta(): void {
+    if (this.luta && !this.luta.fim) this.respiro = RESPIRO
+  }
+
   /** Quanto a próxima briga está ao alcance. A conta joga a batalha seis vezes, então só é refeita a cada segundo e meio. */
-  veredito(): Dificuldade {
+  veredito(): Palpite {
     const e = this.e
     const chave = `${e.ciclo}|${e.regioes}|${e.etapa}`
     const agora = e.contadores.tempo
     if (this.feito?.chave === chave && agora < this.feito.ate) return this.feito.d
-    const d = palpite(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), armas(e), e.ritmo)
+    const d = palpite(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), armas(e), e.ritmo, e.apanhou)
     this.feito = { chave, ate: agora + 1.5, d }
     return d
   }
@@ -416,6 +435,7 @@ export class Jogo {
     this.pingos = []
     this.fechando = 0
     this.contaAgora = 0
+    this.respiro = 0
     e.contadores.batalhas++
     this.luta = novaLuta(e.regioes, e.etapa, campanha.vidaInimigo(e, e.regioes, e.etapa), eco.forca(e).tempoLuta)
     this.avisar({ tipo: 'lutaComecou', regiao: e.regioes, etapa: e.etapa, apresentado })
@@ -431,8 +451,7 @@ export class Jogo {
     this.sossego -= dt
     // uma coisa de cada vez: quem está correndo atrás da dourada não quer briga
     if (this.sossego > 0 || this.dourada || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
-    const d = this.veredito()
-    if (d !== 'moleza' && d !== 'parelho' && e.missao !== MISSAO_GUERRA) return
+    if (!this.veredito().chama && e.missao !== MISSAO_GUERRA) return
     this.visita = { regiao: e.regioes, etapa: e.etapa, idade: 0 }
     this.avisar({ tipo: 'visita', regiao: e.regioes, etapa: e.etapa })
   }
@@ -462,7 +481,7 @@ export class Jogo {
       emitir: (ev) => {
         const c = e.contadores
         if (ev.tipo === 'golpe' && ev.critico) c.criticos++
-        else if (ev.tipo === 'toin') c.toins++
+        else if (ev.tipo === 'toin' && this.luta?.truque !== 'halter') c.toins++ // a conta é da frigideira
         else if (ev.tipo === 'estouro') c.tomates++
         else if (ev.tipo === 'aviaoCaiu') c.avioes++
         this.avisar({ tipo: 'luta', ev })
@@ -472,6 +491,10 @@ export class Jogo {
 
   private passarLuta(dt: number, f: eco.Forca): void {
     const l = this.luta!
+    if (this.respiro > 0) {
+      this.respiro -= dt
+      return
+    }
     if (!l.fim) {
       passoLuta(l, dt, this.ajuda(f))
       if (l.alvos.some((a) => a.tipo === 'conta')) {
@@ -500,7 +523,11 @@ export class Jogo {
     const e = this.e
     const venceu = l.fim === 'vitoria'
     const premio = venceu ? campanha.vencerBatalha(e).premio : { berinjelas: 0, gemas: 0 }
-    if (!venceu) e.contadores.derrotas++
+    if (!venceu) {
+      e.contadores.derrotas++
+      e.apanhou++
+      this.feito = null // o que era hora de chamar deixou de ser
+    }
     if (!l.chefe && l.decorrido > 5) {
       // cada um clica no seu ritmo. Quem brigou com preguiça porque era moleza não ficou mais lento: descer pesa menos
       const medido = limitar(l.cliques / l.decorrido, 3, 12)

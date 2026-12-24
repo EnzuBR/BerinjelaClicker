@@ -34,9 +34,11 @@ Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é 
 - Skin nunca mexe em número.
 - Gema só serve pra comprar skin. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
-Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de quatro horas e meia a oito horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de catorze. Gente de verdade demora um pouco mais.
+Os custos e as vidas não foram chutados. `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
 
 `calibrar` mede com um robô de ritmo comum, mas o jogo tem que servir pra quem clica devagar e pra quem é fera. Depois de mexer, vale conferir os dois, que os testes também jogam.
+
+Perto do fim de cada região a horta quase para de crescer, porque o que tinha pra comprar já foi comprado. Pra isso existe o cerco: quem está na vez perde 1% da resistência por minuto de jogo, até sobrar 40%, e o próximo chega inteiro. O narrador conta a regra uma vez, e a ficha da briga mostra quanto já caiu. Antes dele, quem clicava devagar ficava parado na última cozinha por mais de dez horas.
 
 ## Os chefes
 
@@ -46,9 +48,9 @@ Cada chefe tem um truque só, que dá pra vencer com um dedo. Quem ensina é o d
 |---|---|---|
 | Cozinha | Dona Neide | levanta a frigideira, e aí é hora de parar |
 | Feira | Seu Osvaldo | joga fruta, que volta nele se levar um clique no ar |
-| Boteco | Garçom Jair | traz a conta, que acelera o relógio até ser paga |
-| Restaurante | Chef Gaston | se cobre de espuma |
-| Academia | Kléber Fit | abre a guarda quando levanta a barra |
+| Boteco | Garçom Jair | traz a conta, que acelera o relógio até ser paga, e dá troco |
+| Restaurante | Chef Gaston | se cobre de espuma, que amortece os golpes e a fazenda |
+| Academia | Kléber Fit | abre a guarda quando levanta a barra, e com ela embaixo só as pernas ficam de fora |
 | Estúdio | Os Três Jurados | só um está com a luz acesa |
 | Agro | Rei do Agro | manda um avião em cima da fazenda |
 | Brasília | Deputado Alcatra | tem imunidade até carimbarem os papéis na ordem |
@@ -57,15 +59,18 @@ Cada chefe tem um truque só, que dá pra vencer com um dedo. Quem ensina é o d
 | Cúpula | Madame Fouet | põe propostas em votação, e tem que ler |
 | A última | Dona Neide | você já conhece |
 
-Ninguém ganha só martelando, e ninguém fica só assistindo:
+A Dona Neide perdoa quem só martela, que ela é a primeira. Do segundo chefe em diante, sem o truque não passa nem quem tem um terço a mais de força, e um teste confere isso. Também ninguém fica só assistindo:
 
+- Quem está atrás de ferro não abre a guarda enquanto estiver apanhando. Parou de bater, ele abre.
 - Na escaramuça aparece um ponto fraco, sempre longe de onde a mão está, porque no celular o dedo tapa o que nasce perto dele. Acertar um atrás do outro vale cada vez mais.
 - Na metade da vida o chefe aperta o passo, e não volta atrás nem se curando.
 - Na Dona Neide, o segundo depois que a frigideira baixa vale o dobro.
 
-"Moleza", "Parelho" e "Difícil" não saem de uma conta. O jogo simula seis brigas no ritmo de quem está jogando, com tempo de reação e tudo, e diz no que deu.
+O veredito, de "Moleza" a "Nem tenta", não sai de uma conta. O jogo simula seis brigas no ritmo de quem está jogando, com tempo de reação e tudo, e diz no que deu. Ele aparece na ficha e na placa que a visita segura quando vem chamar.
 
-Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha.
+Apanhar cresce com a história. Quem joga bem perde uma vez ou nenhuma de cada chefe do bairro, umas duas de cada chefe do mundo, e no Brasil fica no meio. Quem regula é a hora do convite (`CHAMA`, em `src/jogo/palpite.ts`): no bairro o chefe só vem quando o jogo ganhou cinco das seis brigas simuladas, e no mundo basta uma. Depois de apanhar, a pessoa cresce mais um pouco antes de ser chamada de novo. Lutar antes da hora sempre pode.
+
+Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha. Quem trocou de aba no meio da briga volta com a contagem de três antes de ela continuar. E na última cozinha ninguém comemora.
 
 ## O que aparece na tela, e quando
 
@@ -106,7 +111,7 @@ Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta 
 
 ## O replantio
 
-Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes. A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Cada ciclo tem dois números (`DUREZA`), um pra história toda e outro só pra última cozinha, onde não tem construção nova pra estrear. O `calibrar` acha os dois jogando com quem não plantou gene nenhum, porque escolher mal não pode fazer o segundo ciclo durar mais que o primeiro. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
 
 ## Escrevendo texto novo
 

@@ -146,7 +146,7 @@ export class Palco {
     }
     const o: Toque = this.fazenda.tocar(x, y, this.visao())
     if (o === 'dourada') jogo.pegarDourada()
-    else if (o === 'visita') jogo.lutar()
+    else if (o === 'visita') { if (!this.fazenda.apressar(jogo.visita!)) jogo.lutar() }
     else if (o === 'placa') jogo.lerPlaca()
     else if (o === 'raposa') jogo.cutucarRaposa()
     else if (o === 'panetone') jogo.comerPanetone()

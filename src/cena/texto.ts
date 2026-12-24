@@ -3,6 +3,9 @@ import { novaTela, type Pincel, type Tela } from './atlas'
 
 const guardados = new Map<string, Tela>()
 
+/** A letra do título, pra palavra que vale a tela inteira. */
+export const GRANDE = { familia: 'Jersey 10', corpo: 20, altura: 15 } as const
+
 interface Estilo {
   cor?: string
   contorno?: string | null

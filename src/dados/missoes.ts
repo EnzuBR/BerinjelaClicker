@@ -52,7 +52,7 @@ export const MISSOES: Missao[] = [
   derrotar(1, 'Derrote o Seu Osvaldo'),
   ter('kombi', 5, 300, 'Tenha 5 Kombis da Colheita'),
   mais('cliques', 500, 300, 'Dê mais 500 cliques'),
-  { texto: 'Produza 5.000 por segundo', premio: 300, alvo: 5000, quanto: (e) => producaoBase(e) },
+  { texto: 'Produza 6.000 por segundo', premio: 300, alvo: 6000, quanto: (e) => producaoBase(e) },
   derrotar(2, 'Derrote o Garçom Jair'),
   placa,
   comprar('grito_de_guerra', 300, 'Compre o Grito de Guerra'),

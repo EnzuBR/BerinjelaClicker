@@ -64,7 +64,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Chega de banho-maria!',
       recado: 'A Dona Neide mandou te buscar. Traga azeite.',
     },
-    tempo: 45, hp: [280, 800, 1050, 2400],
+    tempo: 45, hp: [280, 800, 1050, 2500],
   },
   {
     id: 'feira', nome: 'Feira de Domingo', lugar: 'Do outro lado da rua', ato: 1, cenario: 'feira',
@@ -75,14 +75,14 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Seu Osvaldo', artigo: 'o', titulo: 'Feirante de terceira geração', truque: 'tomates', sprite: 'osvaldo_normal',
-      dica: 'Clique nas frutas no ar antes que acertem {a} {n}. Elas voltam pro dono.',
+      dica: 'Clique nas frutas que ele jogar antes que acertem {a} {n}. Elas voltam pro dono.',
       antes: [c('Olha {a} {l}! Olha {a} {l} fresquinh{a}!'), b('Fresquinha é a sua barraca, seu Osvaldo.', 'brava'), c('{Ela} fala?! Então é dois por cinco!')],
       depois: [c('Leva tudo. Já era hora da xepa mesmo.', 'osvaldo_ferida'), b('Quem tem caule é amigo! Soltem os tomates também!', 'contente'), n('Os tomates choraram. Era só molho, mas valeu a intenção.')],
       vence: '{Freguesa brava é freguesa|Freguês bravo é freguês} que volta!',
       furia: 'Levou uma, leva duas!',
       recado: 'O Osvaldo quer te ver. Ele tá juntando fruta.',
     },
-    tempo: 45, hp: [3800, 5500, 6700, 18000],
+    tempo: 45, hp: [4000, 5600, 6700, 27000],
   },
   {
     id: 'boteco', nome: 'Boteco do Jair', lugar: 'Na esquina, desde sempre', ato: 1, cenario: 'boteco',
@@ -93,14 +93,14 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Garçom Jair', artigo: 'o', titulo: '15 anos fingindo que não viu', truque: 'conta', sprite: 'jair_normal',
-      dica: 'Chegou a conta, o tempo voa. Clique 3 vezes nela pra pagar logo.',
+      dica: 'Quando chegar a conta, o tempo voa. Clique 3 vezes nela pra pagar, e o troco vem em segundos.',
       antes: [b('Garçom! Ô, garçom! GARÇOM!', 'brava'), c('Já vou.'), n('Ele não foi.')],
       depois: [c('Saindo a saideira.', 'jair_ferida'), b('Põe na conta.', 'contente'), c('Que conta? ...Ah, maldita.', 'jair_ferida'), n('O bar passou a servir só água. A revolução bebeu mesmo assim.')],
       vence: 'Quer que embrulhe a derrota pra viagem?',
       furia: 'Faltou cobrar os 10%.',
       recado: 'O Jair vai te atender. É sério dessa vez.',
     },
-    tempo: 45, hp: [34000, 58000, 76000, 1.3e5],
+    tempo: 45, hp: [35000, 59000, 79000, 2e5],
   },
   {
     id: 'restaurante', nome: 'Le Berinjéle', lugar: 'O último da rua, e o mais caro', ato: 1, cenario: 'restaurante',
@@ -118,7 +118,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mais espuma! É conceitual!',
       recado: 'O chef te espera. Com reserva, claro.',
     },
-    tempo: 50, hp: [2.5e5, 6.5e5, 1.1e6, 1.6e6],
+    tempo: 50, hp: [2.2e5, 4.4e5, 1.1e6, 1.6e6],
   },
   {
     id: 'academia', nome: 'Academia Corpo & Marmita', lugar: 'Sul e Sudeste', ato: 2, cenario: 'academia',
@@ -129,14 +129,14 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Kléber Fit', titulo: '1,2 milhão de seguidores, zero carboidrato', truque: 'halter', sprite: 'kleber_alto',
-      dica: 'Barra no alto, guarda aberta: vale o triplo. Barra embaixo, vale metade.',
+      dica: 'Barra no alto, bata no peito: vale o triplo. Barra embaixo, só as pernas sentem.',
       antes: [c('Bora, família! Hoje é dia de picar legume!'), b('Você come a gente com frango há nove anos, Kléber.', 'brava'), c('Proteína não tem sentimento, guerreir{a}.', 'kleber_baixo')],
       depois: [c('Falhou o braço. Falhou tudo.', 'kleber_ferida'), b('Quer um emprego?', 'feliz'), c('Com carteira assinada?', 'kleber_ferida'), b('Claro que não.', 'malvada'), n('A primeira contratação do novo regime. Kléber seguiu comendo de marmita. Ninguém perguntou o que tinha dentro.')],
       vence: 'Descansa um minuto e volta. Eu conto.',
       furia: 'Só mais uma. Só mais uma. Só mais uma.',
       recado: 'O Kléber tá aquecendo. É o quarto aquecimento.',
     },
-    tempo: 50, hp: [4.9e6, 1.2e7, 1.7e7, 5.3e7],
+    tempo: 50, hp: [6.1e6, 1.8e7, 2.6e7, 6.1e7],
   },
   {
     id: 'estudio', nome: 'Reality Panela Quente', lugar: 'Nordeste, ao vivo', ato: 2, cenario: 'estudio',
@@ -147,14 +147,14 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Os Três Jurados', titulo: 'Lágrima, Berro e Jejum', truque: 'jurados', sprite: 'jurado_berro',
-      dica: 'Clique só no jurado com a luz acesa. No errado, você é REPROVAD{A}.',
+      dica: 'Clique só no jurado com a luz acesa. No errado, você é REPROVAD{A} e eles se curam.',
       antes: [c('Esse prato me lembrou a minha avó.', 'jurado_lagrima', 'Lágrima'), c('TÁ CRU! TÁ VIVO! TÁ FALANDO!', 'jurado_berro', 'Berro'), c('Eu não como.', 'jurado_jejum', 'Jejum'), b('Meu prato de hoje são vocês.', 'malvada')],
       depois: [c('VOCÊ... TEM... TÉCNICA!', 'jurado_berro', 'Berro'), b('Apaga a luz do palco. Agora só tem um canal.', 'malvada'), n('A audiência foi de 100%. As outras emissoras concordaram em fechar.')],
       vence: 'VOCÊ ESTÁ ELIMINAD{A}! Volta depois do comercial!',
       furia: 'TROCA A LUZ! TROCA! TROCA!',
       recado: 'Os jurados te chamaram. Leva lenço.',
     },
-    tempo: 50, hp: [8.1e7, 1.4e8, 2e8, 5.4e8],
+    tempo: 50, hp: [2.1e8, 3.6e8, 5.3e8, 8.9e8],
   },
   {
     id: 'agro', nome: 'Fazenda do Rei do Agro', lugar: 'Norte e Centro-Oeste', ato: 2, cenario: 'agro',
@@ -165,14 +165,14 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Rei do Agro', artigo: 'o', titulo: 'Dono até onde a vista cansa', truque: 'aviao', sprite: 'agro_normal',
-      dica: 'Derrube o avião com 4 cliques. Se ele passar, sua fazenda para de atacar.',
+      dica: 'Derrube o avião com 4 cliques. Se ele passar, você fica tont{a} e sua fazenda para de atacar.',
       antes: [c('Sabe quanto rende um hectare de {l}, moç{a}?'), b('Sei. Eu nasci num.', 'neutra'), c('Então sabe que quem manda é quem tem a terra.'), b('Sei. Por isso eu vim.', 'brava')],
       depois: [c('E o que você vai fazer com tudo isso?', 'agro_ferida'), b('A mesma coisa. Só que maior.', 'malvada'), n('As plantas comemoraram a noite toda. De manhã, a sirene tocou no horário de sempre.')],
       vence: 'Aqui, legume só levanta pra ir pro caminhão.',
       furia: 'Eu tenho outro avião. Tenho doze.',
       recado: 'O patrão vem aí. De avião, que é mais perto.',
     },
-    tempo: 55, hp: [2.8e9, 5.8e9, 9.4e9, 3.9e10],
+    tempo: 55, hp: [6.7e9, 2.2e10, 4.2e10, 1.6e11],
   },
   {
     id: 'brasilia', nome: 'CPI {da} {L}', lugar: 'Brasília', ato: 2, cenario: 'brasilia',
@@ -190,7 +190,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Mudou a norma. Agora são quatro vias.',
       recado: 'O deputado vai te receber. Traga três vias.',
     },
-    tempo: 60, hp: [3.9e10, 1.7e11, 2.4e11, 1.1e12],
+    tempo: 60, hp: [5e11, 7.9e11, 1.7e12, 4.1e12],
   },
   {
     id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
@@ -207,7 +207,7 @@ export const REGIOES: Regiao[] = [
       vence: 'Volte sempre! Sua senha é o número DOIS!',
       recado: 'O Tio Combo te chamou. Acho que é promoção.',
     },
-    tempo: 60, hp: [2.7e12, 8.9e12, 1.7e13, 5.4e13],
+    tempo: 60, hp: [2e13, 6.8e13, 8.4e13, 2.5e14],
   },
   {
     id: 'vilarejo', nome: 'Vilarejo da Nonna', lugar: 'Itália', ato: 3, cenario: 'vilarejo',
@@ -220,12 +220,12 @@ export const REGIOES: Regiao[] = [
       nome: 'La Nonna', titulo: 'Inventou a parmigiana. É pessoal.', truque: 'mangia', sprite: 'nonna_normal',
       dica: 'MANGIA! Limpe o prato (10 cliques) antes que ela fique orgulhosa e se cure.',
       antes: [c('Você está magrinh{a}.'), b('Eu vim tomar o seu país.', 'neutra'), c('Primeiro come.')],
-      depois: [c('Ninguém nunca recusou a terceira porção.', 'nonna_ferida'), b('Queimem a receita.', 'vazia'), c('Está na minha cabeça, {figlia|figlio}.', 'nonna_ferida'), n('Foi a primeira vez que {a} {n} não soube o que responder. O jornal não publicou.')],
+      depois: [c('Ninguém nunca ficou de pé depois da terceira porção.', 'nonna_ferida'), b('Queimem a receita.', 'vazia'), c('Está na minha cabeça, {figlia|figlio}.', 'nonna_ferida'), n('Foi a primeira vez que {a} {n} não soube o que responder. O jornal não publicou.')],
       vence: 'Viu? De barriga vazia não se faz guerra.',
       furia: 'Já limpou? Então repete.',
       recado: 'A Nonna mandou entrar. E mandou comer.',
     },
-    tempo: 60, hp: [2.9e14, 6.4e14, 8.2e14, 2e15],
+    tempo: 60, hp: [1.2e15, 3.5e15, 4.3e15, 1.1e16],
   },
   {
     id: 'cupula', nome: 'Cúpula Mundial dos Chefs', lugar: 'O resto do mundo', ato: 3, cenario: 'cupula',
@@ -243,7 +243,7 @@ export const REGIOES: Regiao[] = [
       furia: 'Votação em regime de urgência.',
       recado: 'A Madame abriu a sessão. A pauta é você.',
     },
-    tempo: 60, hp: [1.3e16, 3.3e16, 4.1e16, 1.1e17],
+    tempo: 60, hp: [7.6e16, 1.8e17, 2.2e17, 8.7e17],
   },
   {
     id: 'ultima', nome: 'A Última Cozinha', lugar: 'Rua das Abobrinhas, 24', ato: 3, cenario: 'ultima_cozinha',
@@ -259,11 +259,15 @@ export const REGIOES: Regiao[] = [
       depois: [n('E, por fim, se fez {a} {l}.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
-    tempo: 60, hp: [6.1e16, 7.3e16, 8.8e16, 4e17],
+    tempo: 60, hp: [2.5e17, 1.2e18, 1.4e18, 4.4e18],
   },
 ]
 
 export const QTD_REGIOES = REGIOES.length
+/** Na última cozinha ninguém comemora vitória nenhuma. */
+export const naCasaDela = (regiao: number): boolean => regiao === QTD_REGIOES - 1
+/** Quanto a resistência engrossa em cada ciclo, no meio do caminho e na última cozinha. Do 6º em diante é sempre igual. Também sai da calibração. */
+export const DUREZA: [number, number][] = [[1, 1], [2.5, 1.2], [5.6, 2.4], [6.6, 5], [8, 6.3], [39, 12]]
 export const TEMPO_ESCARAMUCA = 30
 
 export const NOME_ATO: Record<1 | 2 | 3, string> = { 1: 'O Bairro', 2: 'O Brasil', 3: 'O Mundo' }
@@ -274,10 +278,10 @@ export const PROPOSTAS: { texto: string; boa: boolean }[] = [
   { texto: 'Confiscar o relógio {da ré|do réu}', boa: false },
   { texto: 'Cortar 5 segundos da defesa', boa: false },
   { texto: 'Declarar jiló patrimônio e perder tempo com isso', boa: false },
-  { texto: 'Pausa de 5 segundos pro cafezinho (deles)', boa: false },
+  { texto: 'Pausa pro cafezinho, descontada do tempo {da ré|do réu}', boa: false },
   { texto: 'Ler a ata inteira em voz alta', boa: false },
   { texto: 'Minuto de silêncio pelo último nhoque', boa: false },
   { texto: 'Dar mais 4 segundos {à ré|ao réu}', boa: true },
   { texto: 'Aplaudir {a ré|o réu} de pé', boa: true },
-  { texto: 'Servir a sobremesa antes', boa: true },
+  { texto: 'Servir a sobremesa {à ré|ao réu} primeiro', boa: true },
 ]

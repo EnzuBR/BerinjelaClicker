@@ -137,6 +137,7 @@ async function iniciar(): Promise<void> {
       // o aparelho dormiu com o jogo aberto: conta como ausência, não como jogo
       jogo.e.salvoEm = Date.now() - dt * 1000
       jogo.voltar()
+      jogo.retomarLuta()
     } else jogo.tick(dt, visivel)
     salvou += dt
     if (salvou >= 10 && !jogo.noTitulo) {
@@ -175,6 +176,7 @@ async function iniciar(): Promise<void> {
       return
     }
     const { quando, colhidas } = escondeu
+    jogo.retomarLuta()
     // um quadro depois: se o aparelho dormiu, quem conta é o bilhete da raposa
     requestAnimationFrame(() => {
       const mais = jogo.e.colhidasSempre - colhidas

@@ -96,7 +96,8 @@ export function Horta() {
 
       {(e.construcoes.reduce((a, b) => a + b, 0) >= HORTA_FEITA || e.regioes > 0 || e.ciclo > 1) && (
         <div class="lotes" role="group" aria-label="Quantas comprar por vez">
-          <span>Comprar</span>
+          {/* na tela larga dá pra comprar no meio da briga, e o placar saiu da frente dela */}
+          {jogo.luta ? <span class="lotes-saldo"><Sprite nome="i_berinjela" escala={1} /> {curto(e.berinjelas)}</span> : <span>Comprar</span>}
           {LOTES.map(([n, s]) => <button key={s} type="button" aria-pressed={ui.qtd === n} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); mudar({ qtd: n }) }}>{s}</button>)}
         </div>
       )}

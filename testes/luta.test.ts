@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
-import { alvoEm, alvoUrgente, cliqueLuta, ferir, LUGAR, novaLuta, passoLuta, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
+import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, forcaDaFazenda, LUGAR, novaLuta, passoLuta, TROCO, valorDoPonto, type Ajuda, type Alvo, type EventoLuta, type Luta } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
-import { COMUM, palpite, robozada } from '../src/jogo/palpite'
+import { armas as armasDe, COMUM, palpite, robozada, type Armas, type Dificuldade } from '../src/jogo/palpite'
+import { simularCampanha } from '../src/jogo/robo'
 
 const CHEFE = 3
 const regiao = (truque: string): number => REGIOES.findIndex((g) => g.chefe.truque === truque)
@@ -39,6 +40,15 @@ describe('batalha', () => {
     for (let t = 0; t < 4 && !l.alvos.length; t += 0.05) passoLuta(l, 0.05, a)
     return l.alvos[0]
   }
+
+  it('escaramuça: o primeiro ponto fraco espera o inimigo dizer a que veio', () => {
+    const { a } = montar('frigideira')
+    const l = novaLuta(0, 0, 1e6)
+    correr(l, a, APRESENTA - 0.2)
+    expect(l.alvos).toEqual([])
+    correr(l, a, 0.4)
+    expect(l.alvos).toHaveLength(1)
+  })
 
   it('escaramuça: acertar um ponto fraco atrás do outro vale cada vez mais, até deixar um passar', () => {
     const { a } = montar('frigideira')
@@ -93,11 +103,40 @@ describe('batalha', () => {
     expect(l.hpMax - l.hp).toBe(30)
   })
 
+  it('quem não para de bater em ferro não vê a guarda abrir. Só a primeira chefe perdoa', () => {
+    /** segundos martelando a guarda fechada, até ela abrir */
+    const martelar = (truque: string): { durou: number; l: Luta; a: Ajuda } => {
+      const { l, a, ev, ate } = montar(truque)
+      const fechada = truque === 'halter' ? 'baixo' : truque === 'ultima' ? 'velha_defesa' : 'defesa'
+      ate(() => l.pose === fechada)
+      let durou = 0
+      for (; durou < 6 && l.pose === fechada; durou += 0.05) {
+        passoLuta(l, 0.05, a)
+        noCorpo(l, a)
+      }
+      expect(l.hpMax - l.hp).toBeLessThan(l.hpMax * 0.01)
+      expect(ev.some((x) => x.tipo === 'toin')).toBe(true)
+      return { durou, l, a }
+    }
+    expect(martelar('frigideira').durou).toBeLessThan(2.5)
+    for (const truque of ['halter', 'ultima']) {
+      const { durou, l, a } = martelar(truque)
+      expect(durou, truque).toBeGreaterThanOrEqual(5.9)
+      // parou de insistir, abriu
+      correr(l, a, 1.4)
+      expect(l.fase, truque).toBe(truque === 'halter' ? 1 : 0)
+    }
+  })
+
   it('2. fruta no ar volta pro dono; fruta na cara atordoa', () => {
     const { l, a, ev, ate } = montar('tomates')
+    // na mão dele ainda não dá pra pegar
+    ate(() => l.alvos.length > 0)
+    expect(alvoEm(l, l.alvos[0].x, l.alvos[0].y)).toBeNull()
     ate(() => l.alvos.some((o) => o.idade > 0.5))
     const f = l.alvos[0]
     cliqueLuta(l, f.x, f.y, a)
+    expect(ev.find((x) => x.tipo === 'estouro')).toMatchObject({ fruta: f.dado })
     expect(l.hp).toBeLessThan(l.hpMax)
     ate(() => ev.some((x) => x.tipo === 'splat'))
     expect(l.atordoado).toBeGreaterThan(0)
@@ -106,32 +145,42 @@ describe('batalha', () => {
     expect(l.hp).toBe(hp)
   })
 
-  it('3. com a conta na mesa o tempo corre triplicado', () => {
+  it('3. com a conta na mesa o tempo corre triplicado, e quem paga recebe troco', () => {
     const { l, a, ate } = montar('conta')
     ate(() => l.alvos.length > 0)
     const t = l.tempo
     passoLuta(l, 1, a)
     expect(t - l.tempo).toBeCloseTo(3)
     const c = l.alvos[0]
+    const antes = l.tempo
     for (let i = 0; i < 3; i++) cliqueLuta(l, c.x, c.y, a)
     expect(l.alvos).toHaveLength(0)
+    expect(l.tempo - antes).toBeCloseTo(TROCO)
   })
 
-  it('4. espuma amortece o golpe', () => {
+  it('4. espuma amortece o golpe, e o da fazenda também', () => {
     const { l, a, ate } = montar('espuma')
+    expect(forcaDaFazenda(l)).toBe(1)
     ate(() => l.alvos.length >= 2)
     noCorpo(l, a)
     expect(l.hpMax - l.hp).toBeLessThan(10)
+    expect(forcaDaFazenda(l)).toBeLessThan(0.8)
   })
 
-  it('5. barra no alto vale o triplo', () => {
-    const { l, a, ate } = montar('halter')
+  it('5. barra no alto vale o triplo. Embaixo é ferro, e sobram as pernas', () => {
+    const { l, a, ev, ate } = montar('halter')
+    expect(l.pose).toBe('alto')
     noCorpo(l, a)
-    expect(l.hpMax - l.hp).toBe(5)
-    ate(() => l.pose === 'alto')
+    expect(l.hpMax - l.hp).toBe(30)
+    ate(() => l.pose === 'baixo')
     const hp = l.hp
-    noCorpo(l, a)
-    expect(hp - l.hp).toBe(30)
+    expect(noCorpo(l, a)).toBe(false)
+    expect(l.hp).toBe(hp)
+    expect(ev.at(-1)?.tipo).toBe('toin')
+    ate(() => l.alvos.some((o) => o.idade > 0))
+    const [perna] = l.alvos
+    cliqueLuta(l, perna.x, perna.y, a)
+    expect(hp - l.hp).toBe(40)
   })
 
   it('6. jurado errado aprova a vida dele', () => {
@@ -151,11 +200,13 @@ describe('batalha', () => {
     const { l, a, ev, ate } = montar('aviao')
     ate(() => ev.some((x) => x.tipo === 'veneno'))
     expect(l.fazendaParada).toBeGreaterThan(0)
-    ate(() => l.alvos.length > 0)
+    expect(forcaDaFazenda(l)).toBe(0)
+    expect(l.atordoado).toBeGreaterThan(0)
+    ate(() => l.alvos.length > 0 && l.atordoado <= 0)
     const hp = l.hp
     const v = l.alvos[0]
     for (let i = 0; i < 4; i++) cliqueLuta(l, v.x, v.y, a, v)
-    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.04)
+    expect(hp - l.hp).toBeCloseTo(l.hpMax * 0.055)
   })
 
   it('8. imunidade só cai com a papelada na ordem', () => {
@@ -337,20 +388,33 @@ describe('batalha', () => {
 })
 
 describe('palpite', () => {
-  const armas = (clique: number, ataque = 0) => ({ clique, ataque, critico: 0, tempo: 0, casca: false })
+  const ORDEM: Dificuldade[] = ['moleza', 'parelho', 'apertado', 'dificil', 'suicidio']
+  const armas = (clique: number, ataque = 0): Armas => ({ clique, ataque, critico: 0, tempo: 0, casca: false })
   it('vai de suicídio a moleza conforme a força', () => {
-    expect(palpite(0, CHEFE, 1e6, armas(1))).toBe('suicidio')
-    expect(palpite(0, CHEFE, 100, armas(50))).toBe('moleza')
-    const ordem = ['moleza', 'parelho', 'dificil', 'suicidio']
-    const notas = [600, 1200, 1800, 2400, 3600, 6000].map((hp) => ordem.indexOf(palpite(0, CHEFE, hp, armas(5, 20))))
+    expect(palpite(0, CHEFE, 1e6, armas(1))).toEqual({ nivel: 'suicidio', chama: false })
+    expect(palpite(0, CHEFE, 100, armas(50))).toEqual({ nivel: 'moleza', chama: true })
+    const notas = Array.from({ length: 70 }, (_, i) => ORDEM.indexOf(palpite(10, CHEFE, 800 * 1.04 ** i, armas(5, 20)).nivel))
     expect(notas).toEqual([...notas].sort((p, q) => p - q))
-    expect(new Set(notas).size).toBe(4)
+    expect(new Set(notas).size).toBe(5)
   })
   it('o veredito é pra quem está jogando: o mesmo chefe, com a mesma horta, é outro pra quem clica rápido', () => {
     const hp = REGIOES[0].hp[CHEFE]
     const f = armas(hp / REGIOES[0].tempo / 7, 10)
-    const nota = (cps: number): number => ['moleza', 'parelho', 'dificil', 'suicidio'].indexOf(palpite(0, CHEFE, hp, f, cps))
+    const nota = (cps: number): number => ORDEM.indexOf(palpite(0, CHEFE, hp, f, cps).nivel)
     expect(nota(11)).toBeLessThan(nota(4))
+  })
+  it('quem já apanhou só é chamado de novo quando cresceu', () => {
+    /** a maior vida com que o inimigo ainda vem chamar */
+    const chama = (regiao: number, apanhou: number): number => {
+      let maior = 0
+      for (let hp = 1000; hp < 1e4; hp *= 1.02) if (palpite(regiao, CHEFE, hp, armas(5, 20), COMUM.cps, apanhou).chama) maior = hp
+      return maior
+    }
+    for (const regiao of [4, 10]) expect(chama(regiao, 8), REGIOES[regiao].chefe.nome).toBeLessThan(chama(regiao, 0))
+    // no mundo a primeira surra não muda nada
+    expect(chama(10, 1)).toBe(chama(10, 0))
+    // e na moleza chama sempre, tenha apanhado o quanto for
+    expect(palpite(9, CHEFE, 100, armas(50, 20), COMUM.cps, 50).chama).toBe(true)
   })
   it('todo chefe é vencível por quem tem força e reflexo comuns', () => {
     REGIOES.forEach((g, i) => {
@@ -358,5 +422,27 @@ describe('palpite', () => {
       const t = robozada(i, CHEFE, g.hp[3], armas(forca / COMUM.cps, forca), sorteador(1))
       expect(t, g.chefe.nome).not.toBeNull()
     })
+  })
+
+  /** Bate no corpo do chefe, no mesmo lugar, sem olhar pra nada. */
+  function martelar(regiao: number, hp: number, x: Armas, semente: number): boolean {
+    const l = novaLuta(regiao, CHEFE, hp, x.tempo)
+    const a: Ajuda = { clique: x.clique, ataque: x.ataque, critico: x.critico, cascaGrossa: x.casca, r: sorteador(semente), emitir: () => {} }
+    for (let proximo = 0; !l.fim; proximo -= 0.05) {
+      passoLuta(l, 0.05, a)
+      if (proximo > 0) continue
+      proximo += 1 / COMUM.cps
+      cliqueLuta(l, LUGAR.chefe, 130, a)
+    }
+    return l.fim === 'vitoria'
+  }
+  it('a primeira chefe se vence martelando. Do segundo em diante, nem com um terço a mais de força', () => {
+    const chegou: Armas[] = []
+    const { regioes } = simularCampanha({ semente: 7, aoCair: (e) => { chegou.push(armasDe(e)) } })
+    const vence = (regiao: number, vezes: number): number =>
+      Array.from({ length: 12 }, (_, s) => martelar(regiao, regioes[regiao].hp, { ...chegou[regiao], clique: chegou[regiao].clique * vezes, ataque: chegou[regiao].ataque * vezes }, s * 31 + 5)).filter(Boolean).length
+    expect(vence(0, 1.15)).toBeGreaterThan(8)
+    // a última conhece a pessoa há doze regiões, e quem cansa é ela
+    for (let i = 1; i < REGIOES.length - 1; i++) expect(vence(i, 1.33), REGIOES[i].chefe.nome).toBe(0)
   })
 })

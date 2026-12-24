@@ -62,7 +62,8 @@
 .ver-mais { display: block; width: 100%; min-height: 40px; text-align: center; color: var(--letra-fraca); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 
 .lotes { display: flex; align-items: center; justify-content: end; gap: 4px; padding: 8px 12px; }
-.lotes span { margin-right: auto; color: var(--letra-fraca); white-space: nowrap; }
+.lotes > span { margin-right: auto; color: var(--letra-fraca); white-space: nowrap; }
+.lotes > .lotes-saldo { display: flex; align-items: center; gap: 4px; color: var(--letra); }
 .lotes button { position: relative; flex: 0 1 60px; min-width: 44px; min-height: 36px; padding: 0 4px 4px; text-align: center; background: var(--tabua); color: #fff6dc; }
 .lotes button[aria-pressed='true'] { background: var(--marca); color: #fff; box-shadow: inset 0 -4px var(--marca-escura); }
 [data-ato='3'] .lotes button { background: #150c26; }
@@ -104,12 +105,13 @@
 .etapas .atual { background: var(--marca); color: #fff; }
 .proxima-dados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .proxima-dados dt { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); }
-.proxima-dados .desafio dd { color: var(--cartaz-titulo); }
+.proxima-dados .desafio dd, .proxima-dados small { color: var(--cartaz-titulo); }
 .veredito { grid-column: 1 / -1; padding: 4px 12px 8px; background: #231c35; color: #fff6dc; }
 .veredito strong { margin-right: 8px; }
 .veredito-moleza strong { color: #7fe89a; }
 .veredito-parelho strong { color: #ffe14d; }
-.veredito-dificil strong { color: #ffb05a; }
+.veredito-apertado strong { color: #ffc64d; }
+.veredito-dificil strong { color: #ff9f5a; }
 .veredito-suicidio strong { color: #ff8d9a; }
 .atacar { grid-column: 1 / -1; min-height: 60px; font-size: 30px; }
 .dominado { grid-template-columns: auto minmax(0, 1fr); }

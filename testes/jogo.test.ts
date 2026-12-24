@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FATIAS } from '../src/dados/datas'
 import { missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, MISSAO_SKIN, MISSOES } from '../src/dados/missoes'
-import { replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
+import { cerco, replantar, sementesDoReplantio, vencerBatalha, vidaInimigo } from '../src/jogo/campanha'
 import { DOURADA_VEM, novoEstado, RITMO, type Estado } from '../src/jogo/estado'
 import { turnoDaRaposa } from '../src/jogo/economia'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
@@ -195,6 +195,7 @@ describe('motor', () => {
       j.lutar()
       if (regiao === 11) {
         // o último golpe é da pessoa
+        passar(j, 0.5)
         j.luta!.fase = 3
         j.clicar(24, 130)
       } else for (let t = 0; t < 60 && !j.luta!.fim; t += 0.05) j.tick(0.05)
@@ -350,6 +351,102 @@ describe('motor', () => {
     expect(j.e.etapa).toBe(0)
   })
 
+  it('o jogo lembra quantas vezes a pessoa apanhou deste inimigo, até ela ganhar', () => {
+    const { j } = novo()
+    for (let i = 1; i <= 2; i++) {
+      j.lutar()
+      brigar(j)
+      expect(j.e.apanhou).toBe(i)
+    }
+    expect(decodificar(codificar(j.e))?.apanhou).toBe(2)
+    // fugir não é apanhar
+    j.lutar()
+    j.fugir()
+    expect(j.e.apanhou).toBe(2)
+    j.e.construcoes[0] = 2000
+    j.lutar()
+    brigar(j)
+    expect(j.resultado?.venceu).toBe(true)
+    expect(j.e.apanhou).toBe(0)
+  })
+
+  it('quem está cercado perde 1% da resistência por minuto, e o próximo chega inteiro', () => {
+    const { j, ev } = novo()
+    const inteiro = vidaInimigo(j.e, 0, 0)
+    passar(j, 60)
+    expect(cerco(j.e)).toBeCloseTo(0.01)
+    j.e.cerco = 20 * 60
+    expect(vidaInimigo(j.e, 0, 0)).toBeCloseTo(inteiro * 0.8, -1)
+    j.lutar()
+    expect(j.luta?.hpMax).toBe(vidaInimigo(j.e, 0, 0))
+    j.fugir()
+    expect(decodificar(codificar(j.e))?.cerco).toBe(j.e.cerco)
+    // o narrador conta a regra uma vez, no letreiro
+    passar(j, 30)
+    expect(ev.filter((x) => x.tipo === 'recado' && /Cercamos/.test(x.texto))).toMatchObject([{ letreiro: true }])
+    // ninguém some de fome
+    j.e.cerco = 1e6
+    expect(cerco(j.e)).toBe(0.6)
+    vencerBatalha(j.e)
+    expect(cerco(j.e)).toBe(0)
+  })
+
+  it('o toque que passou a última fala não vale como golpe', () => {
+    const { j } = novo()
+    j.lutar()
+    const { hp } = j.luta!
+    j.clicar(24, 130)
+    expect(j.luta!.hp).toBe(hp)
+    expect(j.e.contadores.cliques).toBe(0)
+    passar(j, 0.5)
+    j.clicar(24, 130)
+    expect(j.luta!.hp).toBeLessThan(hp)
+  })
+
+  it('quem volta no meio da briga conta até três antes de ela continuar', () => {
+    const { j } = novo()
+    j.e.melhorias.push('raposa')
+    j.lutar()
+    passar(j, 1)
+    const { tempo, hp } = j.luta!
+    const parada = (): void => {
+      passar(j, 2.8)
+      j.clicar(24, 130)
+      j.clicarAlvo()
+      expect(j.luta).toMatchObject({ tempo, hp })
+    }
+    j.retomarLuta()
+    parada()
+    // o aparelho dormiu: primeiro o bilhete da raposa, e só quando ele fecha começa a contagem
+    j.e.construcoes[0] = 100
+    j.e.colhidas = 1e6
+    j.e.salvoEm = MEIO_DIA - 1200_000
+    j.voltar()
+    expect(j.cena?.tipo).toBe('ausencia')
+    passar(j, 5)
+    j.avancarCena()
+    parada()
+    passar(j, 0.5)
+    expect(j.luta!.tempo).toBeLessThan(tempo)
+    j.clicar(24, 130)
+    expect(j.luta!.hp).toBeLessThan(hp)
+  })
+
+  it('a conta dos TÓIN é da frigideira: o ferro do halter não entra', () => {
+    const toins = (regiao: number): number => {
+      const { j } = novo()
+      Object.assign(j.e, { regioes: regiao, etapa: 3, vistos: [`ciclo:antes:${regiao}`] })
+      j.lutar()
+      passar(j, 0.5)
+      for (let t = 0; t < 8 && !/defesa|baixo/.test(j.luta!.pose); t += 0.05) j.tick(0.05)
+      j.clicar(24, 130)
+      return j.e.contadores.toins
+    }
+    expect(toins(0)).toBe(1)
+    expect(toins(4)).toBe(0)
+    expect(toins(11)).toBe(1)
+  })
+
   describe('visita', () => {
     /** Fazenda que dá conta do Garfo, com a missão dele na vez. */
     const pronta = (missao = MISSAO_GUERRA): ReturnType<typeof novo> => {
@@ -415,7 +512,7 @@ describe('motor', () => {
       j.e.regioes = 11
       j.e.construcoes = j.e.construcoes.map(() => 5000)
       passar(j, 20)
-      expect(j.veredito()).toBe('moleza')
+      expect(j.veredito().nivel).toBe('moleza')
       expect(j.visita).toBeNull()
     })
   })
@@ -690,10 +787,10 @@ describe('campanha e replantio', () => {
     const a = novoEstado()
     const b = { ...novoEstado(), ciclo: 2, sementesTotais: 12 }
     const vezes = (r: number): number => vidaInimigo(b, r, 3) / vidaInimigo(a, r, 3)
-    expect(vezes(0)).toBeGreaterThan(1.5)
-    expect(vezes(11)).toBeGreaterThan(vezes(0) * 2)
+    expect(vezes(0)).toBeGreaterThan(1.2)
+    expect(vezes(10)).toBeGreaterThan(vezes(0) * 2)
     // quem volta mais forte encontra gente mais forte
-    expect(vidaInimigo({ ...b, sementesTotais: 30 }, 11, 3)).toBeGreaterThan(vidaInimigo(b, 11, 3) * 1.5)
+    for (const r of [10, 11]) expect(vidaInimigo({ ...b, sementesTotais: 30 }, r, 3)).toBeGreaterThan(vidaInimigo(b, r, 3) * 1.5)
   })
 
   it('a raposa é da casa: fica no replantio, e vem junto com o gene do turno dela', () => {
@@ -828,6 +925,15 @@ describe('salvar', () => {
     expect(e.bonus).toEqual([])
     expect(e.recordes).toHaveLength(12)
     expect(e.opcoes.musica).toBe(1)
+  })
+  it('quem zerou a campanha antiga leva as sementes que ela prometeu', () => {
+    const { apanhou: _, ...antigo } = { ...novoEstado(), regioes: 12, colhidas: 1e19 }
+    const e = higienizar(antigo)!
+    expect(sementesDoReplantio(e)).toBe(12)
+    expect(e.colhidasSempre).toBeGreaterThanOrEqual(e.colhidas)
+    // e uma vez só
+    expect(sementesDoReplantio(decodificar(codificar(e))!)).toBe(12)
+    expect(higienizar({ ...antigo, regioes: 11 })?.colhidas).toBe(1e19)
   })
   it('troféu de save antigo já foi visto, e troféu novo não', () => {
     const e = novoEstado()

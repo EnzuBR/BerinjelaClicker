@@ -114,8 +114,6 @@ def seu_osvaldo(pose="normal"):
     t.ret(cx - 5, 41, 11, 5, "#2c4a8c"), t.ret(cx - 5, 41, 11, 1, "#1d2a55")
     if pose == "ataque":
         braco(t, (cx - 11, 32), (cx - 19, 26), (cx - 16, 17), "branco", "pele_media")
-        t.peca(t.elipse(cx - 17, 11, 5, 4.6), "vermelho", brilho="#ffffff")
-        t.carimbo(cx - 19, 5, ["G.G.G", ".GGG."], {"G": "#4aa75f"})
     else:
         braco(t, (cx - 11, 32), (cx - 20, 34), (cx - 20, 25), "branco", "pele_media")
     braco(t, (cx + 11, 32), (cx + 20, 33), (cx + 19, 24), "branco", "pele_media")

@@ -8,6 +8,7 @@ import { atoDaRegiao, type Rosto } from '../dados/regioes'
 import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
 import type { Dourada, Visita } from '../jogo/motor'
+import { NIVEL, type Dificuldade } from '../jogo/palpite'
 import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
 import { Fogos } from './fogos'
@@ -28,6 +29,8 @@ const acaso = (n: number): number => {
 /** quem vem chamar pra briga: segundos até parar no lugar, e até quando fica falando */
 const CHEGOU = 1.2
 const FALOU = 5
+/** as cores do veredito na aba Batalha (banca.css) */
+const COR_DO_NIVEL: Record<Dificuldade, string> = { moleza: '#7fe89a', parelho: '#ffe14d', apertado: '#ffc64d', dificil: '#ff9f5a', suicidio: '#ff8d9a' }
 /** altura do pé dentro do quadro de uma escaramuça */
 const PE_INIMIGO = 39
 /** até onde vai o céu */
@@ -89,6 +92,12 @@ export class Fazenda {
   /** Uma voz por vez: a Beri não puxa assunto enquanto a visita diz a que veio. */
   falando(visita: Visita | null): boolean {
     return this.falaResta > 0 || this.papo.resta > 0 || (visita !== null && visita.idade < FALOU)
+  }
+  /** Tocaram nela antes de ela terminar de falar: o toque só apressa a fala, e aí aparece a plaquinha. Devolve se foi esse o caso. */
+  apressar(q: Visita): boolean {
+    if (q.idade >= FALOU) return false
+    q.idade = FALOU
+    return true
   }
   /** segundos desde o último clique */
   get parada(): number {
@@ -311,13 +320,15 @@ export class Fazenda {
     const [x, y] = this.lugar('visita', hw)
     const topo = y - PE_INIMIGO + QUADROS[this.quadroDaVisita(e, q)][5] - 3
     if (q.idade < FALOU) {
-      // e se ela já estava falando, a visita espera a vez
-      if (this.falaResta <= 0) balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
+      // se ela já estava falando, ou a tela está gritando o que a dourada deu, a visita espera a vez
+      if (this.falaResta <= 0 && !v.part.gritando) balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
       return
     }
-    const texto = letreiro('LUTAR', { cor: '#ffffff', contorno: null })
-    const w = texto.width + 9
-    const h = 13
+    const { nivel } = jogo.veredito()
+    const texto = letreiro(q.etapa >= 3 ? 'CHEFE' : 'LUTAR', { cor: '#ffffff', contorno: null })
+    const como = letreiro(NIVEL[nivel].toLowerCase(), { cor: COR_DO_NIVEL[nivel], contorno: null })
+    const w = Math.max(texto.width, como.width) + 9
+    const h = 23
     const px = Math.round(x - w / 2)
     const py = topo - h - (v.calmo || q.idade > 20 ? 0 : Math.floor(t * 3) % 2)
     const [escuro, forte, claro] = marca()
@@ -326,10 +337,11 @@ export class Fazenda {
     faixa('#231c35', 0, 1, w, h - 2)
     faixa('#231c35', Math.floor(w / 2) - 2, h, 4, 1)
     faixa('#231c35', Math.floor(w / 2) - 1, h + 1, 2, 1)
-    faixa(forte, 1, 1, w - 2, h - 2)
+    faixa(forte, 1, 1, w - 2, 11)
     faixa(claro, 1, 1, w - 2, 1)
-    faixa(escuro, 1, h - 2, w - 2, 1)
-    g.drawImage(texto, px + 5, py + 2)
+    faixa(escuro, 1, 11, w - 2, 1)
+    g.drawImage(texto, px + Math.floor((w - texto.width) / 2) + 1, py + 2)
+    g.drawImage(como, px + Math.floor((w - como.width) / 2) + 1, py + 12)
     // na primeira briga da vida, a mesma mãozinha que ensinou a clicar
     if (e.contadores.batalhas === 0) noMeio(g, 'i_clique', px + w + 2, py + h + 1 + (v.calmo ? 0 : (Math.floor(t * 3) % 2) * 2))
   }

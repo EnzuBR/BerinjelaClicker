@@ -1,18 +1,21 @@
 // Um jogador de mentira, usado pelo simulador e pelos testes de ritmo. Não entra no pacote do site.
 import { CONQUISTAS } from '../dados/conquistas'
 import { CONSTRUCOES, CRESCIMENTO, NIVEIS_EM } from '../dados/construcoes'
+import { GENES } from '../dados/genetica'
 import { MELHORIA, MELHORIAS } from '../dados/melhorias'
 import { basePraMissao, missaoDaFila, MISSOES } from '../dados/missoes'
-import { REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
+import { DUREZA, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
-import { recompensaBatalha, vidaInimigo } from './campanha'
+import { aplicarGenesDeInicio, cerco, recompensaBatalha, replantar, vidaInimigo } from './campanha'
 import * as eco from './economia'
 import { DOURADA_VEM, novoEstado, type Estado } from './estado'
 import { bonito, entre, sorteador } from './numeros'
-import { armas, COMUM, robozada, type Armas, type Perfil } from './palpite'
+import { armas, COMUM, palpite, robozada, type Armas, type Nocao, type Perfil } from './palpite'
 
 /** Quando cada região deveria cair, em minutos de jogo. */
-export const ALVOS_MIN = [9, 21, 37, 58, 88, 124, 165, 211, 262, 318, 379, 424]
+export const ALVOS_MIN = [9, 21, 37, 58, 98, 146, 200, 262, 332, 410, 494, 580]
+/** E quanto dura cada ciclo depois do primeiro, em minutos, pra quem não plantou nenhum gene novo. Quem planta leva mais ou menos metade. Do 6º em diante a conta é a mesma. */
+export const CICLOS_MIN = [270, 210, 180, 130, 75]
 /** Cliques por segundo cuidando da horta: menos do que na briga, que ninguém aguenta aquilo por meia hora. */
 const NA_HORTA = 4.5
 
@@ -33,6 +36,8 @@ function vidaPossivel(regiao: number, etapa: number, x: Armas): number {
 
 export interface Marco {
   tempo: number
+  /** a resistência que o chefe tinha quando caiu, já com o cerco */
+  hp: number
   producao: number
   clique: number
   construcoes: number[]
@@ -48,7 +53,10 @@ export interface Resultado {
   gemas: [number, number][]
   /** as missões da fila que já chegaram cumpridas, pela posição */
   prontas: number[]
-  derrotas: number
+  /** quantas vezes apanhou de cada chefe antes de passar */
+  derrotas: number[]
+  /** quantas vezes perdeu pra um capanga */
+  tropecos: number
 }
 
 interface Opcoes {
@@ -60,6 +68,8 @@ interface Opcoes {
   estado?: Estado
   /** segundos máximos */
   limite?: number
+  /** para quando tantas regiões tiverem caído */
+  ate?: number
   /** decide sozinho se a batalha é vencida (usado pra calibrar) */
   arbitro?: (e: Estado, regiao: number, etapa: number) => boolean
   /** chamado assim que uma região cai */
@@ -67,6 +77,10 @@ interface Opcoes {
   /** chamado a cada acontecimento, pra imprimir a linha do tempo */
   contar?: (t: number, texto: string) => void
 }
+
+/** O que dá pra adivinhar do truque de um chefe só de olhar pra ele. A última já é conhecida. */
+const NOVIDADE = 0.3
+const primeiraVez = (e: Estado): Nocao | undefined => (e.ciclo > 1 || REGIOES[e.regioes]?.chefe.truque === 'ultima' ? undefined : { quanto: NOVIDADE })
 
 /** Renda média por segundo: fazenda mais os cliques de quem joga metade do tempo. */
 function rendaMedia(e: Estado, t: number, cps: number, f = eco.forca(e)): number {
@@ -76,7 +90,7 @@ function rendaMedia(e: Estado, t: number, cps: number, f = eco.forca(e)): number
 }
 
 /** Uma campanha inteira, comprando pelo retorno mais rápido. */
-export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORTA, estado, limite = 20 * 3600, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
+export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORTA, estado, limite = 20 * 3600, ate = REGIOES.length, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
   const e = estado ?? novoEstado()
   const r = sorteador(semente)
   const marcos: Marco[] = []
@@ -86,7 +100,9 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
   let maiorDepois = 0
   const gemas: [number, number][] = []
   const prontas: number[] = []
-  let derrotas = 0
+  const derrotas = REGIOES.map(() => 0)
+  let tropecos = 0
+  let nocao = primeiraVez(e)
   let proximaTentativa = 0
   let apanhou = false
   let t = 0
@@ -130,9 +146,10 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     })
   }
 
-  while (t < limite && e.regioes < 12) {
+  while (t < limite && e.regioes < ate) {
     t += dt
     e.tempoCiclo += dt
+    e.cerco += dt
     const f = eco.forca(e)
     for (const b of e.bonus) b.resta -= dt
     e.bonus = e.bonus.filter((b) => b.resta > 0)
@@ -192,34 +209,60 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
     }
     // guerra
     if (ativo() && t >= proximaTentativa) {
-      const gasto = e.etapa >= 3 ? 35 : 18
+      const { regioes: regiao, etapa } = e
+      const chefe = etapa >= 3
       const a = armas(e)
-      const pode = arbitro
-        ? arbitro(e, e.regioes, e.etapa)
-        : robozada(e.regioes, e.etapa, vidaInimigo(e, e.regioes, e.etapa), a, r, perfil) !== null
-      proximaTentativa = t + (pode ? 5 : 45) // perdeu, vai comprar mais um pouco antes de voltar
-      apanhou = !pode && !arbitro
-      if (apanhou) derrotas++
-      if (!arbitro) contar?.(t, `${pode ? 'VENCEU' : 'perdeu'} região ${e.regioes + 1} etapa ${e.etapa + 1}`)
-      if (pode) {
+      const hp = vidaInimigo(e, regiao, etapa)
+      // vai quando chamam, como quem está vendo a visita na porteira
+      const vai = arbitro ? arbitro(e, regiao, etapa) : palpite(regiao, etapa, hp, a, perfil.cps, e.apanhou).chama
+      const pode = vai && (arbitro !== undefined || robozada(regiao, etapa, hp, a, r, perfil, chefe ? nocao : undefined) !== null)
+      apanhou = vai && !pode
+      proximaTentativa = t + (pode ? 5 : vai ? 45 : 20) // perdeu, vai comprar mais um pouco antes de voltar
+      if (apanhou) {
+        e.apanhou++
+        if (chefe) derrotas[regiao]++
+        else tropecos++
+      }
+      if (vai && !arbitro) contar?.(t, `${pode ? 'VENCEU' : 'perdeu'} região ${regiao + 1} etapa ${etapa + 1}`)
+      if (vai) {
+        // quem perde fica até o tempo acabar
+        const gasto = !chefe ? 18 : pode ? 35 : REGIOES[regiao].tempo
         t += gasto
         e.tempoCiclo += gasto
+        e.cerco += gasto
         ultimaCompra += gasto // lutar não é ficar sem ter o que fazer
         eco.colher(e, eco.producaoBase(e) * gasto)
+      }
+      if (pode) {
         const p = recompensaBatalha(e, e.regioes, e.etapa)
         eco.colher(e, p.berinjelas)
         gemas.push([t, p.gemas])
         e.contadores.vitorias++
+        e.apanhou = 0
+        e.cerco = 0
         if (e.etapa >= 3) {
-          marcos.push({ tempo: t, producao: eco.producaoBase(e), clique: a.clique, construcoes: [...e.construcoes] })
+          marcos.push({ tempo: t, hp, producao: eco.producaoBase(e), clique: a.clique, construcoes: [...e.construcoes] })
           e.regioes++
           e.etapa = 0
+          nocao = primeiraVez(e)
           aoCair?.(e, rendaMedia(e, t, naHorta))
         } else e.etapa = e.genes.includes('pular_novela') ? 3 : e.etapa + 1
       }
     }
   }
-  return { estado: e, regioes: marcos, compras, maiorEspera1h: maior1h, maiorEsperaDepois: maiorDepois, gemas, prontas, derrotas }
+  return { estado: e, regioes: marcos, compras, maiorEspera1h: maior1h, maiorEsperaDepois: maiorDepois, gemas, prontas, derrotas, tropecos }
+}
+
+/** Replanta e gasta as sementes no Banco Genético, do gene mais barato pro mais caro. */
+export function replantarPlantando(e: Estado): Estado {
+  const n = replantar(e)
+  for (const g of [...GENES].sort((a, b) => a.custo - b.custo)) {
+    if (n.genes.includes(g.id) || n.sementes < g.custo) continue
+    n.sementes -= g.custo
+    n.genes.push(g.id)
+  }
+  aplicarGenesDeInicio(n)
+  return n
 }
 
 const LOJA = SKINS.flatMap((x) => (x.preco ? [x.preco] : [])).sort((a, b) => a - b)
@@ -289,7 +332,7 @@ export function calibrar(folga = FOLGA): void {
         // o Decreto Final existe pra derrubar o último chefe: a vida dele conta que a pessoa assinou
         const decreto = regiao === 11 && etapa === 3 && !e.melhorias.includes('decreto_final') ? ['decreto_final'] : []
         const forma = { ...e, melhorias: [...e.melhorias, ...decreto] }
-        hp[regiao][etapa] = Math.min(hp[regiao][etapa], vidaPossivel(regiao, etapa, armas(forma)))
+        hp[regiao][etapa] = Math.min(hp[regiao][etapa], vidaPossivel(regiao, etapa, armas(forma)) / (1 - cerco(e)))
         return true
       },
     })
@@ -300,4 +343,29 @@ export function calibrar(folga = FOLGA): void {
   }))
   // o primeiro bairro ensina a brigar: o Garfo tem que dar certo de primeira, e as outras duas perdoam quem clica devagar
   REGIOES[0].hp.splice(0, 3, 280, 800, 1050)
+  // 3. os ciclos seguintes, na média de três partidas de quem não plantou nada de novo: escolher mal os genes não pode virar parede
+  const ULTIMA = REGIOES.length - 1
+  let partidas = [7, 21, 99].map((semente) => simularCampanha({ semente }).estado)
+  CICLOS_MIN.forEach((minutos, i) => {
+    const par: [number, number] = [1, 1]
+    DUREZA[i + 1] = par
+    /** o maior valor em que as três partidas, na média, ainda ficam dentro dos segundos pedidos */
+    const ajustar = (qual: 0 | 1, teto: number, segundos: number, de: () => Estado[], ate: number): void => {
+      let [a, b] = [1, teto]
+      for (let k = 0; k < 9; k++) {
+        par[qual] = Math.sqrt(a * b)
+        const gasto = de().map((e, n) => {
+          const antes = e.tempoCiclo
+          return simularCampanha({ semente: 10 * i + n, estado: e, limite: segundos * 2, ate }).estado.tempoCiclo - antes
+        })
+        if (gasto.reduce((x, y) => x + y, 0) / gasto.length > segundos) b = par[qual]
+        else a = par[qual]
+      }
+      par[qual] = Number(a.toPrecision(2))
+    }
+    ajustar(0, 300, minutos * 60 * 0.8, () => partidas.map(replantar), ULTIMA)
+    const naPorta = partidas.map((e, n) => simularCampanha({ semente: 10 * i + n, estado: replantar(e), ate: ULTIMA }).estado)
+    ajustar(1, 100, minutos * 60 * 0.2, () => naPorta.map((e) => structuredClone(e)), REGIOES.length)
+    partidas = partidas.map((e, n) => simularCampanha({ semente: 10 * i + n, estado: replantarPlantando(e) }).estado)
+  })
 }

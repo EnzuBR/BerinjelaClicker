@@ -1,19 +1,29 @@
 // A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
 import { BONUS_POR_SEMENTE } from '../dados/genetica'
-import { QTD_REGIOES, REGIOES } from '../dados/regioes'
+import { DUREZA, QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { SKIN_DA_REGIAO, SKINS_DO_CICLO } from '../dados/skins'
 import { producaoBase, temGene, temRaposa } from './economia'
 import { novoEstado, type Estado } from './estado'
 import { bonito } from './numeros'
 
-/** Quanto a resistência engrossa a cada replantio, do 6º ciclo em diante sempre igual. */
-const DUREZA = [1, 3.2, 7, 16, 150, 450]
-/** A herança entra na conta: quem volta com mais sementes volta mais forte, e assim nenhum ciclo vira passeio nem parede. */
-export const dureza = (e: Estado): number => DUREZA[Math.min(e.ciclo, DUREZA.length) - 1] * (1 + BONUS_POR_SEMENTE * e.sementesTotais)
+/**
+ * A herança entra na conta: quem volta com mais sementes volta mais forte, e assim nenhum ciclo vira passeio nem parede.
+ * O começo endurece menos, que a volta pelo bairro tem que ser rápida. E a última cozinha tem conta própria: lá não tem construção nova
+ * pra estrear, a horta já não cresce como antes, e dois dedos a mais de dureza viram horas.
+ */
+function dureza(e: Estado, regiao: number): number {
+  const heranca = 1 + BONUS_POR_SEMENTE * e.sementesTotais
+  const [meio, fim] = DUREZA[Math.min(e.ciclo, DUREZA.length) - 1]
+  if (regiao === QTD_REGIOES - 1) return heranca * fim
+  return heranca ** Math.min(1, 0.35 + 0.09 * regiao) * meio ** Math.min(1, regiao / 5)
+}
 
-/** O começo do ciclo endurece menos: a volta pelo bairro tem que ser rápida. */
+/** Quem está cercado enfraquece: 1% da resistência por minuto de jogo, até sobrar 40%. Perto do fim da região a horta quase não cresce mais, e sem isto quem clica devagar ficava preso. */
+export const cerco = (e: Estado): number => Math.min(0.6, e.cerco / 6000)
+
+/** Quanta resistência tem o inimigo da vez. */
 export const vidaInimigo = (e: Estado, regiao: number, etapa: number): number =>
-  bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e) ** (0.35 + (0.65 * regiao) / (QTD_REGIOES - 1)))
+  Math.ceil(bonito(REGIOES[regiao].hp[Math.min(3, etapa)] * dureza(e, regiao)) * (1 - cerco(e)))
 
 export interface Premio {
   berinjelas: number
@@ -49,6 +59,8 @@ export function vencerBatalha(e: Estado): Avanco {
   e.colhidasSempre += premio.berinjelas
   e.gemas += premio.gemas
   e.contadores.vitorias++
+  e.apanhou = 0
+  e.cerco = 0
   if (!chefe) {
     // Pular a Novela: uma escaramuça e já vem o chefe
     e.etapa = temGene(e, 'pular_novela') ? 3 : e.etapa + 1
@@ -75,7 +87,7 @@ export function cronometrar(e: Estado, regiao: number, durou: number): { tempo: 
 }
 
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. */
-export const COLHEITA_REFERENCIA = 1e19
+export const COLHEITA_REFERENCIA = 1.5e20
 
 export function sementesDoReplantio(e: Estado): number {
   if (e.regioes < QTD_REGIOES) return 0
