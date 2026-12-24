@@ -1,5 +1,6 @@
 // Ninguém no grupo escreve berinjela igual. O jogo também não: cada vez que abre, uma grafia.
 import { escolher, type Sorteio } from '../jogo/numeros'
+import { ehSegunda, PATENTES_DA_SEGUNDA } from './segunda'
 
 /** Mantém o tamanho igual a TOTAL_GRAFIAS (conquistas.ts). */
 export const GRAFIAS = [
@@ -26,4 +27,4 @@ const PATENTES = [
   'Fugitiv{a} da geladeira', 'Don{a} da cozinha', '{Rainha|Rei} da xepa', 'Líder de boteco', 'Terror do bairro', 'General de tampinha', '{Apresentadora única|Apresentador único}',
   'Don{a} da terra', '{Imperatriz|Imperador} do Brasil', 'Ameaça internacional', 'Problema diplomático', 'Quase tudo', 'Don{a} do mundo',
 ]
-export const patente = (regioes: number): string => PATENTES[Math.max(0, Math.min(PATENTES.length - 1, regioes))]
+export const patente = (regioes: number, ciclo: number): string => (ehSegunda(ciclo) ? PATENTES_DA_SEGUNDA : PATENTES)[Math.max(0, Math.min(PATENTES.length - 1, regioes))]

@@ -1,8 +1,33 @@
 // "A Revolução das Berinjelas", em três atos. Tudo passa por `falar()` antes de aparecer.
+// Nos ciclos pares quem conta é a segunda (segunda.ts): o que muda de uma pra outra está em `Revolucao`.
 import { marcarVisto, viu, type Estado } from '../jogo/estado'
-import { VISITANTES, type Visitante } from './acontecimentos'
+import { PROSAS, VISITANTES, type Visitante } from './acontecimentos'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
-import { REGIOES, type Fala } from './regioes'
+import { atoDaRegiao, REGIOES, type Fala } from './regioes'
+import { CANETA, DUAS_LETRAS, ehSegunda, SEGUNDA } from './segunda'
+
+type PorAto<T> = Record<1 | 2 | 3, T>
+
+export interface Revolucao {
+  atos: PorAto<{ titulo: string; nome: string; texto: string }>
+  /** nome e lema do jornal. `moderna`: largou a letra gótica, e a foto saiu em cores */
+  jornal: PorAto<{ nome: string; lema: string; moderna?: true }>
+  /** uma por região, menos a última */
+  capas: Capa[]
+  mandamentos: { titulo: string; lista: Mandamento[] }
+  /** a manchete de cada região tomada */
+  gritos: string[]
+  /** com cada chefe */
+  conversas: Record<'antes' | 'depois', Fala[]>[]
+  /** com quem vem até a horta, uma por região */
+  prosas: { quem: Visitante; falas: Fala[] }[]
+  /** o que o narrador diz quando a região chega nesse número */
+  recados: Partial<Record<number, string>>
+  /** quem fica com o microfone no terceiro ato */
+  narrador: Visitante
+  /** quando a última cozinha cai */
+  fim: Tela[]
+}
 
 // ------------------------------------------------------------------ abertura (as três frases são da v1)
 export interface Quadro {
@@ -19,12 +44,12 @@ export function abertura(ciclo: number): Quadro[] {
   return [
     { texto: `${as} ${g.varios} sempre foram ${usadas} ${por}...`, arte: 'pratos' },
     { texto: `Mas ${g.feminino ? 'uma' : 'um'} ${g.um} se cansou disso...`, arte: 'cansada' },
-    { texto: 'E agora vai dominar o mundo.', arte: 'globo' },
+    { texto: `E agora vai dominar o mundo.${ehSegunda(ciclo) ? ' Com muito diálogo.' : ciclo > 1 ? ' De novo.' : ''}`, arte: 'globo' },
   ]
 }
 
 // ------------------------------------------------------------------ cartões de ato
-export const ATOS: Record<1 | 2 | 3, { titulo: string; nome: string; texto: string }> = {
+const ATOS: Revolucao['atos'] = {
   1: { titulo: 'Ato 1', nome: 'O Bairro', texto: 'Toda grande revolução começa pequena. Esta começou na gaveta de legumes.' },
   2: { titulo: 'Ato 2', nome: 'O Brasil', texto: 'No capítulo anterior, {uma} {l} tomou uma rua. Neste, {ela} contrata um assessor.' },
   3: { titulo: 'Ato 3', nome: 'O Mundo', texto: 'O narrador deste documentário foi substituído. Boa\u00a0noite.' },
@@ -38,7 +63,7 @@ export interface Capa {
   classificado: string
 }
 
-export const CAPAS: Capa[] = [
+const CAPAS: Capa[] = [
   {
     manchete: '{L} toma cozinha à força',
     linha: 'Dona do imóvel alega que "era só uma lasanha"',
@@ -107,8 +132,7 @@ export const CAPAS: Capa[] = [
   },
 ]
 
-/** Nome e lema do jornal em cada ato. */
-export const JORNAL: Record<1 | 2 | 3, { nome: string; lema: string }> = {
+const JORNAL: Revolucao['jornal'] = {
   1: { nome: 'Folha de {L}', lema: 'Um jornal a serviço da salada' },
   2: { nome: 'Folha de {L}', lema: 'Edição revisada, aprovada e aplaudida' },
   3: { nome: 'Folha {Roxa}', lema: 'O único jornal' },
@@ -135,14 +159,33 @@ export const DIARIO: string[] = [
 export const paginasDoDiario = (e: Estado): number => e.regioes + 1 + (e.regioes >= 11 ? 1 : 0)
 const lida = (e: Estado): string => `ciclo:diario:${paginasDoDiario(e)}`
 export const lerDiario = (e: Estado): void => { marcarVisto(e, lida(e)) }
-/** Tem página que a pessoa ainda não abriu? A primeira já estava lá, e do segundo ciclo em diante ele vem escrito. */
-export const paginaNova = (e: Estado): boolean => e.ciclo === 1 && e.regioes > 0 && !viu(e, lida(e))
-/** Do segundo ciclo em diante, quem escreve acha o diário pronto. */
-export const DIARIO_DE_NOVO = 'Achei um diário no celeiro. A letra é boa. Li até o fim. Que horror. Comigo vai ser diferente.'
-export const DIARIO_JA_ESCRITA = '(Esta página já estava escrita.)'
+/** Tem página que a pessoa ainda não abriu? A primeira de todas já estava lá, e a do segundo ciclo é de outra letra. Do terceiro em diante o diário chega pronto. */
+export const paginaNova = (e: Estado): boolean => (e.ciclo === 2 || (e.ciclo < 2 && e.regioes > 0)) && !viu(e, lida(e))
+
+/**
+ * A página `i` como está no papel neste ciclo. O diário é um só: a primeira escreveu, a segunda corrigiu a caneta (~riscado~ e _por cima_),
+ * e dali em diante quem acha só escreve a primeira página, e se desculpa nas outras. `tinta`: o ciclo de quem pegou a caneta.
+ */
+export function paginaDoDiario(i: number, ciclo: number): { texto: string; nota: string; pe: string; tinta: number } {
+  if (ciclo < 2) return { texto: falar(DIARIO[i]), nota: '', pe: '', tinta: 1 }
+  if (!i) return { texto: `_${ciclo > 2 ? DUAS_LETRAS : CANETA[0].nota}_`, nota: '', pe: '', tinta: ciclo }
+  const { texto = DIARIO[i], nota } = CANETA[i]
+  return { texto: falar(texto), nota: falar(nota, 2), pe: ciclo > 2 ? 'Já estava assim quando eu cheguei.' : '', tinta: 2 }
+}
+/** De quem é agora, e de quem era. */
+export const tituloDoDiario = (ciclo: number): string => `Diário ${ciclo > 1 ? `~${falar('{da} {n}', ciclo - 1)}~ ` : ''}${falar('{da} {n}', ciclo)}`
+/** Separa o que foi riscado (~) e o que foi escrito por cima (_). */
+export const rabiscos = (texto: string): { jeito: '~' | '_' | ''; texto: string }[] =>
+  texto.split(/(~[^~]+~|_[^_]+_)/).filter(Boolean).map((t) => (t.startsWith('~') ? { jeito: '~', texto: t.slice(1, -1) } : t.startsWith('_') ? { jeito: '_', texto: t.slice(1, -1) } : { jeito: '', texto: t }))
 
 // ------------------------------------------------------------------ a placa do celeiro muda quieta
-export const MANDAMENTOS: { texto: string; depois: string; regioes: number }[] = [
+export interface Mandamento {
+  texto: string
+  /** o que passa a dizer a partir desse número de regiões */
+  depois: string
+  regioes: number
+}
+const MANDAMENTOS: Mandamento[] = [
   { texto: '{Nenhuma} {l} vai pra panela.', depois: '{Nenhuma} {l} vai pra panela. {Seguinte} pode.', regioes: 9 },
   { texto: 'Quem tem garfo é inimigo.', depois: 'Quem tem garfo é inimigo, salvo na hora do almoço.', regioes: 5 },
   { texto: 'Quem tem caule é amigo.', depois: 'Quem tem caule {roxo} é amigo.', regioes: 6 },
@@ -150,9 +193,11 @@ export const MANDAMENTOS: { texto: string; depois: string; regioes: number }[] =
   { texto: 'Todos os vegetais são iguais.', depois: 'Todos os vegetais são iguais, mas alguns são mais {roxos} que os outros.', regioes: 10 },
 ]
 
-export const placaDoCeleiro = (regioes: number): string[] => MANDAMENTOS.map((m) => (regioes >= m.regioes ? m.depois : m.texto))
-/** Muda toda vez que um mandamento muda: serve pra saber se a pessoa releu depois. */
-export const versaoDaPlaca = (regioes: number): number => MANDAMENTOS.filter((m) => regioes >= m.regioes).length
+export const placaDoCeleiro = ({ ciclo, regioes }: Estado): string[] => revolucao(ciclo).mandamentos.lista.map((m) => (regioes >= m.regioes ? m.depois : m.texto))
+/** O que a pessoa leu, se ler agora. Muda toda vez que um mandamento muda. */
+export const chaveDaPlaca = ({ ciclo, regioes }: Estado): string => `placa:${ehSegunda(ciclo) ? '2:' : ''}${revolucao(ciclo).mandamentos.lista.filter((m) => regioes >= m.regioes).length}`
+/** Está diferente da que a pessoa leu? Quem nunca leu não tem com o que comparar. */
+export const placaMudou = (e: Estado): boolean => chaveDaPlaca(e) !== 'placa:0' && !viu(e, chaveDaPlaca(e)) && e.vistos.some((k) => k.startsWith('placa:'))
 
 // ------------------------------------------------------------------ diálogos dos chefes
 /** Do segundo ciclo em diante os chefes já viram esse filme. */
@@ -172,10 +217,10 @@ const DE_NOVO: string[] = [
 ]
 
 export function dialogo(regiao: number, parte: 'antes' | 'depois', ciclo: number): Fala[] {
-  const g = REGIOES[regiao].chefe
-  if (parte === 'depois' || ciclo < 2) return g[parte]
-  const jurados = g.truque === 'jurados'
-  return [{ quem: 'chefe', texto: DE_NOVO[regiao], ...(jurados ? { sprite: 'jurado_berro', nome: 'Berro' } : {}) }, ...g.antes]
+  const falas = revolucao(ciclo).conversas[regiao][parte]
+  if (parte === 'depois' || ciclo < 2) return falas
+  const jurados = REGIOES[regiao].chefe.truque === 'jurados'
+  return [{ quem: 'chefe', texto: DE_NOVO[regiao], ...(jurados ? { sprite: 'jurado_berro', nome: 'Berro' } : {}) }, ...falas]
 }
 
 /** Nome do chefe. Depois do primeiro ciclo quem ocupa o cargo é o legume anterior, e dá pra ver na cara. */
@@ -196,6 +241,8 @@ export function chefeNaFrase(regiao: number, ciclo: number): string {
   return artigo ? `${artigo} ${nome}` : nome.replace(/^Os /, 'os ')
 }
 
+/** A pessoa já conversou com quem veio nesta região? Cada história tem as suas visitas. */
+export const chaveDaProsa = (regiao: number, ciclo: number): string => `prosa:${ehSegunda(ciclo) ? '2:' : ''}${regiao}`
 /** Quem está falando com ela na horta. */
 export const nomeNaProsa = (quem: Visitante, ciclo: number, f?: Fala): string => f?.nome ?? (quem === 'neide' ? nomeDoChefe(0, ciclo) : VISITANTES[quem].nome)
 
@@ -222,16 +269,29 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'cerco', letreiro: true, texto: 'Cercamos a casa. Cada minuto tira 1% da resistência de quem está lá dentro.', quando: (e) => e.regioes < 12 && e.cerco >= 240 },
   { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
-  { id: 'devagar', texto: '{A} {n} pediu pra eu narrar mais devagar. Achei fofo.', quando: (e) => e.regioes === 3 },
-  { id: 'adjetivos', texto: 'Recebi um papel timbrado pedindo mais adjetivos. A magnífica liderança segue em frente.', quando: (e) => e.regioes === 5 },
-  { id: 'canais', texto: 'Não posso comentar o sumiço dos outros canais. Não posso mesmo.', quando: (e) => e.regioes === 6 },
-  { id: 'conferiram', texto: 'Passaram aqui pra conferir o meu texto. Ficou melhor, disseram.', quando: (e) => e.regioes === 7 },
-  { id: 'sempre', texto: 'Boa noite. Eu sempre narrei este jogo.', quando: (e) => e.regioes === 8 },
-  { id: 'lembrancas', texto: 'O narrador anterior mandou lembranças. Estão na geladeira.', quando: (e) => e.regioes === 9 },
-  { id: 'pedido', texto: 'Continue clicando. Não é um pedido.', quando: (e) => e.regioes === 10 },
-  { id: 'assobio', texto: 'Você ouviu alguém assobiando na cozinha? Não ouviu.', quando: (e) => e.regioes === 11 },
   { id: 'voltei', texto: 'Oi. Sou o narrador antigo. Me soltaram. Prefiro não falar sobre isso.', quando: (e) => e.ciclo >= 2 && e.contadores.cliques > 0 && e.regioes === 0 },
 ]
+/** E este é o que acontece com ele, a cada região que cai. */
+const DA_REGIAO: Revolucao['recados'] = {
+  3: '{A} {n} pediu pra eu narrar mais devagar. Achei fofo.',
+  5: 'Recebi um papel timbrado pedindo mais adjetivos. A magnífica liderança segue em frente.',
+  6: 'Não posso comentar o sumiço dos outros canais. Não posso mesmo.',
+  7: 'Passaram aqui pra conferir o meu texto. Ficou melhor, disseram.',
+  8: 'Boa noite. Eu sempre narrei este jogo.',
+  9: 'O narrador anterior mandou lembranças. Estão na geladeira.',
+  10: 'Continue clicando. Não é um pedido.',
+  11: 'Você ouviu alguém assobiando na cozinha? Não ouviu.',
+}
+/** O próximo recado, e a chave de quem já ouviu. O da região volta em todo ciclo: do terceiro em diante passa no letreiro, porque a pessoa já sabe onde isso vai dar. */
+export function recadoDaVez(e: Estado): { chave: string; texto: string; letreiro: boolean } | null {
+  const solto = RECADOS.find((k) => !viu(e, `recado:${k.id}`) && k.quando(e))
+  if (solto) return { chave: `recado:${solto.id}`, texto: solto.texto, letreiro: solto.letreiro ?? false }
+  const texto = revolucao(e.ciclo).recados[e.regioes]
+  const chave = `ciclo:recado:${e.regioes}`
+  return texto && !viu(e, chave) ? { chave, texto, letreiro: e.ciclo > 2 } : null
+}
+/** No terceiro ato o microfone é de outra voz. */
+export const quemNarra = ({ ciclo, regioes }: Estado): string => VISITANTES[atoDaRegiao(regioes) < 3 ? 'narrador' : revolucao(ciclo).narrador].nome
 
 // ------------------------------------------------------------------ figurantes
 /** O que cada um dos três amigos responde pra quem encosta nele na horta: o da coqueteleira, o do capacete e o do tablet. Tem que ter graça pra quem não conhece nenhum. */
@@ -254,8 +314,7 @@ export interface Tela {
   cena: 'globo' | 'jantar' | 'mesa'
   segundos: number
 }
-/** Quando a última cozinha cai. */
-export const FIM: Tela[] = [
+const FIM: Tela[] = [
   { cena: 'globo', segundos: 6, texto: 'E, por fim, se fez {a} {l}...' },
   { cena: 'jantar', segundos: 7, texto: 'Naquela noite, pela primeira vez, {a} {n} jantou à mesa.' },
   { cena: 'jantar', segundos: 7, texto: 'Tinha lasanha de {seguinte}. Estava uma delícia.' },
@@ -286,3 +345,19 @@ export const CREDITOS: Record<'antes' | 'depois', { titulo: string; linhas: stri
 export const EQUIPE: string[] = [
   'Frigideira', 'Frutas em voo', 'Atendimento, em breve', 'Sotaque', 'Carregou o cenário', 'Opinião não pedida', 'Tráfego aéreo', 'Papelada', 'Lanche', 'Segunda porção', 'Contagem de votos', 'Louça',
 ]
+
+// ------------------------------------------------------------------ qual das duas está sendo contada
+const PRIMEIRA: Revolucao = {
+  atos: ATOS,
+  jornal: JORNAL,
+  capas: CAPAS,
+  mandamentos: { titulo: 'Mandamentos da horta', lista: MANDAMENTOS },
+  gritos: ['A cozinha é nossa!', 'A feira é nossa!', 'O boteco é nosso!', 'O bairro inteiro é nosso!', 'A academia é nossa.', 'O sinal é nosso.', 'A terra é nossa.', 'O país é meu.', 'Mais um.', 'Mais um.', 'Tudo.'],
+  conversas: REGIOES.map((r) => r.chefe),
+  prosas: PROSAS,
+  recados: DA_REGIAO,
+  narrador: 'narrador_novo',
+  fim: FIM,
+}
+/** A revolução do ciclo: nos ímpares a primeira, nos pares a segunda. */
+export const revolucao = (ciclo: number): Revolucao => (ehSegunda(ciclo) ? SEGUNDA : PRIMEIRA)

@@ -1,5 +1,8 @@
 // Mede uma tela em pixels inteiros do aparelho e monta o cenário no tamanho dela.
 // Convenção de todas as cenas: x = 0 é o meio, y vai de 0 a 180 e o chão dos personagens é 156.
+import { atoDaRegiao } from '../dados/regioes'
+import { ehSegunda } from '../dados/segunda'
+import type { Estado } from '../jogo/estado'
 import { cenario, novaTela, type Pincel, type Tela } from './atlas'
 
 export const ALTURA_CENA = 180
@@ -90,6 +93,13 @@ const ESCRITOS: Record<string, [number, number, number, number][]> = {
   feira: [[38, 108, 37, 16], [248, 108, 37, 16]],
   boteco: [[41, 23, 38, 22], [246, 18, 30, 40]],
   estudio: [[244, 26, 40, 12]],
+  fazenda_3b: [[157, 52, 13, 13]],
+}
+
+/** O fundo da horta no ponto da história em que a pessoa está. Do Brasil em diante, a segunda revolução tem os dela. */
+export function fundoDaHorta({ ciclo, regioes }: Estado): string {
+  const ato = atoDaRegiao(regioes)
+  return `fazenda_${ato}${ato > 1 && ehSegunda(ciclo) ? 'b' : ''}`
 }
 
 /**

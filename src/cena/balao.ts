@@ -46,9 +46,10 @@ const PLACA = 8
 /** o canto da setinha */
 const SETA = 8
 
-function montar(s: string, max: number, x: number, hw: number, nome?: string): Balao {
+function montar(s: string, max: number, x: number, hw: number, nome?: string, aviso = false): Balao {
   const textos = quebrar(s, max)
-  const linhas = textos.map((l) => letreiro(l, { cor: '#231c35', contorno: null }))
+  const [papel, tinta] = aviso ? ['#ffe14d', '#b8152f'] : ['#ffffff', '#231c35']
+  const linhas = textos.map((l) => letreiro(l, { cor: tinta, contorno: null }))
   const placa = nome ? letreiro(nome, { cor: '#b8152f', contorno: null }) : null
   const texto = Math.max(...linhas.map((l) => l.width), placa ? placa.width : 0) + 7
   const w = texto + (nome === undefined ? 0 : SETA)
@@ -60,7 +61,7 @@ function montar(s: string, max: number, x: number, hw: number, nome?: string): B
   g.fillStyle = '#231c35'
   g.fillRect(1, 0, w - 2, h)
   g.fillRect(0, 1, w, h - 2)
-  g.fillStyle = '#ffffff'
+  g.fillStyle = papel
   g.fillRect(1, 1, w - 2, h - 2)
   // rabinho: fica embaixo de quem fala, mesmo com o balão empurrado pela beirada
   const m = Math.max(6, Math.min(w - 6, Math.round(x - bx)))
@@ -68,7 +69,7 @@ function montar(s: string, max: number, x: number, hw: number, nome?: string): B
   g.fillRect(m - 3, h - 1, 6, 2)
   g.fillRect(m - 2, h + 1, 4, 1)
   g.fillRect(m - 1, h + 2, 2, 1)
-  g.fillStyle = '#ffffff'
+  g.fillStyle = papel
   g.fillRect(m - 2, h - 2, 4, 2)
   g.fillRect(m - 1, h, 2, 1)
   if (placa) {
@@ -89,16 +90,18 @@ interface Conversa {
   nome?: string
   /** a setinha de que dá pra seguir, em 0 ou 1 pixel mais embaixo */
   seta?: number
+  /** ninguém está falando: é o mesmo "!" amarelo das abas */
+  aviso?: boolean
 }
 
 /** Balão com o rabinho apontando pra (x, y), sem sair das bordas. */
-export function balao(g: Pincel, s: string, x: number, y: number, hw: number, topo: number, largura = 104, { letras = Infinity, nome, seta }: Conversa = {}): void {
+export function balao(g: Pincel, s: string, x: number, y: number, hw: number, topo: number, largura = 104, { letras = Infinity, nome, seta, aviso }: Conversa = {}): void {
   const max = Math.min(largura, hw * 1.55)
-  const chave = `${s}|${max}|${x}|${hw}|${nome}`
+  const chave = `${s}|${max}|${x}|${hw}|${nome}|${aviso}`
   let b = prontos.get(chave)
   if (!b) {
     if (prontos.size > 40) prontos.clear()
-    b = montar(s, max, x, hw, nome)
+    b = montar(s, max, x, hw, nome, aviso)
     prontos.set(chave, b)
   }
   const { tela, linhas } = b

@@ -267,7 +267,8 @@ describe('motor', () => {
       j.e.regioes = 12
       j.replantar()
       const { j: volta } = reabrir(j.e)
-      expect(pularCenas(volta)).toEqual(['banco', 'abertura'])
+      // o segundo ciclo é outra história, e ela também tem o cartão do primeiro ato
+      expect(pularCenas(volta)).toEqual(['banco', 'abertura', 'ato'])
       volta.clicar(0, 0)
       expect(reabrir(volta.e).j.cena).toBeUndefined()
     })
@@ -525,6 +526,20 @@ describe('motor', () => {
     j.e.regioes = 5
     j.lerPlaca()
     expect(j.e.conquistas).toContain('placa')
+  })
+
+  it('no teclado o X lê a placa que mudou, e só enquanto ela é novidade', () => {
+    const { j } = novo()
+    j.lerPlaca()
+    pularCenas(j)
+    j.clicarAlvo()
+    expect(j.cena).toBeUndefined()
+    j.e.regioes = 5
+    j.clicarAlvo()
+    expect(j.cena?.tipo).toBe('placa')
+    pularCenas(j)
+    j.clicarAlvo()
+    expect(j.cena).toBeUndefined()
   })
 
   it('a missão da placa espera uma leitura feita nela, mesmo de quem já tinha lido por conta', () => {

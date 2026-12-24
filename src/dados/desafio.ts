@@ -1,7 +1,7 @@
 // O desafio que viaja no link, e as frases que vão com ele. Quem manda o jornal ou o cartão manda junto em quantos
 // segundos derrubou o chefe. Não tem servidor no meio: o endereço é tudo que vai de uma pessoa pra outra.
 import type { Desafio, Estado } from '../jogo/estado'
-import { CAPAS, chefeNaFrase, JORNAL } from './historia'
+import { chefeNaFrase, revolucao } from './historia'
 import { falar } from './legumes'
 import { patente } from './nomes'
 import { atoDaRegiao, QTD_REGIOES } from './regioes'
@@ -51,7 +51,8 @@ export const saldoDoDesafio = (meu: number, deles: number): string => (meu < del
 
 /** O que vai escrito com a capa do jornal. `deles`: o tempo que a pessoa tinha recebido pra bater. */
 export function textoDaCapa(regiao: number, ciclo: number, tempo: number | null, deles: number | null): string {
-  const saiu = `Saiu na ${falar(JORNAL[atoDaRegiao(regiao)].nome, ciclo)}: "${falar(CAPAS[regiao].manchete, ciclo)}".`
+  const { capas, jornal } = revolucao(ciclo)
+  const saiu = `Saiu na ${falar(jornal[atoDaRegiao(regiao)].nome, ciclo)}: "${falar(capas[regiao].manchete, ciclo)}".`
   if (tempo === null) return `${saiu} Duvido você chegar aqui. ${ENDERECO}`
   const provoca = deles === null ? '. Duvido você fazer em menos.' : tempo < deles ? `. E você se achando com ${deles}s.` : tempo > deles ? `. Os seus ${deles}s foram sorte.` : ' também. Desempata.'
   return `${saiu} Derrubei ${chefeNaFrase(regiao, ciclo)} em ${tempo}s${provoca} ${enderecoCom({ regiao, segundos: tempo })}`
@@ -59,5 +60,5 @@ export function textoDaCapa(regiao: number, ciclo: number, tempo: number | null,
 
 export function textoDoCartao(e: Estado): string {
   const quanto = e.regioes >= QTD_REGIOES ? 'O mundo já é meu' : `${e.regioes} de ${QTD_REGIOES} regiões tomadas`
-  return `${falar(patente(e.regioes), e.ciclo)} no ${NOME_DO_JOGO}. ${quanto}. Duvido você chegar aqui. ${enderecoCom(ultimoFeito(e))}`
+  return `${falar(patente(e.regioes, e.ciclo), e.ciclo)} no ${NOME_DO_JOGO}. ${quanto}. Duvido você chegar aqui. ${enderecoCom(ultimoFeito(e))}`
 }

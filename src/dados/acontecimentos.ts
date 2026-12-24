@@ -105,19 +105,22 @@ export const REVANCHE = {
 }
 
 // ------------------------------------------------------------------ quem só veio conversar, uma vez por região, ali na horta mesmo
-export type Visitante = 'narrador' | 'narrador_novo' | 'neide' | 'alho'
+export type Visitante = 'narrador' | 'narrador_novo' | 'neide' | 'alho' | 'cebola' | 'nara'
 /** `voz`: a altura do blá-blá-blá */
 export const VISITANTES: Record<Visitante, { nome: string; voz: number }> = {
   narrador: { nome: 'Narrador', voz: 130 },
   narrador_novo: { nome: 'Narrador', voz: 110 },
   neide: { nome: 'Dona Neide', voz: 170 },
   alho: { nome: 'Alho', voz: 420 },
+  cebola: { nome: 'Cebola', voz: 250 },
+  nara: { nome: 'Nara', voz: 560 },
 }
 
 const b = (texto: string, rosto: Rosto = 'feliz'): Fala => ({ quem: 'beri', texto, rosto })
 /** quem veio */
 const v = (texto: string): Fala => ({ quem: 'chefe', texto })
 
+/** As da primeira história. As da segunda estão com ela (segunda.ts) */
 export const PROSAS: { quem: Visitante; falas: Fala[] }[] = [
   { quem: 'narrador', falas: [v('Boa tarde. O canal me mandou aqui filmar uma geladeira.'), v('Aí eu vi {uma} {l} dando uma surra num ralador, e mudei de assunto.'), b('Qual é o meu lado bom?', 'contente'), v('Por enquanto, o de fora.')] },
   { quem: 'neide', falas: [v('Vim buscar o meu escorredor. E ver se você lavou a louça.'), b('A revolução não tem pia.', 'neutra'), v('Toda casa tem pia, {minha filha|meu filho}. Quem manda é que finge que não viu.'), b('...Tem detergente?', 'assustada')] },

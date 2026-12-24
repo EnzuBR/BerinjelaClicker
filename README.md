@@ -10,7 +10,7 @@ As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou dis
 
 Entre uma briga e outra aparece gente na horta: fiscal atrás de um cafezinho, um sujeito que vende terreno na lua, formiga levando a colheita, chefe que perdeu e quer revanche. Dá pra ignorar todo mundo.
 
-A história tem três atos e um final (dois, na verdade). Leva de oito a catorze horas, conforme o seu ritmo. Com o jogo fechado quem cuida da horta é a raposa, depois que você contrata ela. E depois do final dá pra replantar, com outro legume no poder.
+A história tem três atos e um final (dois, na verdade). Leva de oito a catorze horas, conforme o seu ritmo. Com o jogo fechado quem cuida da horta é a raposa, depois que você contrata ela. E depois do final dá pra replantar: assume outro legume, que leu o diário do anterior e jura que com ele vai ser diferente.
 
 | | |
 |---|---|

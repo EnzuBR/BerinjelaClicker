@@ -1,7 +1,8 @@
 // O que acontece na horta entre uma briga e outra: praga, vendedor, fiscal, chefe atrás de revanche e quem só veio conversar.
 // Aqui ficam as contas e os sorteios. O motor toca o relógio, a fazenda desenha, o cartão pergunta.
-import { FISCAL, FISCALIZACOES, JUCA, NEGOCIOS, PROSAS, REVANCHE, type Fiscalizacao, type Negocio } from '../dados/acontecimentos'
-import { atoDaRegiao, naCasaDela, REGIOES } from '../dados/regioes'
+import { FISCAL, FISCALIZACOES, JUCA, NEGOCIOS, REVANCHE, type Fiscalizacao, type Negocio } from '../dados/acontecimentos'
+import { chaveDaProsa, revolucao } from '../dados/historia'
+import { atoDaRegiao, naCasaDela, QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { caidos } from './campanha'
 import * as eco from './economia'
 import { marcarVisto, viu, type Estado } from './estado'
@@ -88,7 +89,7 @@ export function proximoTipo(e: Estado, ultimo: TipoCaso | null, r: Sorteio): (ty
 }
 
 /** No meio da região, a primeira vez que alguém tem o que contar sobre ela. */
-export const temProsa = (e: Estado): boolean => e.etapa >= 2 && e.regioes < PROSAS.length && !viu(e, `prosa:${e.regioes}`)
+export const temProsa = (e: Estado): boolean => e.etapa >= 2 && e.regioes < QTD_REGIOES && !viu(e, chaveDaProsa(e.regioes, e.ciclo))
 
 /** Um que a pessoa ainda não viu. Acabaram, começa de novo. */
 function inedito<T extends { id: string }>(e: Estado, lista: T[], r: Sorteio): T {
@@ -102,7 +103,7 @@ function inedito<T extends { id: string }>(e: Estado, lista: T[], r: Sorteio): T
 export function novoCaso(e: Estado, tipo: Caso['tipo'], r: Sorteio): Caso {
   const ato = atoDaRegiao(e.regioes)
   const comum = { ato, idade: 0, resta: ESPERA_CASO.chama, total: ESPERA_CASO.chama, aberto: false, parado: false }
-  if (tipo === 'prosa') return { ...comum, tipo, regiao: e.regioes, sprite: `visita_${PROSAS[e.regioes].quem}`, chamada: '...' }
+  if (tipo === 'prosa') return { ...comum, tipo, regiao: e.regioes, sprite: `visita_${revolucao(e.ciclo).prosas[e.regioes].quem}`, chamada: '...' }
   if (tipo === 'revanche') {
     const querem = queremRevanche(e).map((regiao) => ({ id: `volta_${regiao}`, regiao }))
     // a Dona Neide puxa a fila: a louça dela é a mais antiga

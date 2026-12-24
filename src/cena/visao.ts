@@ -12,6 +12,8 @@ export interface Visao {
   topo: number
   /** daqui pra baixo não tem placar nem missão (na tela estreita eles tomam a largura toda) nem barra de briga */
   livre: number
+  /** até onde desce o cartão da missão, no canto direito */
+  cartao: number
   t: number
   dt: number
   jogo: Jogo

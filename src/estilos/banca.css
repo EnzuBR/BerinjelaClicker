@@ -201,7 +201,13 @@
 
 .pagina { position: relative; display: grid; align-content: start; min-height: 224px; padding: 20px 28px 36px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: repeating-linear-gradient(#0000 0 30px, #c9dbe8 30px 32px) 0 18px, #fffdf4; background-clip: padding-box; color: #231c35; font-size: 30px; line-height: 32px; }
 .pagina-numero { position: absolute; right: 16px; bottom: 8px; font-size: 20px; line-height: 20px; color: #7b7468; }
-.pagina-nota { margin-top: 12px; font-size: 20px; line-height: 22px; color: #7b7468; }
+/* a caneta de quem achou o diário. O risco é fino pra dar pra ler o que tinha antes: a graça mora aí */
+.pagina s { color: #6a6358; text-decoration: line-through 2px var(--caneta); }
+.pagina ins { color: var(--caneta); text-decoration: none; }
+.folha h2 s { opacity: 0.6; text-decoration-thickness: 2px; }
+/* a letra é menor, mas a linha do caderno é a mesma */
+.pagina-nota, .pagina-pe { position: relative; top: 4px; font-size: 20px; text-wrap: balance; }
+.pagina-pe { color: color-mix(in srgb, var(--marca) 80%, #231c35); }
 .diario { display: grid; gap: 16px; }
 .passar { display: flex; align-items: center; justify-content: space-between; }
 

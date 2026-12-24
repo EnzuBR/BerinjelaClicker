@@ -2,8 +2,9 @@
 import { REVANCHES, tampinhas } from '../jogo/campanha'
 import { producaoBase } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
-import { PROSAS } from './acontecimentos'
 import { CONSTRUCOES } from './construcoes'
+import { chaveDaProsa } from './historia'
+import { REGIOES } from './regioes'
 import { SKINS } from './skins'
 
 export interface Conquista {
@@ -98,7 +99,7 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'suou', nome: 'Suou, perdeu', descricao: 'Diga não pro Juca quando ele estiver suando', icone: 'p_gota', secreta: true },
   { id: 'cafezinho', nome: 'Cafezinho', descricao: 'Pague 3 cafezinhos pro fiscal', icone: 'visita_fiscal_0', quando: (e) => e.contadores.propinas >= 3 },
   { id: 'ficha', nome: 'Ficha limpa', descricao: 'Tome o Brasil sem pagar nenhum cafezinho', icone: 'visita_fiscal_2', secreta: true, quando: (e) => e.regioes >= 8 && e.contadores.recusas >= 3 && !viu(e, 'ciclo:propina') },
-  { id: 'prosa', nome: 'Papo de porteira', descricao: 'Converse com quem vier te ver em cada região', icone: 'visita_alho', quando: (e) => PROSAS.every((_, r) => viu(e, `prosa:${r}`)) },
+  { id: 'prosa', nome: 'Papo de porteira', descricao: 'Converse com quem vier te ver em cada região', icone: 'visita_alho', quando: (e) => REGIOES.every((_, r) => viu(e, chaveDaProsa(r, 1)) || viu(e, chaveDaProsa(r, 2))) },
   // skins e missões
   { id: 'pixel', nome: 'Um pixel de diferença', descricao: 'Compre a Beringuela', icone: 'p_dente', quando: (e) => e.skins.includes('beringuela') },
   { id: 's5', nome: 'Guarda-roupa', descricao: 'Tenha 5 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 5 },

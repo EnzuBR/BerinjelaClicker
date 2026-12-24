@@ -1,4 +1,5 @@
 // A foto da capa do jornal: a cena da vitória reduzida a tinta e papel.
+import { revolucao } from '../dados/historia'
 import type { Rosto } from '../dados/regioes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
 import type { Estado } from '../jogo/estado'
@@ -42,6 +43,8 @@ export function fotoDoJornal(regiao: number, e: Estado, largura = LARGURA_FOTO, 
   r.fillRect(0, 0, largura, altura)
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(papelzinho, dx, dy)
   g.drawImage(gente, 0, 0)
+  // quando o jornal vira aplicativo não tem mais tinta, e o recorte de papel vira figurinha
+  if (revolucao(e.ciclo).jornal[atoDaRegiao(regiao)].moderna) return t
 
   const im = g.getImageData(0, 0, t.width, t.height)
   const d = im.data

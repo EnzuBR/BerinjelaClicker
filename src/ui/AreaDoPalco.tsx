@@ -1,4 +1,5 @@
 // O palco e tudo que flutua por cima dele: placar, missão, bônus, letreiro, batalha e avisos.
+import type { RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { DOURADA, Palco } from '../cena/palco'
 import { saldoDoDesafio } from '../dados/desafio'
@@ -56,9 +57,15 @@ const nomeDaMissao = (numero: number | null): string => (numero === null ? 'Extr
 /** A missão cumprida comemora aqui mesmo por um instante, e a próxima toma o lugar. */
 function Missao() {
   useTique('lento')
+  const ref = useRef<HTMLElement>(null)
+  // o "!" da placa aparece logo abaixo daqui, e o tamanho do cartão depende do texto
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && app.palco) app.palco.cartao = el.offsetTop + el.offsetHeight
+  })
   const feita = ui.cumprida
   if (feita) return (
-    <div class="missao missao-feita">
+    <div class="missao missao-feita" ref={ref as RefObject<HTMLDivElement>}>
       <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? `${feita.quantas} missões` : nomeDaMissao(feita.numero)}</span>
       <span class="missao-premio">+{curto(feita.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{feita.texto}</span>
@@ -85,7 +92,10 @@ function Missao() {
       {acao && <span class="missao-ir">{acao}</span>}
     </>
   )
-  return m.aba || placa ? <button type="button" class={classe} key={m.numero ?? 'extra'} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button> : <div class={classe} key={m.numero ?? 'extra'}>{miolo}</div>
+  const chave = m.numero ?? 'extra'
+  return m.aba || placa
+    ? <button type="button" class={classe} key={chave} ref={ref as RefObject<HTMLButtonElement>} onClick={(ev) => { soltar(ev); ir() }}>{miolo}</button>
+    : <div class={classe} key={chave} ref={ref as RefObject<HTMLDivElement>}>{miolo}</div>
 }
 
 function Bonus() {

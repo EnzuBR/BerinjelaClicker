@@ -1,6 +1,6 @@
 // A capa da Folha numa imagem de 1080x1350, pra mandar no grupo: a manchete que a pessoa acabou de render e o tempo pra alguém bater.
 import { ENDERECO, enderecoCom } from '../dados/desafio'
-import { CAPAS, JORNAL, legendaDaFoto } from '../dados/historia'
+import { revolucao, legendaDaFoto } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { atoDaRegiao } from '../dados/regioes'
 import type { Estado } from '../jogo/estado'
@@ -20,12 +20,14 @@ const TARJA = 180
 
 export function montarCapa(regiao: number, tempo: number | null, e: Estado): Tela {
   const ato = atoDaRegiao(regiao)
-  const { manchete, linha } = CAPAS[regiao]
-  const { nome, lema } = JORNAL[ato]
+  const { capas, jornal } = revolucao(e.ciclo)
+  const { manchete, linha } = capas[regiao]
+  const { nome, lema, moderna } = jornal[ato]
   const fala = (s: string): string => falar(s, e.ciclo)
-  const papel = ato === 3 ? '#dccdf0' : '#f0e8d6'
+  const papel = moderna ? '#ffffff' : ato === 3 ? '#dccdf0' : '#f0e8d6'
   const tinta = ato === 3 ? '#1d1033' : '#231c28'
-  const cor = ato === 3 ? marca()[0] : ato === 2 ? '#a01528' : tinta
+  const [escura, forte] = marca()
+  const cor = ato === 3 ? escura : ato === 1 ? tinta : moderna ? forte : '#a01528'
   const [t, g] = novaTela(W, H)
   const caixa = (c: string, x: number, y: number, w: number, h: number): void => {
     g.fillStyle = c
@@ -33,14 +35,20 @@ export function montarCapa(regiao: number, tempo: number | null, e: Estado): Tel
   }
   caixa(papel, 0, 0, W, H)
 
-  g.font = '132px "Jacquard 12"'
-  g.textAlign = 'center'
-  g.fillStyle = ato === 3 ? cor : tinta
-  g.fillText(fala(nome), W / 2, 152)
-  escrever(g, lema, M, 212, 40, tinta, 'left')
-  escrever(g, `Edição ${regiao + 1}`, W - M, 212, 40, tinta, 'right')
-  caixa(tinta, M, 232, COLUNA, 6)
-  caixa(tinta, M, 244, COLUNA, 6)
+  if (moderna) {
+    caixa(cor, 0, 0, W, 250)
+    escrever(g, fala(nome), M, 148, caber(g, fala(nome), COLUNA, [150, 140, 130, 120, 110, 100]), '#ffffff', 'left')
+  } else {
+    g.font = '132px "Jacquard 12"'
+    g.textAlign = 'center'
+    g.fillStyle = ato === 3 ? cor : tinta
+    g.fillText(fala(nome), W / 2, 152)
+    caixa(tinta, M, 232, COLUNA, 6)
+    caixa(tinta, M, 244, COLUNA, 6)
+  }
+  const noTopo = moderna ? '#ffffff' : tinta
+  escrever(g, fala(lema), M, 212, 40, noTopo, 'left')
+  escrever(g, `Edição ${regiao + 1}`, W - M, 212, 40, noTopo, 'right')
 
   // a manchete no maior tamanho que não come a altura da foto
   let y = 258

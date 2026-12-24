@@ -116,7 +116,7 @@ export function Horta() {
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
                   <span class="item-faz">{tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
-                  <span class="item-frase">{fala(fraseDa(c, e.regioes, e.melhorias))}</span>
+                  <span class="item-frase">{fala(fraseDa(c, e))}</span>
                 </span>
                 <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
                 <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />

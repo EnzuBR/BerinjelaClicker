@@ -5,6 +5,7 @@ import { CONSTRUCOES } from './construcoes'
 import { diaDe, ehAnoNovo, ehNatal, ehRessaca, vesperaDaVirada } from './datas'
 import { PORTAS } from './missoes'
 import { atoDaRegiao } from './regioes'
+import { ehSegunda, LETREIRO_DA_SEGUNDA } from './segunda'
 
 export interface Noticia {
   texto: string
@@ -13,6 +14,8 @@ export interface Noticia {
 }
 
 const ato = (...n: number[]) => (e: Estado): boolean => n.includes(atoDaRegiao(e.regioes))
+/** o regime da primeira revolução (historia.ts) não aparece no jornal da segunda, nem o contrário */
+const regime = (n: number, segunda = false) => (e: Estado): boolean => ehSegunda(e.ciclo) === segunda && atoDaRegiao(e.regioes) === n
 const tem = (id: string, n = 1) => {
   const i = CONSTRUCOES.findIndex((c) => c.id === id)
   return (e: Estado): boolean => e.construcoes[i] >= n
@@ -75,7 +78,7 @@ export const NOTICIAS: Noticia[] = [
     'Caju explica pela última vez que a castanha não mora dentro.',
   ]),
   // ------------------------------------------------ o Brasil
-  ...lista(ato(2), [
+  ...lista(regime(2), [
     'Kléber Fit lança apito. Mudinhas lançam olhares.',
     '{N} visita obra, põe capacete e aponta pro lado errado. Aplausos.',
     'Aprovação {da} {n} chega a 104%, diz instituto {da} {n}.',
@@ -98,7 +101,7 @@ export const NOTICIAS: Noticia[] = [
     '{N} promete acabar com a fome. Dos outros, por enquanto.',
   ]),
   // ------------------------------------------------ o mundo
-  ...lista(ato(3), [
+  ...lista(regime(3), [
     'Restaurante reabre com cardápio novo: {seguinte}.',
     '{Seguintes} somem da feira. "Foram viajar", diz o Ministério.',
     'Bom dia. Todos são.',
@@ -118,6 +121,8 @@ export const NOTICIAS: Noticia[] = [
     'Placa do celeiro continua igual, diz a placa do celeiro.',
     'Risada é encontrada em gravação de 2023. Perícia analisa.',
   ]),
+  // ------------------------------------------------ e as da segunda revolução
+  ...([1, 2, 3] as const).flatMap((n) => lista(regime(n, true), LETREIRO_DA_SEGUNDA[n])),
   // ------------------------------------------------ quem apareceu na horta
   ...lista((e) => e.contadores.negocios > 0, [
     'Juca do Rolo nega tudo, inclusive o nome.',

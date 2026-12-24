@@ -1,7 +1,7 @@
 // O link que leva o tempo de uma pessoa pra outra, e o que o jogo escreve com ele.
 import { describe, expect, it } from 'vitest'
 import { ENDERECO, enderecoCom, lerDesafio, provocacao, textoDaCapa, textoDoCartao, ultimoFeito } from '../src/dados/desafio'
-import { CAPAS, dialogo, legendaDaFoto } from '../src/dados/historia'
+import { dialogo, legendaDaFoto } from '../src/dados/historia'
 import { REGIOES } from '../src/dados/regioes'
 import { cronometrar, replantar } from '../src/jogo/campanha'
 import { novoEstado, type Estado } from '../src/jogo/estado'
@@ -137,6 +137,8 @@ describe('o que vai escrito', () => {
     expect(textoDaCapa(3, 1, 35, 31)).toContain('em 35s. Os seus 31s foram sorte.')
     expect(textoDaCapa(3, 1, 31, 31)).toContain('em 31s também. Desempata.')
     expect(textoDaCapa(3, 1, null, null)).toMatch(/Duvido você chegar aqui\. \S+\/$/)
+    // na segunda história o jornal é outro
+    expect(textoDaCapa(3, 2, 31, null)).toContain('Saiu na Folha de Todos: "Bairro não tem mais chefe, decide a chefe". Derrubei')
   })
   it('a legenda da foto sabe contar até um', () => {
     expect(legendaDaFoto(0, 1, 22)).toBe('Dona Neide em seus 22 segundos de resistência.')
@@ -150,7 +152,7 @@ describe('o que vai escrito', () => {
   })
   it('nada sai torto em nenhum ciclo', () => {
     const todos: string[] = []
-    for (let regiao = 0; regiao < CAPAS.length; regiao++) {
+    for (let regiao = 0; regiao < ULTIMA; regiao++) {
       for (const meu of [null, 28, 31, 35]) todos.push(provocacao({ regiao, segundos: 31 }, meu))
       for (let ciclo = 1; ciclo <= 6; ciclo++) {
         todos.push(legendaDaFoto(regiao, ciclo, 31), textoDoCartao({ ...novoEstado(), ciclo, regioes: regiao + 1 }))

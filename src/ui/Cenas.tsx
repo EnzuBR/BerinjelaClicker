@@ -9,7 +9,7 @@ import type { Ilustracao } from '../cena/quadrinhos'
 import { VISITANTES } from '../dados/acontecimentos'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
 import { saldoDoDesafio, textoDaCapa } from '../dados/desafio'
-import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
+import { abertura, chaveDaProsa, chefeNaFrase, FIM_EM_PAZ, revolucao, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
@@ -121,7 +121,7 @@ function Abertura() {
 }
 
 function Final({ paz }: { paz: boolean }) {
-  const telas = paz ? FIM_EM_PAZ : FIM
+  const telas = paz ? FIM_EM_PAZ : revolucao(app.jogo.e.ciclo).fim
   const pintores = paz ? [quadrinhos.mesaPosta, quadrinhos.mesaPosta, quadrinhos.mesaPosta, quadrinhos.jantarVazio] : [quadrinhos.mundoTomado, quadrinhos.jantarSentada, quadrinhos.jantarComendo, quadrinhos.jantarOlhada]
   const [i, setI] = useState(0)
   if (i < telas.length) return <Quadrinho pintar={pintores[i]} rotulo={telas[i].cena} texto={fala(telas[i].texto)} aoAvancar={() => setI(i + 1)} />
@@ -137,7 +137,7 @@ function Final({ paz }: { paz: boolean }) {
 }
 
 function Ato({ ato }: { ato: 1 | 2 | 3 }) {
-  const a = ATOS[ato]
+  const a = revolucao(app.jogo.e.ciclo).atos[ato]
   const d = useDigitar(fala(a.texto), 34, ato === 3 ? 120 : 180)
   const ir = (): void => (d.pronto ? avancar() : d.apressar())
   useAvancar(ir)
@@ -207,21 +207,20 @@ function Prosa({ cena }: { cena: Extract<Cena, { tipo: 'prosa' }> }) {
 }
 
 // ------------------------------------------------------------------ região tomada
-const GRITO = ['A cozinha é nossa!', 'A feira é nossa!', 'O boteco é nosso!', 'O bairro inteiro é nosso!', 'A academia é nossa.', 'O sinal é nosso.', 'A terra é nossa.', 'O país é meu.', 'Mais um.', 'Mais um.', 'Tudo.']
-
 /** A hora e o minuto não se separam na quebra de linha. */
 const inteira = (s: number): string => duracao(s).replace(' ', '\u00a0')
 
 function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
   const { regiao, skin, berinjelas, gemas, antes, tempo, desafio } = cena
   const ato = atoDaRegiao(regiao)
+  const grito = revolucao(app.jogo.e.ciclo).gritos[regiao]
   const nova = CONSTRUCOES.find((_, i) => regiaoPraLiberar(i) === regiao + 1 && i > 1)
   const s = skin ? SKIN.get(skin) : null
   useAvancar(avancar)
   return (
-    <Cortina rotulo={GRITO[regiao] ?? 'Região tomada'} classe="conquista">
+    <Cortina rotulo={grito} classe="conquista">
       <div class="conquista-cartao">
-        <h2>{GRITO[regiao] ?? 'Mais um.'}</h2>
+        <h2>{grito}</h2>
         <div class="moldura"><Mapa rotulo={`${fala(REGIOES[regiao].nome)} muda de cor no mapa`} vista={(t) => ({ regioes: regiao, ato, t, mancha: { regiao: digitoDaRegiao(regiao), k: calmo() ? 1 : Math.max(0, Math.min(1, (t - 0.5) / 1.8)) } })} /></div>
         <ul class="ganhos">
           <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(berinjelas)}</span></li>
@@ -240,17 +239,18 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
 // ------------------------------------------------------------------ jornal
 function Jornal({ cena }: { cena: Extract<Cena, { tipo: 'jornal' }> }) {
   const { regiao, tempo, desafio, arquivo } = cena
-  const capa = CAPAS[regiao]
-  const ato = atoDaRegiao(regiao)
-  const j = JORNAL[ato]
   const e = app.jogo.e
+  const { capas, jornal } = revolucao(e.ciclo)
+  const capa = capas[regiao]
+  const ato = atoDaRegiao(regiao)
+  const j = jornal[ato]
   useAvancar(avancar)
   return (
     <Cortina rotulo="Jornal" classe="banca-de-jornal">
-      <article class={`jornal jornal-${ato}`}>
+      <article class={`jornal jornal-${ato}${j.moderna ? ' jornal-moderno' : ''}`}>
         <header>
           <h2>{fala(j.nome)}</h2>
-          <p><span>{j.lema}</span><span>Edição {regiao + 1}</span></p>
+          <p><span>{fala(j.lema)}</span><span>Edição {regiao + 1}</span></p>
         </header>
         <h3>{fala(capa.manchete)}</h3>
         <p class="jornal-linha">{fala(capa.linha)}</p>
@@ -260,12 +260,12 @@ function Jornal({ cena }: { cena: Extract<Cena, { tipo: 'jornal' }> }) {
             {tempo !== null && <figcaption>{legendaDaFoto(regiao, e.ciclo, tempo)}</figcaption>}
           </figure>
           <p>{fala(capa.texto)}</p>
-          <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
+          <aside><strong>{j.moderna ? 'Patrocinado' : 'Classificados'}</strong> {fala(capa.classificado)}</aside>
         </div>
         {arquivo && (
           <p class="jornal-rever">
             <button type="button" onClick={() => app.jogo.reverConversa(regiao)}>Rever a conversa</button>
-            {viu(e, `prosa:${regiao}`) && <button type="button" onClick={() => app.jogo.reverProsa(regiao)}>Rever a visita</button>}
+            {viu(e, chaveDaProsa(regiao, e.ciclo)) && <button type="button" onClick={() => app.jogo.reverProsa(regiao)}>Rever a visita</button>}
           </p>
         )}
         <footer class="pe">
@@ -279,12 +279,13 @@ function Jornal({ cena }: { cena: Extract<Cena, { tipo: 'jornal' }> }) {
 
 // ------------------------------------------------------------------ avisos grandes
 function Placa() {
+  const { e } = app.jogo
   useAvancar(avancar)
   return (
     <Cortina rotulo="Placa do celeiro" classe="placa-fundo" aoTocar={avancar}>
       <div class="placa">
-        <h2>Mandamentos da horta</h2>
-        <ol>{placaDoCeleiro(app.jogo.e.regioes).map((m) => <li key={m}>{fala(m)}</li>)}</ol>
+        <h2>{revolucao(e.ciclo).mandamentos.titulo}</h2>
+        <ol>{placaDoCeleiro(e).map((m) => <li key={m}>{fala(m)}</li>)}</ol>
         <div class="pe"><Botao foco tipo="claro" aoClicar={avancar}>Voltar pra horta</Botao></div>
       </div>
     </Cortina>

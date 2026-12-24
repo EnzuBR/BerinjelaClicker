@@ -14,6 +14,7 @@ import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS } from '..
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
+import * as segunda from '../src/dados/segunda'
 import { daPraLevar, SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
 import { recompensaBatalha } from '../src/jogo/campanha'
 import { novoEstado } from '../src/jogo/estado'
@@ -22,6 +23,8 @@ import { sorteador } from '../src/jogo/numeros'
 const quadros = new Set(Object.keys(atlas))
 const existe = (nome: string): void => expect(quadros.has(nome), `sprite "${nome}"`).toBe(true)
 const unicos = (l: { id: string }[]): void => expect(new Set(l.map((x) => x.id)).size).toBe(l.length)
+/** a dos ciclos ímpares e a dos pares */
+const HISTORIAS = [historia.revolucao(1), historia.revolucao(2)]
 
 /** Junta todo texto que existe dentro de um objeto. */
 function textos(v: unknown, saida: string[] = []): string[] {
@@ -75,10 +78,10 @@ describe('portas trancadas', () => {
 
 describe('textos', () => {
   const tudo = textos([
-    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
-    Object.values(acontecimentos), historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
-    Array.from({ length: 13 }, (_, r) => patente(r)),
-    Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
+    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    Object.values(acontecimentos), Object.values(segunda), historia.RECADOS, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
+    Array.from({ length: 13 }, (_, r) => patente(r, 1)),
+    Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), historia.tituloDoDiario(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
   ])
 
   it('nenhum marcador fica sem tradução em nenhum ciclo', () => {
@@ -108,9 +111,15 @@ describe('textos', () => {
   })
   it('a banca muda de conversa com a melhoria comprada e com o ato', () => {
     const [mudinha] = CONSTRUCOES
-    const ditas = [fraseDa(mudinha, 0, []), fraseDa(mudinha, 0, ['mudinha_1']), fraseDa(mudinha, 3, ['mudinha_1', 'mudinha_3']), fraseDa(mudinha, 4, ['mudinha_1']), fraseDa(mudinha, 12, ['mudinha_1'])]
+    const diz = (regioes: number, melhorias: string[], ciclo = 1): string => fraseDa(mudinha, { ciclo, regioes, melhorias })
+    const ditas = [diz(0, []), diz(0, ['mudinha_1']), diz(3, ['mudinha_1', 'mudinha_3']), diz(4, ['mudinha_1']), diz(12, ['mudinha_1'])]
     expect(new Set(ditas).size).toBe(ditas.length)
     expect(ditas[0]).toBe(mudinha.frase)
+    // na segunda história o bairro fala igual, e cada ato diz outra coisa
+    expect(diz(3, ['mudinha_1'], 2)).toBe(ditas[1])
+    expect(new Set([...ditas, diz(4, ['mudinha_1'], 2), diz(12, ['mudinha_1'], 2)]).size).toBe(ditas.length + 2)
+    expect(diz(12, ['mudinha_1'], 3)).toBe(ditas[4])
+    expect(Object.keys(segunda.NA_BANCA).sort()).toEqual(CONSTRUCOES.map((c) => c.id).sort())
     // as melhorias citadas existem, e os atos vêm depois delas
     for (const c of CONSTRUCOES) for (const [quando] of c.viradas ?? []) if (typeof quando === 'string') expect(MELHORIAS.some((m) => m.id === quando), quando).toBe(true)
   })
@@ -132,8 +141,8 @@ describe('textos', () => {
   })
   it('sempre existe notícia nova pra dar, em qualquer ponto da história', () => {
     const r = sorteador(4)
-    for (const hoje of [new Date(2026, 5, 1), new Date(2026, 11, 24), new Date(2026, 11, 28), new Date(2026, 11, 31), new Date(2027, 0, 1)]) for (let regioes = 0; regioes <= 12; regioes++) {
-      const e = { ...novoEstado(), regioes }
+    for (const ciclo of [1, 2]) for (const hoje of [new Date(2026, 5, 1), new Date(2026, 11, 24), new Date(2026, 11, 28), new Date(2026, 11, 31), new Date(2027, 0, 1)]) for (let regioes = 0; regioes <= 12; regioes++) {
+      const e = { ...novoEstado(), ciclo, regioes }
       const recentes: string[] = []
       for (let i = 0; i < 15; i++) recentes.push(proximaNoticia(e, recentes, r, hoje))
       expect(new Set(recentes).size).toBe(15)
@@ -178,20 +187,28 @@ describe('textos', () => {
     expect(historia.visitante(4, 3, true).id).toBe(REGIOES[4].inimigos[0].id)
   })
   it('quem vem conversar abre a conversa, e tem assunto em cada região', () => {
-    expect(acontecimentos.PROSAS).toHaveLength(REGIOES.length)
-    for (const { falas } of acontecimentos.PROSAS) {
-      expect(falas[0].quem).toBe('chefe')
-      expect(falas.some((f) => f.quem === 'beri')).toBe(true)
-      // quatro linhas de balão na tela mais estreita
-      for (const f of falas) expect(falar(f.texto, 3).length, f.texto).toBeLessThanOrEqual(80)
+    for (const { prosas } of HISTORIAS) {
+      expect(prosas).toHaveLength(REGIOES.length)
+      for (const { falas } of prosas) {
+        expect(falas[0].quem).toBe('chefe')
+        expect(falas.some((f) => f.quem === 'beri')).toBe(true)
+        // quatro linhas de balão na tela mais estreita
+        for (const f of falas) expect(falar(f.texto, 3).length, f.texto).toBeLessThanOrEqual(80)
+      }
     }
   })
   it('o que se grita de longe sai do jeito que está escrito', () => {
     const revanches = REGIOES.flatMap(({ chefe }) => chefe.volta?.chamada ?? [])
     for (const t of [...acontecimentos.JUCA.chamadas, acontecimentos.FISCAL.chamada, acontecimentos.REVANCHE.chamada, ...revanches]) expect(t).not.toContain('{')
   })
-  it('existe capa de jornal pra cada região que cai antes do fim, duas páginas de diário a mais e um emprego pra cada chefe', () => {
-    expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
+  it('existe conversa pra cada chefe, capa e grito pra cada região que cai antes do fim, duas páginas de diário a mais e um emprego pra cada chefe', () => {
+    for (const { capas, conversas, gritos, fim } of HISTORIAS) {
+      expect(conversas).toHaveLength(REGIOES.length)
+      expect(capas).toHaveLength(REGIOES.length - 1)
+      expect(gritos).toHaveLength(REGIOES.length - 1)
+      // a última cena tem um desenho pra cada tela
+      expect(fim.map((t) => t.cena)).toEqual(['globo', 'jantar', 'jantar', 'jantar'])
+    }
     expect(historia.DIARIO).toHaveLength(REGIOES.length + 2)
     expect(historia.EQUIPE).toHaveLength(REGIOES.length)
   })
@@ -221,8 +238,8 @@ describe('sprites', () => {
     for (const g of REGIOES) {
       g.inimigos.forEach((i) => existe(`inimigo_${i.id}`))
       existe(g.chefe.sprite)
-      for (const f of [...g.chefe.antes, ...g.chefe.depois]) if (f.sprite) existe(f.sprite)
     }
+    for (const { conversas } of HISTORIAS) for (const c of conversas) for (const f of [...c.antes, ...c.depois]) if (f.sprite) existe(f.sprite)
   })
   it('todo chefe tem uma pegadinha pra quem volta, menos a da última cozinha, e o que ela põe na tela existe', () => {
     for (const { chefe } of REGIOES) {
@@ -232,7 +249,7 @@ describe('sprites', () => {
     ;['neide_finge', 'kleber_meio', 'conta_1', 'conta_2', 'espuminha', 'i_tampinha'].forEach(existe)
   })
   it('quem aparece na horta tem desenho', () => {
-    for (const { quem } of acontecimentos.PROSAS) existe(`visita_${quem}`)
+    for (const { prosas } of HISTORIAS) for (const { quem } of prosas) existe(`visita_${quem}`)
     ;['visita_juca', 'visita_fiscal_0', 'visita_fiscal_1', 'visita_fiscal_2', 'p_gota', 'i_clique'].forEach(existe)
     for (const ato of [0, 1, 2]) for (const pose of [0, 1]) existe(`praga_${ato}_${pose}`)
   })

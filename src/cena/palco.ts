@@ -2,7 +2,7 @@
 import { PRAGAS } from '../dados/acontecimentos'
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
-import { atoDaRegiao, REGIOES } from '../dados/regioes'
+import { REGIOES } from '../dados/regioes'
 import type { Skin } from '../dados/skins'
 import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
 import type { EfeitoDourado, EventoJogo, Jogo } from '../jogo/motor'
@@ -11,7 +11,7 @@ import { quandoPintar, type Pincel, type Tela } from './atlas'
 import { Batalha } from './batalha'
 import { Fazenda, type Toque } from './fazenda'
 import { filtrar, skinAtual } from './heroi'
-import { ALTURA_CENA, emPe, medirTela, mirar, montarFundo } from './janela'
+import { ALTURA_CENA, emPe, fundoDaHorta, medirTela, mirar, montarFundo } from './janela'
 import { Particulas } from './particulas'
 import type { Visao } from './visao'
 
@@ -49,8 +49,9 @@ export class Palco {
   /** na capa, em pixels de CSS: até onde desce o nome do jogo, e a altura que os botões ocupam embaixo */
   capa = 0
   rodape = 0
-  /** até onde descem as barras da briga, em pixels de CSS */
+  /** até onde descem as barras da briga e o cartão da missão, em pixels de CSS */
   barras = 0
+  cartao = 0
   private g: Pincel
   private w = 200
   private h = 160
@@ -126,7 +127,8 @@ export class Palco {
     const topo = ALTURA_CENA - this.h + this.folga
     const livre = topo + (this.jogo.luta ? Math.ceil(this.barras / this.px) : this.placar)
     const tecla = document.documentElement.dataset.entrada === 'tecla'
-    return { g: this.g, hw, topo, livre, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
+    const cartao = topo + Math.ceil(this.cartao / this.px)
+    return { g: this.g, hw, topo, livre, cartao, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
   }
 
   // ---------------------------------------------------------------- toque
@@ -315,7 +317,7 @@ export class Palco {
     const c = jogo.cena
     if (c?.tipo === 'dialogo') return REGIOES[c.regiao].cenario
     if (jogo.luta) return REGIOES[jogo.luta.regiao].cenario
-    return `fazenda_${atoDaRegiao(jogo.e.regioes)}`
+    return fundoDaHorta(jogo.e)
   }
 
   /** Os últimos dez segundos do ano, em letra grande, pra quem está na fazenda. */
@@ -340,7 +342,7 @@ export class Palco {
       this.fundo = null
     }
     // no terceiro ato já é sempre noite
-    const escuro = /^fazenda_[12]$/.test(nome) && noiteDaVirada(new Date(jogo.agora()))
+    const escuro = /^fazenda_[12]/.test(nome) && noiteDaVirada(new Date(jogo.agora()))
     if (escuro !== this.escuro) {
       this.escuro = escuro
       this.fundo = null

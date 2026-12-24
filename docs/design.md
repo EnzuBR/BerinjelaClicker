@@ -14,13 +14,21 @@ São três atos: o Bairro, o Brasil e o Mundo. A graça é a mesma do começo ao
 
 Isso quase nunca é dito em voz alta. Aparece nas beiradas:
 
-- a placa do celeiro muda sozinha, sem aviso nenhum além de um "!" em cima do celeiro (o mesmo que aparece quando a missão manda ler)
+- a placa do celeiro muda sozinha, sem aviso nenhum além de um "!" que sai dela (o mesmo que aparece quando a missão manda ler). Ele já foi vermelho e ficava na ponta do telhado, onde parecia um galo de vento, e no celular o cartão da missão tapava tudo. Agora é amarelo como o das abas e desce até aparecer
 - o narrador é trocado no meio do jogo
 - o jornal vai perdendo os assuntos
 - na banca, a frase de cada construção muda de conversa quando o ato vira (`viradas`, em `src/dados/construcoes.ts`)
 - a interface escurece junto
 
 Quem só quer clicar não perde nada. O segundo final não tem dica clara, e é de propósito.
+
+### A segunda revolução
+
+Nos ciclos pares quem manda achou o diário da primeira no celeiro, leu até o fim e jurou que com ela ia ser diferente. Os erros são os mesmos, na língua de firma moderna: lei vira combinado, medalha vira crachá, decreto vira termo de uso, e a fritadeira vira airfryer. Nos ímpares volta a história de sempre.
+
+Está tudo em `src/dados/segunda.ts`, no mesmo formato da primeira (`Revolucao`, em `src/dados/historia.ts`): os cartões de ato, o jornal, a placa, as conversas, as visitas, os recados do narrador, o final, o letreiro, as frases da banca e os títulos do cartão. Do Brasil em diante a horta também troca de cenário, e o jornal vira newsletter e depois notificação, com foto colorida. Os chefes, as contas e a ordem das coisas são os mesmos.
+
+O diário é um só. No segundo ciclo ele vem com a letra da primeira e a caneta da segunda por cima, riscando. Do terceiro em diante chega com as duas letras, e quem acha só escreve a primeira página. Um teste confere que por baixo dos riscos está a página original, palavra por palavra.
 
 ## A economia
 

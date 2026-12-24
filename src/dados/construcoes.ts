@@ -1,6 +1,8 @@
 // As doze construções. As duas primeiras já vêm; cada chefe derrotado libera a seguinte.
 // Custo e produção saíram do simulador (npm run simular). Mexeu aqui, rode de novo.
+import type { Estado } from '../jogo/estado'
 import { atoDaRegiao } from './regioes'
+import { ehSegunda, NA_BANCA } from './segunda'
 
 export interface Construcao {
   id: string
@@ -10,7 +12,7 @@ export interface Construcao {
   frase: string
   /**
    * O que a frase vira, depois de uma melhoria (o id dela) ou a partir de um ato (o número). Vale a última que já aconteceu.
-   * É a história contada na beirada: quem só quer comprar não perde nada.
+   * É a história contada na beirada: quem só quer comprar não perde nada. Na segunda, o que os atos dizem está em `NA_BANCA`.
    */
   viradas?: [string | 2 | 3, string][]
   custo: number
@@ -186,9 +188,12 @@ export const CONSTRUCOES: Construcao[] = [
 export const QTD_CONSTRUCOES = CONSTRUCOES.length
 
 /** O que a banca diz de uma construção, no ponto da história em que a pessoa está. */
-export function fraseDa(c: Construcao, regioes: number, melhorias: readonly string[]): string {
+export function fraseDa(c: Construcao, { ciclo, regioes, melhorias }: Pick<Estado, 'ciclo' | 'regioes' | 'melhorias'>): string {
+  const segunda = ehSegunda(ciclo)
+  const ato = atoDaRegiao(regioes)
   let frase = c.frase
-  for (const [quando, texto] of c.viradas ?? []) if (typeof quando === 'number' ? atoDaRegiao(regioes) >= quando : melhorias.includes(quando)) frase = texto
+  for (const [quando, texto] of c.viradas ?? []) if (typeof quando === 'number' ? !segunda && ato >= quando : melhorias.includes(quando)) frase = texto
+  if (segunda) for (const a of [2, 3] as const) if (ato >= a) frase = NA_BANCA[c.id][a] ?? frase
   return frase
 }
 

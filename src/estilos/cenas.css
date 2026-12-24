@@ -90,6 +90,12 @@
 .jornal-2 h3 { color: #a01528; }
 .jornal-3 { background: #dccdf0; color: #1d1033; }
 .jornal-3 h3, .jornal-3 header h2 { color: var(--marca-escura); }
+/* na segunda história ele larga a letra gótica e vira aplicativo: fundo branco e o nome numa faixa */
+.jornal.jornal-moderno { padding-top: 0; background: #fff; }
+.jornal-moderno header { margin-inline: calc(var(--lado) * -1); padding: 8px var(--lado) 12px; border: 0; background: var(--marca); color: #fff; }
+.jornal-3.jornal-moderno header { background: var(--marca-escura); }
+.jornal-moderno header h2 { font: 70px/60px 'Jersey 10', sans-serif; text-align: left; color: #fff; }
+.jornal-moderno h3 { color: var(--marca); }
 [data-ato='3'] .banca-de-jornal { background: #1d1033; }
 
 /* ------------------------------------------------ placa, bilhetes, banco e replantio */
@@ -142,6 +148,7 @@
   .jornal { --lado: 16px; padding-top: 16px; }
   .jornal .pe .botao, .replantio .pe .botao { flex: 1 1 auto; padding-inline: 8px; }
   .jornal header h2 { font-size: 48px; line-height: 44px; }
+  .jornal-moderno header h2 { font-size: 40px; line-height: 40px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }
   .jornal-corpo { grid-template-columns: 1fr; }
   .jornal-corpo canvas { width: 100%; height: auto; }
@@ -154,6 +161,7 @@
   .banca-de-jornal { --borda: 12px; }
   .jornal { padding-top: 12px; }
   .jornal header h2 { font-size: 60px; line-height: 48px; }
+  .jornal-moderno header h2 { font-size: 50px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }
   .jornal-corpo { grid-template-columns: 300px 1fr; }
   .jornal-corpo canvas { width: 300px; height: 184px; }
@@ -164,6 +172,7 @@
 }
 @media (max-width: 379px) {
   .jornal header h2 { font-size: 36px; line-height: 36px; }
+  .jornal-moderno header h2 { font-size: 30px; line-height: 32px; }
 }
 @media (max-height: 599px) and (orientation: portrait) {
   .titulo { padding: 16px 12px 0; }
@@ -213,6 +222,7 @@
   .jornal header, .jornal .pe { grid-column: 1 / -1; }
   .jornal header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 16px; padding-bottom: 4px; }
   .jornal header h2 { font-size: 36px; line-height: 32px; }
+  .jornal-moderno header h2 { font-size: 30px; }
   .jornal header p { margin: 0; }
   .jornal h3 { grid-column: 2; margin-top: 8px; font-size: 30px; line-height: 28px; }
   .jornal-linha { grid-column: 2; margin-top: 4px; }

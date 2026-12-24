@@ -9,10 +9,10 @@ import './estilos/cenas.css'
 import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
 import { DOURADA } from './cena/palco'
-import { FISCAL, JUCA, PRAGAS, PROSAS } from './dados/acontecimentos'
+import { FISCAL, JUCA, PRAGAS } from './dados/acontecimentos'
 import { CONQUISTA } from './dados/conquistas'
 import { lerDesafio } from './dados/desafio'
-import { nomeDoChefe, nomeDoInimigo, nomeNaProsa } from './dados/historia'
+import { revolucao, nomeDoChefe, nomeDoInimigo, nomeNaProsa } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
@@ -33,7 +33,7 @@ function nomeDeQuemVeio(c: Caso, ciclo: number): string {
     case 'vendedor': return JUCA.nome
     case 'fiscal': return fala(FISCAL.nome[c.ato])
     case 'revanche': return nomeDoChefe(c.regiao, ciclo)
-    case 'prosa': return nomeNaProsa(PROSAS[c.regiao].quem, ciclo)
+    case 'prosa': return nomeNaProsa(revolucao(ciclo).prosas[c.regiao].quem, ciclo)
   }
 }
 
@@ -50,8 +50,8 @@ function anunciar(jogo: Jogo): void {
         break
       }
       case 'recado':
-        if (ev.letreiro) ui.notas.push(`Narrador: ${fala(ev.texto)}`)
-        else avisar({ tipo: 'recado', titulo: 'Narrador', texto: fala(ev.texto), oficial: ev.novoNarrador })
+        if (ev.letreiro) ui.notas.push(`${ev.quem}: ${fala(ev.texto)}`)
+        else avisar({ tipo: 'recado', titulo: ev.quem, texto: fala(ev.texto), oficial: ev.novoNarrador })
         break
       case 'douradaPegou': {
         const [titulo, efeito] = DOURADA[ev.efeito]

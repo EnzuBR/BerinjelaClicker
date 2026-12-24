@@ -110,8 +110,10 @@ const MARCA: Record<string, [string, string, string]> = {
   jilo: ['#7a2c10', '#c04d17', '#ffcf8a'],
 }
 
-/** As três cores fortes da interface no ciclo de agora: escura, principal e clara. */
-export const marca = (): [string, string, string] => MARCA[legumeDoCiclo(Math.max(1, cicloPintado)).id]
+/** As três cores fortes da interface num ciclo: escura, principal e clara. */
+export const marcaDe = (ciclo: number): [string, string, string] => MARCA[legumeDoCiclo(ciclo).id]
+/** E as de agora. */
+export const marca = (): [string, string, string] => marcaDe(cicloPintado)
 
 /** Do mais escuro pro mais claro, na cor de quem manda agora. */
 export const rampaDoPoder = (): [number, number, number][] =>

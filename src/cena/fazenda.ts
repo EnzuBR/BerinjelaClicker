@@ -2,10 +2,11 @@
 import type { Visitante } from '../dados/acontecimentos'
 import { CONSTRUCOES } from '../dados/construcoes'
 import { ehNatal, FATIAS } from '../dados/datas'
-import { FIGURANTES, nomeNaProsa, versaoDaPlaca, visitante } from '../dados/historia'
+import { FIGURANTES, nomeNaProsa, placaMudou, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { MISSAO_PLACA } from '../dados/missoes'
 import { atoDaRegiao, type Fala, type Rosto } from '../dados/regioes'
+import { ehSegunda } from '../dados/segunda'
 import { caminho, naFrente, type Bicho, type Caso, type Praga } from '../jogo/casos'
 import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
@@ -80,8 +81,8 @@ export class Fazenda {
   private nuvens = new Map<string, Tela>()
   /** onde a dourada da vez aparece nesta tela */
   private vaga: { de: Dourada; x: number; y: number } | null = null
-  /** último toque nos cantos onde a visita e o caso param */
-  private toques = { visita: -9, caso: -9 }
+  /** último toque nos cantos que abrem alguma coisa */
+  private toques = { visita: -9, caso: -9, placa: -9 }
   /** quem apareceu, do jeito que se vê: chegando, parado ou já de saída, depois que o jogo dispensou */
   private ator: { sprite: string; entrou: number; saiu: number } | null = null
   /** este não saiu andando */
@@ -178,7 +179,7 @@ export class Fazenda {
     if (d) {
       const o = this.ondeDourada(d, v)
       if (Math.hypot(o.x - x, o.y - y) < 20) {
-        this.toques = { visita: v.t, caso: v.t }
+        this.toques = { visita: v.t, caso: v.t, placa: v.t }
         return 'dourada'
       }
     }
@@ -197,7 +198,9 @@ export class Fazenda {
     const { caso } = jogo
     if (Math.abs(x - kx) < 22 && y > ky - 13 - (caso ? peDe(caso.sprite) : 39) && this.deProposito('caso', v.t) && caso && !caso.aberto && caso.idade > CHEGOU) return 'caso'
     const [cx, cy] = this.lugar('celeiro', hw)
-    if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
+    // no celular o cartão da missão cobre o celeiro: aí é no aviso que se toca
+    const pe = this.placaChama(jogo) ? Math.max(cy + 3, v.cartao + 20) : cy + 3
+    if (Math.abs(x - cx) < 21 && y > cy - 44 && y < pe && Math.abs(x) > 17 && this.deProposito('placa', v.t)) return 'placa'
     const { amigo, papo } = this
     if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3 && papo.espera <= 0 && !this.falando(jogo)) {
       // ele responde, e o toque continua valendo a colheita
@@ -208,10 +211,15 @@ export class Fazenda {
   }
 
   /** Quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá querendo. */
-  private deProposito(canto: 'visita' | 'caso', t: number): boolean {
+  private deProposito(canto: 'visita' | 'caso' | 'placa', t: number): boolean {
     const vale = t - this.toques[canto] >= 0.5
     this.toques[canto] = t
     return vale
+  }
+
+  /** A placa mudou e a pessoa ainda não releu, ou é a missão que manda ler. Com alguém esperando resposta, ela espera também. */
+  private placaChama({ e, caso, noTitulo }: Jogo): boolean {
+    return !noTitulo && !caso && (e.missao === MISSAO_PLACA || placaMudou(e))
   }
 
   /** Cada praga vai do seu jeito: a formiga pelo chão, o gafanhoto aos pulos, o boato pelo ar. x e y são do meio do quadro. */
@@ -282,7 +290,6 @@ export class Fazenda {
       sombra(g, cx, cy, 40)
       noChao(g, `celeiro_${ato}`, cx, cy)
       if (natal) TELHADO.forEach(([dx, dy], i) => this.lampada(v, ato, i, cx + dx, cy + dy))
-      if (this.placaNova(e)) noMeio(g, 'i_alerta', cx, cy - 50 + (Math.floor(t * 3) % 2))
     })
 
     // pés de berinjela na terra: a horta enche conforme o império cresce
@@ -345,6 +352,7 @@ export class Fazenda {
     else {
       if (visita) this.convite(v, visita)
       if (caso) this.chamada(v, caso)
+      if (this.placaChama(jogo)) this.avisoDaPlaca(v)
     }
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
     else if (this.papo.resta > 0 && this.amigo) balao(g, falar(this.papo.fala, e.ciclo), this.amigo.x, this.amigo.y - 32, hw, v.livre, 84)
@@ -470,6 +478,14 @@ export class Fazenda {
     else if (!viu(jogo.e, 'atendeu')) noMeio(g, 'i_clique', x + 15, y - 12 + bate * 2)
   }
 
+  /** Sai de cima da placa, e desce até onde o cartão da missão deixa ver. */
+  private avisoDaPlaca({ g, hw, t, cartao, calmo, tecla: teclado }: Visao): void {
+    const [cx, cy] = this.lugar('celeiro', hw)
+    const pulo = calmo ? 0 : Math.floor(t * 3) % 2
+    balao(g, '!', cx + 9, cy - 22 - pulo, hw, cartao + 1 - pulo, 104, { aviso: true })
+    if (teclado) tecla(g, 'X', Math.min(cx + 23, hw - 7), Math.max(cartao + 9, cy - 33))
+  }
+
   /** De quem é a vez na conversa. */
   private get vez(): Fala['quem'] | undefined {
     return this.prosa?.falas.at(-1)?.quem
@@ -501,12 +517,6 @@ export class Fazenda {
     }
   }
 
-  /** A placa mudou e a pessoa ainda não releu? Ou é a missão que manda ler? */
-  private placaNova(e: Estado): boolean {
-    const versao = versaoDaPlaca(e.regioes)
-    return e.missao === MISSAO_PLACA || (versao > 0 && !viu(e, `placa:${versao}`) && e.vistos.some((k) => k.startsWith('placa:')))
-  }
-
   private ceu(v: Visao, ato: number, tem: (id: string) => number): void {
     const { g, hw, t, topo } = v
     // na tela estreita o céu livre é o vão entre o placar e o cartão da missão
@@ -515,10 +525,12 @@ export class Fazenda {
       const x = estreita ? -4 : this.lugar('planeta', hw)[0]
       noMeio(g, 'c_planeta', x, Math.min(topo + 34, HORIZONTE - 16) + Math.round(Math.sin(t * 0.4)))
     }
+    // no Brasil da segunda revolução é de manhã: nuvem branca
+    const luz = v.escuro ? 0 : ato === 2 && ehSegunda(v.jogo.e.ciclo) ? 1 : ato
     for (let i = 0; i < 3; i++) {
       const largura = hw * 2 + 60
       const x = ((acaso(i + 7) * largura + t * (2 + i * 1.3)) % largura) - hw - 30
-      const nuvem = this.nuvem(i, v.escuro ? 0 : ato)
+      const nuvem = this.nuvem(i, luz)
       // nuvem nenhuma passa na frente do morro
       const y = Math.min(topo + 12 + i * 11 + (ato === 3 ? 4 : 0), HORIZONTE - nuvem.height / 2)
       g.drawImage(nuvem, Math.round(x - nuvem.width / 2), Math.round(y - nuvem.height / 2))

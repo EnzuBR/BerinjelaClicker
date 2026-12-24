@@ -1,4 +1,4 @@
-"""Cenarios de 320x180: tres fases da fazenda, doze campos de batalha e a mesa do jantar.
+"""Cenarios de 320x180: as fases da fazenda, doze campos de batalha e a mesa do jantar.
 
 O jogo ancora a imagem embaixo e no meio. No celular so aparece a faixa central
 (x 95..225, y 57..180), entao o que importa em cada cenario mora ali.
@@ -156,11 +156,21 @@ def cipreste(t, x, y, h, r=("#1f3d3a", "#2c5a4c", "#3f7a5c")):
     t.peca(t.elipse(x, y - h / 2, h * 0.15 + 1, h / 2), list(r), linha=False, volume=0.8, giros=60)
 
 
-def bandeirola(t, x, y, c, h=30, desenho=True):
+def bandeirola(t, x, y, c, h=30, cara=None):
     t.ret(x, y - h, 1, h, "#3a2a4a")
     t.ret(x + 1, y - h, 9, 13, c), t.pol([(x + 1, y - h + 13), (x + 9, y - h + 13), (x + 5, y - h + 16)], c)
-    if desenho:
+    if cara:
+        carinha(t, x + 3, y - h + 4, cara)
+    else:
         t.ret(x + 4, y - h + 4, 3, 5, "#fff1c4"), t.ret(x + 5, y - h + 2, 1, 2, "#fff1c4")
+
+
+def carinha(t, x, y, c, k=1):
+    """=) O simbolo da segunda revolucao, no lugar da berinjela da bandeira."""
+    for j, linha in enumerate(("K...K", "K...K", ".....", "K...K", ".KKK.")):
+        for i, p in enumerate(linha):
+            if p == "K":
+                t.ret(x + i * k, y + j * k, k, k, c)
 
 
 # ------------------------------------------------------------------ fazenda
@@ -258,6 +268,77 @@ def fazenda_3():
     for x in (24, 78, 242, 296):
         bandeirola(t, x, 112, "#a03ac0", 40)
     terra(t, 112, ["#523672", "#6a4a90", "#3c2558"], ["#5a3a8a", "#9a5ad0", "#3a2460"])
+    return t
+
+
+def fazenda_2b():
+    """A segunda revolucao no Brasil: manha de palestra, sede de vidro com escorregador e balao que sorri pra todo mundo."""
+    t = Tela(L, A)
+    ceu(t, ["#3f9fd2", "#6fc4de", "#aee2e0", "#f8ecd0", "#ffd2a8"], 0, 92)
+    # sol de cartaz motivacional. O raio some antes do topo, porque em tela alta a primeira linha continua ceu acima
+    for i in range(-6, 7):
+        for y0, y1, forca in ((92, 56, 0.24), (56, 32, 0.15), (32, 14, 0.07)):
+            facho(t, 160 + i * 40 * (92 - y0) / 92, y0, 160 + i * 40 * (92 - y1) / 92, 10 - y1 / 10, y1, "#fff8dc", forca, 10 - y0 / 10, True)
+    t.peca(t.elipse(160, 92, 15), ["#ffdf86", "#fff0b4", "#fffbe0"], linha=False, volume=0.4)
+    for x, y, k in ((30, 58, 1.0), (206, 40, 1.1), (268, 66, 0.9)):
+        nuvem_v1(t, x, y, k, ("#ffffff", "#e8f6f8", "#bfe0ea"))
+    t.ret(0, 88, L, 22, "#5fa8dc"), t.ret(0, 88, L, 1, "#d8f2f8")
+    morro(t, 97, [(9, 210, 0.42), (4, 90, 0.1)], "#6fb98c", "#a8dc98", 106)
+    # a sede: vidro, grama no teto e escorregador, porque escada e hierarquia
+    for x, y, w, h, vidro, teto in ((196, 78, 30, 24, "#a9dcea", "#7cc25a"), (222, 70, 26, 32, "#8fcbe2", "#ffc94a"), (118, 80, 26, 22, "#a9dcea", "#ff8a6a")):
+        t.ret(x, y, w, h, vidro), t.ret(x, y - 2, w, 2, teto), t.ret(x, y, 1, h, "#ffffff")
+        for yy in range(y + 6, y + h, 7):
+            t.ret(x, yy, w, 1, "#ffffff")
+        for xx in range(x + 6, x + w, 7):
+            t.ret(xx, y, 1, h, "#d3eef4")
+        t.lin(x + 3, y + 8, x + 10, y + 1, "#e4f7fa")
+    carinha(t, 128, 82, "#8a3aa8")
+    t.peca(t.curva((143, 82), (150, 101), (166, 101), 2.6), ["#d8493a", "#ff6f55", "#ffa58a"], linha=False, volume=0.6)
+    # balao
+    t.peca(uniao(t.elipse(126, 48, 12, 12), t.capsula(126, 54, 126, 61, 7, 3)), ["#6a3a9c", "#8a4ab8", "#a45ad0", "#c48af0"], linha=False, volume=0.8)
+    carinha(t, 121, 43, "#fff6ea", 2)
+    t.lin(123, 63, 124, 67, "#7a5a4a"), t.lin(129, 63, 128, 67, "#7a5a4a"), t.ret(123, 67, 7, 5, "#a86a3a"), t.ret(123, 67, 7, 1, "#dca772")
+    morro(t, 103, [(6, 150, 0.0), (2, 60, 0.4)], "#52a45e", "#86d070", 112)
+    cerca(t, 111, "#e4e8ec", "#ffffff")
+    for x in (36, 100, 220, 284):
+        bandeirola(t, x, 112, "#ffffff", 34, "#8a3aa8")
+    terra(t, 112, ["#7d4b3c", "#a06a4c", "#603a30"], ["#6cb850", "#b8ec70", "#4a8a40"])
+    return t
+
+
+def fazenda_3b():
+    """Modo escuro. A lua cheia entrou no plano Premium, a minguante continua de graca."""
+    t = Tela(L, A)
+    ceu(t, ["#0b0a1c", "#14122c", "#211a48", "#3a2878", "#5c3ea6"], 0, 112)
+    for y in range(4, 90, 10):  # ate as estrelas estao alinhadas
+        for x in range(4, L, 12):
+            t.px(x, y, "#cbb8ff" if (x * 7 + y * 3) % 11 == 0 else "#453a80")
+    # no vao entre o placar e a missao, que e o unico pedaco de ceu que sobra no celular
+    t.peca(t.elipse(151, 43, 15), ["#1f1a40", "#2a2254", "#342a66"], linha=False, volume=0.4)
+    t.peca(menos(t.elipse(151, 43, 15), t.elipse(158, 41, 14.5)), ["#a88ae8", "#cbb4f8", "#f0e6ff"], linha=False, volume=0.5)
+    t.ret(151, 37, 1, 5, "#ffe066"), t.ret(157, 37, 1, 5, "#ffe066"), t.ret(152, 36, 5, 1, "#ffe066")  # cadeado
+    t.ret(149, 42, 11, 9, "#f0b429"), t.ret(149, 42, 11, 1, "#ffe066"), t.ret(153, 45, 3, 3, "#6a3a10")
+    # onde a memoria do mundo fica guardada
+    for x, w, h in ((0, 40, 30), (44, 26, 40), (74, 20, 26), (188, 22, 30), (214, 34, 42), (252, 28, 28), (284, 36, 38)):
+        t.ret(x, 104 - h, w, h, "#17132e"), t.ret(x, 104 - h, w, 1, "#4a3a8c")
+        for j, y in enumerate(range(108 - h, 100, 5)):
+            t.ret(x + 3, y, w - 6, 3, "#241d48")
+            for i in range(3):
+                t.px(x + 5 + i * 3, y + 1, ("#6ff0d0", "#6ff0d0", "#ff4f6a", "#8a6bdb")[(x + i * 5 + j * 3) % 4])
+    # o painel de 12 metros. Estatua continua proibida
+    for x in (126, 150):
+        t.ret(x, 90, 3, 16, "#2c2358"), t.ret(x, 90, 1, 16, "#5a48a0")
+    t.ret(116, 58, 48, 34, "#17132e"), t.ret(117, 59, 46, 32, "#f0e8ff"), t.ret(119, 61, 42, 28, "#8a4ab8"), t.ret(119, 61, 42, 9, "#a45ad0")
+    carinha(t, 132, 64, "#ffffff", 3)
+    t.ret(126, 82, 28, 5, "#ffffff"), t.ret(138, 84, 4, 1, "#8a4ab8")
+    t.eli(158, 53, 168, 63, "#ff2f4f"), t.ret(163, 55, 1, 6, "#ffffff"), t.px(162, 56, "#ffffff")
+    for x, y in ((184, 60), (88, 68), (206, 46), (104, 40)):  # entrega gratis
+        t.ret(x, y, 9, 1, "#d8ccff"), t.ret(x + 3, y + 1, 3, 2, "#7a68c0"), t.ret(x + 3, y + 4, 3, 3, "#c08a5a"), t.px(x + 4, y + 2, "#ff4f6a")
+    morro(t, 104, [(3, 170, 0.0)], "#241a4c", "#5a42a0", 112)
+    cerca(t, 111, "#4a3c80", "#8a78c8")
+    for x in (24, 78, 242, 296):
+        bandeirola(t, x, 112, "#a45ad0", 40, "#ffffff")
+    terra(t, 112, ["#43347a", "#5a4898", "#30245c"], ["#5240a0", "#8a6ae0", "#352868"])
     return t
 
 
@@ -802,7 +883,7 @@ def jantar():
 
 
 CENARIOS = {
-    "fazenda_1": fazenda_1, "fazenda_2": fazenda_2, "fazenda_3": fazenda_3,
+    "fazenda_1": fazenda_1, "fazenda_2": fazenda_2, "fazenda_3": fazenda_3, "fazenda_2b": fazenda_2b, "fazenda_3b": fazenda_3b,
     "cozinha": cozinha, "feira": feira, "boteco": boteco, "restaurante": restaurante,
     "academia": academia, "estudio": estudio, "agro": agro, "brasilia": brasilia,
     "fritopolis": fritopolis, "vilarejo": vilarejo, "cupula": cupula, "ultima_cozinha": lambda: cozinha(True),
@@ -835,7 +916,7 @@ def com_gente():
     for n, f in CENARIOS.items():
         t = f()
         if n.startswith("fazenda"):
-            t.colar(coisas.celeiro(int(n[-1])), 186, 70)
+            t.colar(coisas.celeiro(int(n[8])), 186, 70)
             for x, y in ((104, 118), (128, 118), (186, 118), (210, 118), (88, 148), (216, 148)):
                 t.colar(coisas.pe_berinjela((x // 8) % 3), x, y)
             t.colar(beri.montar(q), 138, 111)

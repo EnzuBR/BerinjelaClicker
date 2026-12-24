@@ -1,11 +1,12 @@
 // A gaveta: banco genético, diário, jornais, cartão, números, opções e créditos.
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { marcaDe } from '../cena/atlas'
 import { montarCartao } from '../cena/cartao'
 import { mandar } from '../cena/imagem'
 import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CAPAS, CREDITOS, DIARIO, DIARIO_DE_NOVO, DIARIO_JA_ESCRITA, EQUIPE, JORNAL, lerDiario, nomeDoChefe, paginaNova, paginasDoDiario } from '../dados/historia'
+import { CREDITOS, DIARIO, EQUIPE, revolucao, lerDiario, nomeDoChefe, paginaDoDiario, paginaNova, paginasDoDiario, rabiscos, tituloDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
@@ -21,7 +22,7 @@ export function Mais() {
   useTique('lento')
   switch (ui.pagina) {
     case 'banco': return <Folha titulo="Banco Genético"><Banco /></Folha>
-    case 'diario': return <Folha titulo={fala('Diário {da} {n}')}><Diario /></Folha>
+    case 'diario': return <Folha titulo={<Rabiscado texto={tituloDoDiario(app.jogo.e.ciclo)} />}><Diario /></Folha>
     case 'jornais': return <Folha titulo={nomeDaFolha()}><Jornais /></Folha>
     case 'cartao': return <Folha titulo="Cartão da revolução"><Cartao /></Folha>
     case 'numeros': return <Folha titulo="Números"><Numeros /></Folha>
@@ -31,7 +32,7 @@ export function Mais() {
   }
 }
 
-function Folha({ titulo, children }: { titulo: string; children: ComponentChildren }) {
+function Folha({ titulo, children }: { titulo: ComponentChildren; children: ComponentChildren }) {
   return (
     <div class="folha">
       <button type="button" class="voltar" onClick={(ev) => { soltar(ev); irPara('mais') }}><Sprite nome="i_voltar" escala={2} /> Voltar</button>
@@ -110,18 +111,22 @@ export function Banco() {
 }
 
 // ------------------------------------------------------------------ diário
+const Rabiscado = ({ texto }: { texto: string }) => <>{rabiscos(texto).map(({ jeito, texto: t }, i) => (jeito === '~' ? <s key={i}>{t}</s> : jeito === '_' ? <ins key={i}>{t}</ins> : t))}</>
+
 function Diario() {
   const e = app.jogo.e
   const ultima = paginasDoDiario(e) - 1
   useEffect(() => lerDiario(e), [ultima])
   const [p, setP] = useState(ultima)
   const pagina = Math.min(p, ultima)
-  const nova = e.ciclo > 1
+  const { texto, nota, pe, tinta } = paginaDoDiario(pagina, e.ciclo)
   return (
     <div class="diario">
-      <article class="pagina">
+      <article class="pagina" style={{ '--caneta': marcaDe(tinta)[1] }}>
         <span class="pagina-numero">{pagina + 1}</span>
-        {nova && pagina === 0 ? <p>{DIARIO_DE_NOVO}</p> : <><p>{fala(DIARIO[pagina])}</p>{nova && <p class="pagina-nota">{DIARIO_JA_ESCRITA}</p>}</>}
+        <p><Rabiscado texto={texto} /></p>
+        {nota && <p class="pagina-nota"><ins>{nota}</ins></p>}
+        {pe && <p class="pagina-pe">{pe}</p>}
       </article>
       <nav class="passar" aria-label="Páginas do diário">
         <Botao tipo="claro" desligado={pagina === 0} aoClicar={() => { app.som.efeito('pagina'); setP(pagina - 1) }}>Anterior</Botao>
@@ -135,15 +140,15 @@ function Diario() {
 
 // ------------------------------------------------------------------ jornais
 /** Uma por região tomada neste ciclo. A última cozinha não saiu em jornal nenhum. */
-const edicoes = (e: Estado): number => Math.min(e.regioes, CAPAS.length)
-const nomeDaFolha = (): string => fala(JORNAL[atoDaRegiao(edicoes(app.jogo.e) - 1)].nome)
+const edicoes = (e: Estado): number => Math.min(e.regioes, QTD_REGIOES - 1)
+const nomeDaFolha = (): string => fala(revolucao(app.jogo.e.ciclo).jornal[atoDaRegiao(edicoes(app.jogo.e) - 1)].nome)
 
 function Jornais() {
   const { jogo } = app
   const e = jogo.e
   return (
     <ul class="edicoes">
-      {CAPAS.slice(0, edicoes(e)).map((capa, r) => (
+      {revolucao(e.ciclo).capas.slice(0, edicoes(e)).map((capa, r) => (
         <li key={r}>
           <button type="button" class="edicao" onClick={(ev) => { soltar(ev); jogo.abrirEdicao(r) }}>
             <Foto regiao={r} largura={100} altura={72} />

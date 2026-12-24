@@ -1,6 +1,7 @@
 // Quem aparece na horta entre uma briga e outra.
 import { describe, expect, it } from 'vitest'
 import { FISCALIZACOES, NEGOCIOS, PROSAS } from '../src/dados/acontecimentos'
+import { chaveDaProsa, revolucao } from '../src/dados/historia'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, novoCaso, rende, type Caso } from '../src/jogo/casos'
 import { CASO_VEM, novoEstado, type Estado } from '../src/jogo/estado'
 import { Jogo, type EventoJogo } from '../src/jogo/motor'
@@ -286,9 +287,9 @@ describe('quem não quer nada com ninguém', () => {
 })
 
 describe('prosa', () => {
-  it('no meio de cada região alguém vem conversar, uma vez só', () => {
-    PROSAS.forEach(({ quem, falas }, regioes) => {
-      const { j } = horta({ regioes, etapa: 2, vistos: ['caso:praga', 'caso:vendedor', 'caso:fiscal'], proximoCaso: 500 })
+  it('no meio de cada região alguém vem conversar, uma vez só, e cada história tem as suas visitas', () => {
+    for (const ciclo of [1, 2]) revolucao(ciclo).prosas.forEach(({ quem, falas }, regioes) => {
+      const { j } = horta({ ciclo, regioes, etapa: 2, vistos: ['caso:praga', 'caso:vendedor', 'caso:fiscal'], proximoCaso: 500 })
       passar(j, 32)
       expect(j.caso, quem).toMatchObject({ tipo: 'prosa', regiao: regioes, sprite: `visita_${quem}` })
       j.clicarAlvo()
@@ -296,7 +297,8 @@ describe('prosa', () => {
       j.avancarCena()
       expect(j.cena).toBeUndefined()
       expect(j.caso).toBeNull()
-      expect(j.e.vistos).toContain(`prosa:${regioes}`)
+      expect(j.e.vistos).toContain(chaveDaProsa(regioes, ciclo))
+      expect(j.e.vistos).not.toContain(chaveDaProsa(regioes, 3 - ciclo))
       j.e.proximoCaso = 0
       passar(j, 7)
       expect(j.caso?.tipo).not.toBe('prosa')

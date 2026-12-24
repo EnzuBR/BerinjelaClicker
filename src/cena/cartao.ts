@@ -8,6 +8,7 @@ import { curto, de, duracao } from '../jogo/numeros'
 import { cenario, noChao, novaTela, type Tela } from './atlas'
 import { filtrar, heroi, MEIO, PE, skinAtual } from './heroi'
 import { caber, escrever } from './imagem'
+import { fundoDaHorta } from './janela'
 
 /** tamanho em pixels do jogo, e quanto cada um mede na imagem */
 const W = 108
@@ -23,7 +24,7 @@ const VERMELHO = '#c81e3a'
 /** A fazenda do ato, com a protagonista do jeito que ela está vestida. Skin que pinta o mundo pinta aqui também. */
 function cenaDoCartao(e: Estado, ato: number): Tela {
   const [t, g] = novaTela(W, H)
-  const fundo = cenario(`fazenda_${ato}`)
+  const fundo = cenario(fundoDaHorta(e))
   const x = 160 - W / 2
   g.drawImage(fundo, x, TOPO, W, 180 - TOPO, 0, 0, W, 180 - TOPO)
   for (let y = 180 - TOPO; y < H; y += 15) g.drawImage(fundo, x, 165, W, 15, 0, y, W, 15)
@@ -60,7 +61,7 @@ export function montarCartao(e: Estado, grafia: string): Tela {
   caixa(TINTA, 2, CARTAZ, W - 4, alto)
   caixa('#ffe14d', 3, CARTAZ, W - 6, alto)
   caixa(VERMELHO, 3, CARTAZ, W - 6, 10)
-  const titulo = falar(patente(e.regioes), e.ciclo)
+  const titulo = falar(patente(e.regioes, e.ciclo), e.ciclo)
   escrever(g, titulo, (W * P) / 2, (CARTAZ + 8) * P, caber(g, titulo, 960, [100, 80, 60]), '#ffffff')
 
   const tomou = e.regioes >= REGIOES.length ? 'tudo tomado' : `${e.regioes} de ${REGIOES.length} regiões`

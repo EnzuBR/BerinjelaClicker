@@ -1,13 +1,14 @@
 // O jogo em si: junta estado, relógio, batalha, dourada, missões e a fila de cenas.
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
-import { PROSAS, type Visitante } from '../dados/acontecimentos'
+import type { Visitante } from '../dados/acontecimentos'
 import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
 import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
-import { dialogo, RECADOS, ULTIMA, versaoDaPlaca } from '../dados/historia'
+import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
 import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
+import { ehSegunda } from '../dados/segunda'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
@@ -99,7 +100,8 @@ export type EventoJogo =
   | { tipo: 'regiaoCaiu'; regiao: number }
   /** a última das onze */
   | { tipo: 'tampinhas'; skin: string }
-  | { tipo: 'recado'; texto: string; novoNarrador: boolean; letreiro: boolean }
+  /** `novoNarrador`: quem fala já não é o de sempre */
+  | { tipo: 'recado'; quem: string; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
   /** `vez`: quantas vezes já mexeram com ela. `ganhou`: foi agora que a skin dela saiu */
   | { tipo: 'raposa'; vez: number; acordou: boolean; ganhou: boolean }
@@ -206,7 +208,7 @@ export class Jogo {
     const c = this.fila.shift()
     if (c?.tipo === 'dialogo') c.depois?.()
     if (c?.tipo === 'prosa') {
-      marcarVisto(this.e, `prosa:${c.regiao}`)
+      marcarVisto(this.e, chaveDaProsa(c.regiao, this.e.ciclo))
       if (this.caso?.tipo === 'prosa' && this.caso.regiao === c.regiao) this.fecharCaso()
     }
     const h = this.e.historia
@@ -284,10 +286,11 @@ export class Jogo {
     const hora = hoje.getHours()
     if (hora === 3 || hora === 4) this.conceder('madrugada')
     if (this.luta || this.cena) return
-    const recado = RECADOS.find((k) => !viu(e, `recado:${k.id}`) && k.quando(e))
+    const recado = recadoDaVez(e)
     if (recado) {
-      marcarVisto(e, `recado:${recado.id}`)
-      this.avisar({ tipo: 'recado', texto: recado.texto, novoNarrador: atoDaRegiao(e.regioes) === 3, letreiro: recado.letreiro ?? false })
+      const { chave, texto, letreiro } = recado
+      marcarVisto(e, chave)
+      this.avisar({ tipo: 'recado', quem: quemNarra(e), texto, novoNarrador: atoDaRegiao(e.regioes) === 3, letreiro })
     }
   }
 
@@ -356,7 +359,7 @@ export class Jogo {
       else if (pingo) this.pegarPingo(pingo.id)
       else if (bicho) this.espantar(bicho.id)
       else if (this.caso && !this.caso.aberto) this.abrirCaso()
-      else if (this.e.missao === MISSAO_PLACA) this.lerPlaca()
+      else if (this.e.missao === MISSAO_PLACA || placaMudou(this.e)) this.lerPlaca()
       else if ((this.panetone ?? FATIAS) < FATIAS) this.comerPanetone()
       return
     }
@@ -694,7 +697,7 @@ export class Jogo {
     const c = this.caso
     if (!c || c.aberto || this.cena || this.luta) return
     marcarVisto(this.e, 'atendeu') // dali em diante a mãozinha não precisa mais apontar
-    if (c.tipo === 'prosa') return this.mostrar({ tipo: 'prosa', regiao: c.regiao, ...PROSAS[c.regiao] })
+    if (c.tipo === 'prosa') return this.mostrar({ tipo: 'prosa', regiao: c.regiao, ...revolucao(this.e.ciclo).prosas[c.regiao] })
     c.aberto = true
     c.preco = precoDe(this.e, c)
     c.resta = c.total = ESPERA_CASO.cartao
@@ -813,9 +816,8 @@ export class Jogo {
   // ---------------------------------------------------------------- achados
   lerPlaca(): void {
     if (this.cena || this.luta || this.resultado) return
-    const v = versaoDaPlaca(this.e.regioes)
-    const mudou = this.e.vistos.some((k) => k.startsWith('placa:') && Number(k.slice(6)) < v)
-    marcarVisto(this.e, `placa:${v}`)
+    const mudou = placaMudou(this.e)
+    marcarVisto(this.e, chaveDaPlaca(this.e))
     if (this.e.missao === MISSAO_PLACA) marcarVisto(this.e, LEU_NA_MISSAO)
     this.mostrar({ tipo: 'placa' })
     if (mudou) this.conceder('placa')
@@ -877,7 +879,7 @@ export class Jogo {
 
   /** E a prosa daquela região, com quem veio até a horta. */
   reverProsa(regiao: number): void {
-    this.fila.push({ tipo: 'prosa', regiao, ...PROSAS[regiao] })
+    this.fila.push({ tipo: 'prosa', regiao, ...revolucao(this.e.ciclo).prosas[regiao] })
     this.avancarCena()
   }
 
@@ -934,6 +936,9 @@ export class Jogo {
   }
 
   private comecarCiclo(): void {
-    this.mostrar({ tipo: 'banco', comecando: true }, { tipo: 'abertura' })
+    const cenas: Cena[] = [{ tipo: 'banco', comecando: true }, { tipo: 'abertura' }]
+    // é outra revolução: ela também começa com o cartão do primeiro ato
+    if (ehSegunda(this.e.ciclo)) cenas.push({ tipo: 'ato', ato: 1 })
+    this.mostrar(...cenas)
   }
 }
