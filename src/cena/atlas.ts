@@ -72,10 +72,10 @@ function hslParaRgb(h: number, s: number, l: number): [number, number, number] {
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)]
 }
 
-/** Roxo vira a cor do legume no poder. Contornos quase pretos ficam como estão. */
-function tingirRoxo(d: Uint8ClampedArray, i: number, g: Legume): void {
+/** Roxo vira a cor do legume no poder. Contornos quase pretos ficam como estão. `viva`: a partir de quanta saturação já é roxo. */
+function tingirRoxo(d: Uint8ClampedArray, i: number, g: Legume, viva = 0.14): void {
   const [h, s, l] = rgbParaHsl(d[i], d[i + 1], d[i + 2])
-  if (h < 238 || h > 312 || s < 0.14 || l < 0.13) return
+  if (h < 238 || h > 312 || s < viva || l < 0.13) return
   const claro = g.id === 'chuchu' || g.id === 'jilo' ? Math.min(0.9, l * 1.12) : l
   const [r, v, b] = hslParaRgb(g.tom, Math.min(1, s * g.saturacao), claro)
   d[i] = r
@@ -116,8 +116,8 @@ export const marca = (): [string, string, string] => MARCA[legumeDoCiclo(Math.ma
 export const rampaDoPoder = (): [number, number, number][] =>
   RAMPA[legumeDoCiclo(Math.max(1, cicloPintado)).id].map((c) => [hex(c) >> 16, (hex(c) >> 8) & 255, hex(c) & 255])
 
-const GENTE = /^(inimigo|neide|osvaldo|jair|gaston|kleber|jurado|agro|deputado|combo|nonna|fouet)_/
-const DO_PODER = /^(c_|celeiro_|pe_|projetil_|i_berinjela|i_semente|p_petala|pino_conquistada)/
+const GENTE = /^(inimigo|neide|osvaldo|jair|gaston|kleber|jurado|agro|deputado|combo|nonna|fouet|visita)_/
+const DO_PODER = /^(c_|celeiro_|pe_|praga_|projetil_|i_berinjela|i_semente|p_petala|pino_conquistada)/
 
 function repintarAtlas(poder: Legume, deposto: Legume): Tela {
   const [t, g] = novaTela(atlasOriginal.width, atlasOriginal.height)
@@ -128,13 +128,18 @@ function repintarAtlas(poder: Legume, deposto: Legume): Tela {
   for (const [nome, [x, y, w, h]] of Object.entries(QUADROS)) {
     const gente = GENTE.test(nome)
     if (!gente && !DO_PODER.test(nome)) continue
+    // quem trabalha pra horta usa farda da cor dela. Terno preto puxa pro roxo, e tem que continuar preto
+    const farda = nome.startsWith('visita_')
     for (let py = y; py < y + h; py++) {
       for (let px = x; px < x + w; px++) {
         const i = (py * t.width + px) * 4
         if (!d[i + 3]) continue
         if (gente) {
           const novo = troca.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])
-          if (novo === undefined) continue
+          if (novo === undefined) {
+            if (farda) tingirRoxo(d, i, poder, 0.34)
+            continue
+          }
           d[i] = novo >> 16
           d[i + 1] = (novo >> 8) & 255
           d[i + 2] = novo & 255

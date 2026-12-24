@@ -193,6 +193,8 @@ function Numeros() {
     ['Batalhas vencidas', curto(c.vitorias)],
     ['Batalhas perdidas', curto(c.derrotas)],
     ['Vezes que a frigideira fez TÓIN', curto(c.toins)],
+    ...([['Bichos e boatos espantados', c.bichos], ['Negócios com o Juca', c.negocios], ['Golpes do Juca', c.golpes], ['Cafezinhos pagos', c.propinas]] as const)
+      .flatMap(([nome, n]): [string, string][] => (n ? [[nome, curto(n)]] : [])),
     ['Construções', curto(e.construcoes.reduce((a, b) => a + b, 0))],
     ...(denovo ? [['Ciclo', `${e.ciclo}, com ${legumeDoCiclo(e.ciclo).varios} no poder`] as [string, string]] : []),
     ['Tempo de jogo', duracao(c.tempo)],

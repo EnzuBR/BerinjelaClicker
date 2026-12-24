@@ -9,9 +9,10 @@ import './estilos/cenas.css'
 import { render } from 'preact'
 import { carregarArte, pintarMundo } from './cena/atlas'
 import { DOURADA } from './cena/palco'
+import { FISCAL, JUCA, PRAGAS, PROSAS } from './dados/acontecimentos'
 import { CONQUISTA } from './dados/conquistas'
 import { lerDesafio } from './dados/desafio'
-import { nomeDoInimigo } from './dados/historia'
+import { nomeDoInimigo, nomeNaProsa } from './dados/historia'
 import { legumeDoCiclo } from './dados/legumes'
 import { PORTAS } from './dados/missoes'
 import { sortearGrafia } from './dados/nomes'
@@ -47,6 +48,13 @@ function anunciar(jogo: Jogo): void {
         break
       }
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
+      case 'caso': {
+        const { caso: c } = ev
+        ui.dito = `${c.tipo === 'vendedor' ? JUCA.nome : c.tipo === 'fiscal' ? fala(FISCAL.nome[c.ato]) : nomeNaProsa(PROSAS[c.regiao].quem, jogo.e.ciclo)} apareceu na horta. Aperte X pra atender.`
+        break
+      }
+      case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
+      case 'pragaFim': if (ev.limpou) ui.dito = `${PRAGAS[ev.ato].grito} Mais ${curto(ev.valor)}.`; break
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
       case 'raposa': if (ev.ganhou) avisar({ tipo: 'sistema', titulo: SKIN.get('raposa')!.nome, texto: 'Skin nova em Achados. Ela nem viu você levando.', icone: 'i_camiseta' }); break
       case 'panetone':
@@ -56,7 +64,7 @@ function anunciar(jogo: Jogo): void {
       case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break
       // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
       case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
-      case 'luta': case 'colheu': case 'pingo': case 'semSaldo': return
+      case 'luta': case 'colheu': case 'pingo': case 'bicho': case 'semSaldo': return
       case 'replantou':
         pintarMundo(ev.ciclo)
         batizar(jogo)

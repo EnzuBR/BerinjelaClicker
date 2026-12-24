@@ -71,7 +71,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'kombi', nome: 'Kombi da Colheita', plural: 'Kombis da Colheita', sprite: 'c_kombi',
     frase: 'Freio é opinião.',
     viradas: [[2, 'Freio é opinião. Guarde a sua.'], [3, 'O freio foi abolido. A opinião também.']],
-    custo: 1.3e5, producao: 300,
+    custo: 1.4e5, producao: 320,
     niveis: [
       ['Motor que pega', 'Na segunda tentativa. Na descida.'],
       ['Alto-falante no teto', 'Olha {a} {l}, dona Maria!'],
@@ -84,7 +84,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'boteco', nome: 'Boteco {Roxo}', plural: 'Botecos {Roxos}', sprite: 'c_boteco',
     frase: 'Fiado só amanhã.',
     viradas: [[2, 'Fiado só pra quem bate palma.'], [3, 'Só serve água. O brinde é obrigatório.']],
-    custo: 1.2e6, producao: 2100,
+    custo: 1.3e6, producao: 2100,
     niveis: [
       ['Torresmo vegano', 'É {l}. Tudo é {l}.'],
       ['Mesa amarela', 'Bamba de fábrica.'],
@@ -97,7 +97,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'estufa', nome: 'Estufa Gourmet', plural: 'Estufas Gourmet', sprite: 'c_estufa',
     frase: 'Aqui {a} {l} cresce ouvindo jazz.',
     viradas: [[2, 'Aqui {a} {l} cresce ouvindo discurso.'], [3, 'Aqui {a} {l} cresce ouvindo o hino. De pé.']],
-    custo: 1.9e7, producao: 25000,
+    custo: 1.3e7, producao: 18000,
     niveis: [
       ['Adubo artesanal', 'É o mesmo. A embalagem é preta.'],
       ['Jazz ao vivo', 'O saxofonista recebe em {l}.'],
@@ -110,7 +110,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'robo', nome: 'Planta Robotizada', plural: 'Plantas Robotizadas', sprite: 'c_robo',
     frase: 'Metade planta, metade máquina, 100% sem férias.',
     viradas: [[3, 'Metade planta, metade máquina. A metade planta não fala mais.']],
-    custo: 4.1e8, producao: 4.6e5,
+    custo: 3.3e8, producao: 3.7e5,
     niveis: [
       ['Óleo vegetal', 'Ela acha de mau gosto.'],
       ['Atualização de folha', 'Reinicie a planta para concluir.'],
@@ -123,7 +123,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'tv', nome: 'TV {L}', plural: 'TVs {L}', sprite: 'c_tv',
     frase: 'Passa {l} 24 horas. De madrugada, reprise.',
     viradas: [[3, 'Passa {l} 24 horas. O botão de desligar era opcional.']],
-    custo: 8e9, producao: 7.5e6,
+    custo: 6.4e9, producao: 6.1e6,
     niveis: [
       ['Novela das nove', 'A vilã é um garfo.'],
       ['Merchan discreto', 'Compre {l}. Compre {l}.'],
@@ -136,7 +136,7 @@ export const CONSTRUCOES: Construcao[] = [
     id: 'predio', nome: 'Latifúndio Vertical', plural: 'Latifúndios Verticais', sprite: 'c_predio',
     frase: '80 andares de {l} e um porteiro, o Wanderley.',
     viradas: [[3, '80 andares de {l}. O Wanderley não desce desde a posse.']],
-    custo: 3.2e11, producao: 2.6e8,
+    custo: 2.8e11, producao: 2.3e8,
     niveis: [
       ['Elevador de serviço', '{As} {ls} vão no social.'],
       ['Assembleia geral', 'Durou nove horas. A pauta era a garagem.'],
@@ -148,7 +148,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'ministerio', nome: 'Ministério {da} {L}', plural: 'Ministérios {da} {L}', sprite: 'c_ministerio',
     frase: 'Cuida de tudo que é {roxo}. E agora tudo é {roxo}.',
-    custo: 1.1e13, producao: 7.7e9,
+    custo: 9.7e12, producao: 6.8e9,
     niveis: [
       ['Carimbo duplo', 'Um pra aprovar, outro pra aprovar.'],
       ['Feriado da Colheita', 'Folga obrigatória. Trabalhando.'],
@@ -160,7 +160,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'satelite', nome: 'Satélite {Roxo}', plural: 'Satélites {Roxos}', sprite: 'c_satelite',
     frase: 'Fotossíntese em órbita. Também vê você.',
-    custo: 4.8e14, producao: 3e11,
+    custo: 4.4e14, producao: 2.8e11,
     niveis: [
       ['Antena de bombril', 'Pega até pensamento.'],
       ['Zoom de 400x', 'Dá pra ler o seu extrato.'],
@@ -172,7 +172,7 @@ export const CONSTRUCOES: Construcao[] = [
   {
     id: 'planeta', nome: 'Planeta {L}', plural: 'Planetas {L}', sprite: 'c_planeta',
     frase: 'E, por fim, se fez {a} {l}.',
-    custo: 2.1e16, producao: 1.2e13,
+    custo: 1.8e16, producao: 1.1e13,
     niveis: [
       ['Gravidade local', 'Só puxa pra baixo quem discorda.'],
       ['Anel de casca', 'Descascado à mão. Muitas mãos.'],

@@ -25,6 +25,15 @@ export interface Contadores {
   finais: number
   pazes: number
   raposa: number
+  /** bichos que não levaram nada, e pragas em que não escapou nenhum */
+  bichos: number
+  pragas: number
+  /** o que comprou do Juca, e quantas vezes não era nada daquilo */
+  negocios: number
+  golpes: number
+  /** cafezinhos pagos pro fiscal, e as vezes em que ele ficou sem */
+  propinas: number
+  recusas: number
   compartilhou: number
   melhorProducao: number
   tempo: number
@@ -98,6 +107,8 @@ export interface Estado {
   bonus: Bonus[]
   /** segundos até a próxima berinjela dourada */
   proximaDourada: number
+  /** segundos até alguém aparecer na horta */
+  proximoCaso: number
   contadores: Contadores
   /** cenas, tutoriais e avisos que já apareceram */
   vistos: string[]
@@ -124,13 +135,15 @@ export interface Estado {
 export const RITMO = 6
 /** Segundos até a dourada: a primeira da partida, e depois o intervalo entre uma e outra. */
 export const DOURADA_VEM = { primeira: 150, de: 120, ate: 240 }
+/** O mesmo pra praga, vendedor e visita (casos.ts). */
+export const CASO_VEM = { primeiro: 60, de: 330, ate: 540 }
 
 export const OPCOES_PADRAO: Opcoes = { musica: 0.5, efeitos: 0.7, numeros: true, tremer: true }
 
 export function novosContadores(): Contadores {
   return {
     cliques: 0, criticos: 0, douradas: 0, douradasPerdidas: 0, batalhas: 0, vitorias: 0, derrotas: 0, toins: 0, tomates: 0, avioes: 0,
-    contaPendurada: 0, finais: 0, pazes: 0, raposa: 0, compartilhou: 0, melhorProducao: 0, tempo: 0,
+    contaPendurada: 0, finais: 0, pazes: 0, raposa: 0, bichos: 0, pragas: 0, negocios: 0, golpes: 0, propinas: 0, recusas: 0, compartilhou: 0, melhorProducao: 0, tempo: 0,
   }
 }
 
@@ -145,7 +158,7 @@ export function novoEstado(agora = 0): Estado {
     missao: 0, missaoBase: 0,
     conquistas: [], trofeusVistos: 0,
     skins: ['beri'], skin: 'beri',
-    bonus: [], proximaDourada: DOURADA_VEM.primeira,
+    bonus: [], proximaDourada: DOURADA_VEM.primeira, proximoCaso: CASO_VEM.primeiro,
     contadores: novosContadores(),
     vistos: [], grafias: [], lembranca: [], panetone: null,
     tempoCiclo: 0,

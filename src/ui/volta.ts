@@ -1,5 +1,5 @@
 // Esc e o botão voltar do celular fecham o que está por cima, uma camada de cada vez.
-import { app, avisar, irPara, mudar, ui } from './vivo'
+import { app, avisar, fazendaCoberta, irPara, mudar, ui } from './vivo'
 
 /** As janelas que dá pra fechar. A história passa com toque, e quem não quer ver tem o "Pular". */
 const FECHAM: ReadonlySet<string> = new Set(['placa', 'jornal', 'ausencia', 'semVigia', 'conquista', 'replantio'])
@@ -10,13 +10,14 @@ export function voltarUm(): boolean {
   if (jogo.cena) {
     if (FECHAM.has(jogo.cena.tipo)) jogo.avancarCena()
   } else if (jogo.resultado) jogo.fecharResultado()
+  else if (jogo.caso?.aberto && !fazendaCoberta()) jogo.fecharCaso()
   else if (ui.pagina !== 'menu') irPara('mais')
   else if (ui.aba !== 'horta') irPara('horta')
   else return false
   return true
 }
 
-const camadas = (): number => [app.jogo.cena, app.jogo.luta, ui.pagina !== 'menu', ui.aba !== 'horta'].filter(Boolean).length
+const camadas = (): number => [app.jogo.cena, app.jogo.luta, app.jogo.caso?.aberto, ui.pagina !== 'menu', ui.aba !== 'horta'].filter(Boolean).length
 
 /**
  * Sem isto o voltar do celular sai do site de qualquer lugar. Cada camada aberta deixa uma marca no histórico,

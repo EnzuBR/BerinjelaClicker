@@ -21,10 +21,18 @@ const ALGARISMOS: Record<string, string[]> = { 4: ['#.#', '#.#', '###', '..#', '
 
 /** O navegador suaviza e encavala letra pequena. A letra sai gigante e só o meio de cada pixel é lido. */
 const LUPA = 4
-let lousa: Pincel | null = null
+let quadroNegro: Pincel | null = null
+const aLousa = (): Pincel => (quadroNegro ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!)
+
+/** Até que pixel do letreiro vai um pedaço da frase, na letra miúda. */
+export function ateOnde(s: string): number {
+  const lousa = aLousa()
+  lousa.font = `${8 * LUPA}px "Tiny5"`
+  return 1 + Math.ceil(lousa.measureText(s).width / LUPA)
+}
 
 function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, familia = 'Tiny5', altura = 9 }: Estilo): Tela {
-  lousa ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  const lousa = aLousa()
   const fonte = `${corpo * LUPA}px "${familia}"`
   lousa.font = fonte
   const w = Math.ceil(lousa.measureText(s).width / LUPA) + 3
@@ -40,7 +48,7 @@ function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, f
   gm.fillStyle = '#fff'
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (grande[((y + 0.5) * LUPA * w + x + 0.5) * LUPA * 4 + 3] > 127) gm.fillRect(x, y, 1, 1)
   if (familia === 'Tiny5' && corpo === 8) [...s].forEach((c, i) => {
-    const x0 = 1 + Math.round(lousa!.measureText(s.slice(0, i)).width / LUPA)
+    const x0 = 1 + Math.round(lousa.measureText(s.slice(0, i)).width / LUPA)
     ALGARISMOS[c]?.forEach((linha, y) => {
       gm.clearRect(x0, altura - 6 + y, 3, 1)
       for (let x = 0; x < 3; x++) if (linha[x] === '#') gm.fillRect(x0 + x, altura - 6 + y, 1, 1)

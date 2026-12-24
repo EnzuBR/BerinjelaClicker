@@ -6,6 +6,7 @@ import { missaoAtual, PORTAS, type Porta } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import * as eco from '../jogo/economia'
 import { AreaDoPalco, Avisos } from './AreaDoPalco'
+import { CartaoDoCaso } from './Caso'
 import { CenaAtual } from './Cenas'
 import { Embalo } from './embalo'
 import { Horta } from './Horta'
@@ -220,7 +221,9 @@ export function App() {
   const c = jogo.cena
   const coberto = jogo.noTitulo || ui.outraAba || (c !== undefined && c.tipo !== 'dialogo')
   const conversando = !jogo.noTitulo && c?.tipo === 'dialogo'
-  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', conversando && 'em-conversa', !jogo.luta && !conversando && ui.aba !== 'horta' && 'folheando'].filter(Boolean).join(' ')
+  /** conversa na horta mesmo: a fazenda volta pra frente de qualquer página */
+  const prosa = !jogo.noTitulo && c?.tipo === 'prosa'
+  const classes = ['app', jogo.noTitulo && 'no-titulo', jogo.luta && 'em-luta', conversando && 'em-conversa', prosa && 'em-prosa', !jogo.luta && !conversando && !prosa && ui.aba !== 'horta' && 'folheando'].filter(Boolean).join(' ')
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])
@@ -231,6 +234,7 @@ export function App() {
         <div class="toldo"><p class="tabuleta">{ui.grafia} Clicker</p><BotaoDeSom /></div>
         <Abas />
         <Conteudo />
+        <CartaoDoCaso />
         <Avisos />
         {ui.semSalvar && <p class="faixa-aviso" role="alert">Este navegador não deixou salvar. Copie o salvamento em Mais, Opções. <button type="button" onClick={() => mudar({ semSalvar: false })}>Entendi</button></p>}
       </div>

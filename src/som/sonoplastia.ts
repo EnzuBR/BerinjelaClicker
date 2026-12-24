@@ -71,6 +71,12 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       // na casa dela, ganhar é em silêncio
       case 'lutaDecidida': if (!naCasaDela(jogo.luta!.regiao)) som.vinheta(ev.resultado === 'vitoria' ? 'vitoria' : 'derrota'); break
       case 'raposa': som.efeito('raposa'); break
+      case 'caso': som.efeito(ev.caso.tipo === 'vendedor' ? 'psiu' : ev.caso.tipo === 'fiscal' ? 'apito' : 'visita'); break
+      case 'casoAbriu': som.efeito('abrir'); break
+      case 'casoFim': som.efeito(ev.saldo.bom === null ? 'fechar' : !ev.saldo.bom ? 'erro' : ev.saldo.safra ? 'carimbo' : 'contaPaga'); break
+      case 'praga': som.efeito('praga'); break
+      case 'bicho': som.efeito('plop'); break
+      case 'pragaFim': if (ev.limpou) som.efeito('limpo'); break
       case 'panetone': som.efeito(ev.ganhou ? 'skin' : ev.valor ? 'garfada' : 'mole'); break
       case 'anoNovo':
         som.vinheta('regiao')

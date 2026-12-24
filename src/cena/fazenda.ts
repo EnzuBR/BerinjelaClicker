@@ -1,13 +1,15 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
+import type { Visitante } from '../dados/acontecimentos'
 import { CONSTRUCOES } from '../dados/construcoes'
 import { ehNatal, FATIAS } from '../dados/datas'
-import { FIGURANTES, versaoDaPlaca, visitante } from '../dados/historia'
+import { FIGURANTES, nomeNaProsa, versaoDaPlaca, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { MISSAO_PLACA } from '../dados/missoes'
-import { atoDaRegiao, type Rosto } from '../dados/regioes'
+import { atoDaRegiao, type Fala, type Rosto } from '../dados/regioes'
+import { caminho, naFrente, type Bicho, type Caso, type Praga } from '../jogo/casos'
 import { temBonus, temGene, temRaposa } from '../jogo/economia'
 import { viu, type Estado } from '../jogo/estado'
-import type { Dourada, Visita } from '../jogo/motor'
+import type { Dourada, Jogo, Visita } from '../jogo/motor'
 import { NIVEL, type Dificuldade } from '../jogo/palpite'
 import { desenhar, marca, novaTela, noChao, noMeio, quadroSolto, QUADROS, quandoPintar, rampaDoPoder, silhueta, type Pincel, type Tela } from './atlas'
 import { balao } from './balao'
@@ -26,9 +28,13 @@ const acaso = (n: number): number => {
   return s - Math.floor(s)
 }
 
-/** quem vem chamar pra briga: segundos até parar no lugar, e até quando fica falando */
+/** quem aparece na horta: segundos até parar no lugar, até quando fica falando, e quanto leva pra sair */
 const CHEGOU = 1.2
 const FALOU = 5
+const SAIU = 1
+/** o gafanhoto: quanto chão ele cobre num pulo, e até que altura */
+const PULO = 46
+const SALTO = 22
 /** as cores do veredito na aba Batalha (banca.css) */
 const COR_DO_NIVEL: Record<Dificuldade, string> = { moleza: '#7fe89a', parelho: '#ffe14d', apertado: '#ffc64d', dificil: '#ff9f5a', suicidio: '#ff8d9a' }
 /** altura do pé dentro do quadro de uma escaramuça */
@@ -48,7 +54,14 @@ const TELHADO = [[-19, -26], [-16, -32], [-13, -37], [-7, -41], [0, -44], [7, -4
 /** de um mourão da cerca ao outro */
 const VAO = 14
 
-export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | 'panetone' | { pingo: number }
+export type Toque = 'heroi' | 'placa' | 'raposa' | 'dourada' | 'visita' | 'caso' | 'panetone' | { pingo: number } | { bicho: number }
+
+/** A conversa que acontece na horta: as falas até a de agora, e quantas letras dela já saíram. */
+export interface Prosa {
+  quem: Visitante
+  falas: Fala[]
+  letras: number
+}
 
 export class Fazenda {
   readonly fogos = new Fogos()
@@ -64,8 +77,13 @@ export class Fazenda {
   private nuvens = new Map<string, Tela>()
   /** onde a dourada da vez aparece nesta tela */
   private vaga: { de: Dourada; x: number; y: number } | null = null
-  /** último toque no canto onde a visita para */
-  private toqueNela = -9
+  /** último toque nos cantos onde a visita e o caso param */
+  private toques = { visita: -9, caso: -9 }
+  /** quem apareceu, do jeito que se vê: chegando, parado ou já de saída, depois que o jogo dispensou */
+  private ator: { sprite: string; entrou: number; saiu: number } | null = null
+  /** este não saiu andando */
+  private fumaca: Caso | null = null
+  private prosa: Prosa | null = null
   /** última mordida no panetone */
   private mordida = -9
   /** qual dos três amigos está na turma agora, e onde ele está pisando */
@@ -90,8 +108,17 @@ export class Fazenda {
     this.raposaAcordada = segundos
   }
   /** Uma voz por vez: a Beri não puxa assunto enquanto a visita diz a que veio. */
-  falando(visita: Visita | null): boolean {
-    return this.falaResta > 0 || this.papo.resta > 0 || (visita !== null && visita.idade < FALOU)
+  falando({ visita, caso }: Jogo): boolean {
+    return this.falaResta > 0 || this.papo.resta > 0 || (visita !== null && visita.idade < FALOU) || (caso !== null && !caso.aberto && caso.idade < FALOU)
+  }
+  /** O negócio não era nada daquilo, e quem vendeu não está mais aqui. */
+  sumir(caso: Caso): void {
+    this.fumaca = caso
+    this.ator = null
+  }
+  /** Começou uma briga: quem estava na horta não fica pra se despedir. */
+  esvaziar(): void {
+    this.ator = null
   }
   /** Tocaram nela antes de ela terminar de falar: o toque só apressa a fala, e aí aparece a plaquinha. Devolve se foi esse o caso. */
   apressar(q: Visita): boolean {
@@ -110,7 +137,7 @@ export class Fazenda {
     const larga = hw >= 88
     const f: Record<string, [number, number]> = {
       predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
-      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [larga ? -0.5 : -0.64, 167],
+      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [larga ? -0.5 : -0.64, 167], caso: [larga ? 0.5 : 0.64, 173],
     }
     const [fx, y] = f[id]
     return [Math.round(fx * hw), y]
@@ -139,11 +166,16 @@ export class Fazenda {
     const { jogo, hw } = v
     const pingo = jogo.pingos.find((p) => Math.hypot(p.x * hw - x, p.y - y) < 15)
     if (pingo) return { pingo: pingo.id }
+    const { praga } = jogo
+    for (const b of praga?.bichos ?? []) {
+      const o = this.ondeBicho(praga!, b, v)
+      if (caminho(praga!, b) > 0 && Math.hypot(o.x - x, o.y - y) < 16) return { bicho: b.id }
+    }
     const d = jogo.dourada
     if (d) {
       const o = this.ondeDourada(d, v)
       if (Math.hypot(o.x - x, o.y - y) < 20) {
-        this.toqueNela = v.t
+        this.toques = { visita: v.t, caso: v.t }
         return 'dourada'
       }
     }
@@ -155,18 +187,15 @@ export class Fazenda {
       return 'panetone'
     }
     const [vx, vy] = this.lugar('visita', hw)
-    if (Math.abs(x - vx) < 23 && y > vy - 60) {
-      // quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá de propósito
-      const martelando = v.t - this.toqueNela < 0.5
-      this.toqueNela = v.t
-      if (jogo.visita && jogo.visita.idade > CHEGOU && !martelando) return 'visita'
-    }
+    if (Math.abs(x - vx) < 23 && y > vy - 60 && this.deProposito('visita', v.t) && jogo.visita && jogo.visita.idade > CHEGOU) return 'visita'
     const [rx, ry] = this.lugar('raposa', hw)
     if (temRaposa(jogo.e) && Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
+    const [kx, ky] = this.lugar('caso', hw)
+    if (Math.abs(x - kx) < 22 && y > ky - 52 && this.deProposito('caso', v.t) && jogo.caso && !jogo.caso.aberto && jogo.caso.idade > CHEGOU) return 'caso'
     const [cx, cy] = this.lugar('celeiro', hw)
     if (Math.abs(x - cx) < 21 && y > cy - 44 && y < cy + 3 && Math.abs(x) > 17) return 'placa'
     const { amigo, papo } = this
-    if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3 && papo.espera <= 0 && !this.falando(jogo.visita)) {
+    if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3 && papo.espera <= 0 && !this.falando(jogo)) {
       // ele responde, e o toque continua valendo a colheita
       const falas = FIGURANTES[amigo.quem]
       this.papo = { resta: PAPO.dura, espera: PAPO.espera, vez: papo.vez + 1, fala: falas[papo.vez % falas.length] }
@@ -174,9 +203,40 @@ export class Fazenda {
     return 'heroi'
   }
 
+  /** Quem já martelava naquele canto continua colhendo: só vale o toque que foi até lá querendo. */
+  private deProposito(canto: 'visita' | 'caso', t: number): boolean {
+    const vale = t - this.toques[canto] >= 0.5
+    this.toques[canto] = t
+    return vale
+  }
+
+  /** Cada praga vai do seu jeito: a formiga pelo chão, o gafanhoto aos pulos, o boato pelo ar. x e y são do meio do quadro. */
+  ondeBicho(p: Praga, b: Bicho, { hw, t, calmo }: Visao): { nome: string; x: number; y: number; chao: number } {
+    const chao = 161 + Math.round(b.faixa * 16)
+    let anda = caminho(p, b) * (2 * hw + 36)
+    let y = chao - 9
+    let pose = calmo ? 0 : Math.floor(t * 7 + b.id) % 2
+    if (p.ato === 2) {
+      const pulos = anda / PULO + b.faixa
+      // toma fôlego, e aí vai
+      const voo = Math.max(0, (pulos % 1) - 0.3) / 0.7
+      anda = (Math.floor(pulos) + voo - b.faixa) * PULO
+      y -= 2 + Math.sin(Math.PI * voo) * SALTO
+      pose = voo > 0 ? 1 : 0
+    } else if (p.ato === 3) {
+      y = 100 + b.faixa * 34
+      if (!calmo) {
+        anda += Math.sin(t * 1.3 + b.id * 2) * 7
+        y += Math.sin(t * 2.1 + b.id) * 6
+        pose = Math.floor(t * 2.5 + b.id) % 2
+      }
+    }
+    return { nome: `praga_${p.ato - 1}_${pose}`, x: Math.round(p.lado * (anda - hw - 18)), y: Math.round(y), chao }
+  }
+
   // ---------------------------------------------------------------- desenho
   /** `semDouradas`: quem chama desenha a dourada depois, por cima do filtro da skin. */
-  pintar(v: Visao, semDouradas = false): void {
+  pintar(v: Visao, semDouradas = false, prosa: Prosa | null = null): void {
     const { g, hw, t, dt, jogo, part } = v
     const e = jogo.e
     const ato = atoDaRegiao(e.regioes)
@@ -187,6 +247,9 @@ export class Fazenda {
     this.raposaAcordada -= dt
     this.papo.resta -= dt
     this.papo.espera -= dt
+    this.prosa = prosa
+    if (prosa) this.semClicar = this.falaResta = 0
+    this.entrarEmCena(v)
     const natal = ehNatal(v.hoje)
     const { panetone } = jogo
 
@@ -257,8 +320,10 @@ export class Fazenda {
       }
     })
     por(CHAO, () => this.protagonista(v, ato))
-    const { visita } = jogo
+    const { visita, praga, caso } = jogo
     if (visita) por(this.lugar('visita', hw)[1], () => this.quemVeio(v, visita))
+    if (this.ator) por(this.lugar('caso', hw)[1], () => this.quemApareceu(v))
+    if (praga) this.praga(v, praga, por)
 
     fila.sort((a, b) => a[0] - b[0])
     for (const [, f] of fila) f()
@@ -272,7 +337,11 @@ export class Fazenda {
       if (v.tecla) tecla(g, 'ESPAÇO', 0, CHAO + 12 + bate)
       else noMeio(g, 'i_clique', 13, CHAO - 12 + bate)
     }
-    if (visita) this.convite(v, visita)
+    if (prosa) this.conversa(v, prosa)
+    else {
+      if (visita) this.convite(v, visita)
+      if (caso) this.chamada(v, caso)
+    }
     if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
     else if (this.papo.resta > 0 && this.amigo) balao(g, falar(this.papo.fala, e.ciclo), this.amigo.x, this.amigo.y - 32, hw, v.livre, 84)
     part.palavras(g)
@@ -344,6 +413,79 @@ export class Fazenda {
     g.drawImage(como, px + Math.floor((w - como.width) / 2) + 1, py + 12)
     // na primeira briga da vida, a mesma mãozinha que ensinou a clicar
     if (e.contadores.batalhas === 0) noMeio(g, 'i_clique', px + w + 2, py + h + 1 + (v.calmo ? 0 : (Math.floor(t * 3) % 2) * 2))
+  }
+
+  /** Põe na horta quem o jogo mandou, e leva embora quem ele dispensou. */
+  private entrarEmCena({ jogo: { cena, caso }, dt, calmo }: Visao): void {
+    const sprite = cena?.tipo === 'prosa' ? `visita_${cena.quem}` : caso && caso !== this.fumaca ? caso.sprite : null
+    const a = this.ator
+    // quem está sendo relembrado já estava aqui quando a cortina abriu
+    if (sprite && (a?.sprite !== sprite || a.saiu)) this.ator = { sprite, entrou: caso ? 0 : CHEGOU, saiu: 0 }
+    else if (a) {
+      a.entrou += dt
+      if (!sprite) a.saiu += dt
+      if (a.saiu > (calmo ? 0 : SAIU)) this.ator = null
+    }
+  }
+
+  /** Entra e sai pela direita, e para do outro lado dela: o da esquerda é de quem veio brigar. */
+  private quemApareceu(v: Visao): void {
+    const { g, hw, t, calmo } = v
+    const { sprite, entrou, saiu } = this.ator!
+    const [x0, y] = this.lugar('caso', hw)
+    const longe = calmo ? 0 : saiu ? saiu / SAIU : Math.max(0, 1 - entrou / CHEGOU)
+    const x = Math.round(x0 + longe * (hw - x0 + 24))
+    const pulo = calmo ? 0 : longe ? (Math.floor(entrou * 9) % 2) * 2 : this.vez === 'chefe' ? saltinho(t) : Math.floor(t * 2) % 2
+    sombra(g, x, y + 1, 28)
+    desenhar(g, sprite, x - QUADROS[sprite][6] / 2, y - PE_INIMIGO - pulo, saiu > 0)
+    const { caso } = v.jogo
+    if (longe || caso?.tipo !== 'vendedor' || !caso.suando || caso.saldo) return
+    noMeio(g, 'p_gota', x + 8, y - PE_INIMIGO + 8 - pulo + (calmo ? 0 : ((t * 0.8) % 1) * 10))
+  }
+
+  /** De longe ele diz a que veio. Depois só espera, até a pessoa ir ver. */
+  private chamada(v: Visao, c: Caso): void {
+    if (c.idade < CHEGOU || c.aberto) return
+    const { g, hw, t, jogo } = v
+    const [x, y] = this.lugar('caso', hw)
+    const topo = y - PE_INIMIGO + QUADROS[c.sprite][5] - 3
+    const bate = v.calmo ? 0 : Math.floor(t * 3) % 2
+    if (c.idade >= FALOU) balao(g, '!', x, topo - bate, hw, v.livre)
+    else if (this.falaResta <= 0 && !v.part.gritando) balao(g, c.chamada, x, topo, hw, v.livre, 84)
+    if (v.tecla) tecla(g, 'X', Math.min(x + 24, hw - 9), y - 16)
+    else if (!viu(jogo.e, 'atendeu')) noMeio(g, 'i_clique', x + 15, y - 12 + bate * 2)
+  }
+
+  /** De quem é a vez na conversa. */
+  private get vez(): Fala['quem'] | undefined {
+    return this.prosa?.falas.at(-1)?.quem
+  }
+
+  /** O balão sai da boca de quem fala. O placar está fora da tela, então ele tem o céu inteiro. */
+  private conversa(v: Visao, { quem, falas, letras }: Prosa): void {
+    const { g, hw, t } = v
+    const f = falas[falas.length - 1]
+    const { ciclo } = v.jogo.e
+    const texto = falar(f.texto, ciclo)
+    const seta = letras < texto.length ? undefined : v.calmo ? 0 : Math.floor(t * 2.5) % 2
+    const [cx, cy] = this.lugar('caso', hw)
+    const topo = cy - PE_INIMIGO + QUADROS[`visita_${quem}`][5] - 3
+    const [x, y] = f.quem === 'beri' ? [0, CHAO - 45] : f.quem === 'voz' ? [hw + 30, cy - 34] : [cx, topo]
+    balao(g, texto, x, y, hw, v.topo, 124, { letras, seta, nome: f.quem === 'beri' ? '' : nomeNaProsa(quem, ciclo, f) })
+  }
+
+  private praga(v: Visao, p: Praga, por: (y: number, f: () => void) => void): void {
+    const primeiro = naFrente(p)
+    for (const b of p.bichos) {
+      if (caminho(p, b) <= 0) continue
+      const { nome, x, y, chao } = this.ondeBicho(p, b, v)
+      // papel voa na frente de todo mundo; o resto passa entre os canteiros
+      por(p.ato === 3 ? 999 : chao, () => {
+        if (p.ato < 3) sombra(v.g, x, chao, 16)
+        comBorda(v.g, nome, x, y, p.lado < 0)
+        if (v.tecla && b === primeiro) tecla(v.g, 'X', x, y - 18)
+      })
+    }
   }
 
   /** A placa mudou e a pessoa ainda não releu? Ou é a missão que manda ler? */
@@ -471,7 +613,7 @@ export class Fazenda {
     const s = skinAtual(e.skin)
     if (ato === 3) this.luz(g)
     const dormindo = this.semClicar > 45
-    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(v, ato), parado: dormindo })
+    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.prosa ? this.prosa.falas.findLast((f) => f.quem === 'beri')?.rosto ?? 'neutra' : this.rosto(v, ato), parado: dormindo })
     const k = Math.min(1, this.batida / 0.24)
     const onda = Math.sin(Math.PI * k) * (k < 1 ? 1 : 0)
     let sx = 1
@@ -487,6 +629,7 @@ export class Fazenda {
       case 'flutua': dy = -5 * onda - 3 - Math.round(Math.sin(t * 2.2) * 2); break
       case 'danca': dx = Math.round(3 * Math.sin(2 * Math.PI * k) * (k < 1 ? 1 : 0)); vira = this.batidas % 2 === 1; dy = -3 * onda; break
     }
+    if (this.vez === 'beri' && !v.calmo) dy -= saltinho(t)
     // respiração: um pixel pra cima, um pra baixo
     if (!v.calmo && k >= 1 && s.reacao !== 'flutua') sy -= Math.sin(t * (dormindo ? 1.4 : 2.6)) > 0 ? 0 : 1 / LADO
     sombra(g, 0, CHAO + 1, s.reacao === 'flutua' ? 18 : 24)
@@ -527,13 +670,7 @@ export class Fazenda {
 
   douradas(v: Visao): void {
     const { g, hw, t, jogo, part } = v
-    for (const p of jogo.pingos) {
-      // com a borda clara dá pra ver quais estão caindo no meio de tanta lavoura
-      const nome = `projetil_${p.id % 4}`
-      const [x, y] = [Math.round(p.x * hw - QUADROS[nome][6] / 2), Math.round(p.y - QUADROS[nome][7] / 2)]
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#fff6b8'), x + dx, y + dy)
-      desenhar(g, nome, x, y)
-    }
+    for (const p of jogo.pingos) comBorda(g, `projetil_${p.id % 4}`, p.x * hw, p.y)
     const d = jogo.dourada
     const daVez = v.tecla ? jogo.pingos.filter((p) => p.y > 40).sort((a, b) => b.y - a.y)[0] : undefined
     if (daVez && !d) tecla(g, 'X', daVez.x * hw + 13, daVez.y)
@@ -558,6 +695,20 @@ export class Fazenda {
     else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
     if (v.tecla) tecla(g, 'X', x + 20, y)
   }
+}
+
+/** Quem está falando não para quieto. */
+const saltinho = (t: number): number => Math.round(Math.abs(Math.sin(t * 9)) * 2)
+
+/** Com a borda clara dá pra ver o que é pra pegar no meio de tanta lavoura. */
+function comBorda(g: Pincel, nome: string, x: number, y: number, espelhar = false): void {
+  const [mx, my] = [Math.floor(QUADROS[nome][6] / 2), Math.floor(QUADROS[nome][7] / 2)]
+  g.save()
+  g.translate(Math.round(x), Math.round(y))
+  if (espelhar) g.scale(-1, 1)
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(silhueta(nome, '#fff6b8'), dx - mx, dy - my)
+  desenhar(g, nome, -mx, -my)
+  g.restore()
 }
 
 export function sombra(g: Pincel, x: number, y: number, w: number): void {

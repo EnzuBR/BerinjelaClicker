@@ -118,6 +118,17 @@ export const NOTICIAS: Noticia[] = [
     'Placa do celeiro continua igual, diz a placa do celeiro.',
     'Risada é encontrada em gravação de 2023. Perícia analisa.',
   ]),
+  // ------------------------------------------------ quem apareceu na horta
+  ...lista((e) => e.contadores.negocios > 0, [
+    'Juca do Rolo nega tudo, inclusive o nome.',
+    'Polícia compra de Juca do Rolo o endereço de Juca do Rolo. Era outro.',
+  ]),
+  ...lista((e) => e.contadores.golpes > 1, ['Golpe novo na praça é igual ao golpe velho na praça. Funcionou.']),
+  ...lista((e) => e.contadores.propinas > 0, ['Cafezinho sobe de novo. O café continua no mesmo preço.', 'Fiscal é visto sorrindo e colegas abrem sindicância.']),
+  ...lista((e) => e.contadores.recusas > 1, ['Fiscal volta pra casa sem café e reclama do clima de honestidade.']),
+  ...lista((e) => e.contadores.pragas > 0, ['Formigueiro abre processo por danos morais. São 40 mil autores.']),
+  ...lista((e) => e.contadores.pragas > 0 && atoDaRegiao(e.regioes) > 1, ['Gafanhoto dá entrevista de boca cheia.']),
+  ...lista((e) => e.contadores.bichos > 0 && atoDaRegiao(e.regioes) === 3, ['Boato de que não existem mais boatos é confirmado.']),
   // ------------------------------------------------ por construção
   no('mudinha', 1, 'Mudinha aprende a primeira palavra: "sol". A segunda foi "boleto".'),
   no('mudinha', 25, 'Copos de requeijão somem das cozinhas do bairro.'),

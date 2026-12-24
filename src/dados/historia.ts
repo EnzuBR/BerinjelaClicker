@@ -1,5 +1,6 @@
 // "A Revolução das Berinjelas", em três atos. Tudo passa por `falar()` antes de aparecer.
 import { marcarVisto, viu, type Estado } from '../jogo/estado'
+import { VISITANTES, type Visitante } from './acontecimentos'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
 import { REGIOES, type Fala } from './regioes'
 
@@ -194,6 +195,9 @@ export function chefeNaFrase(regiao: number, ciclo: number): string {
   const { artigo } = REGIOES[regiao].chefe
   return artigo ? `${artigo} ${nome}` : nome.replace(/^Os /, 'os ')
 }
+
+/** Quem está falando com ela na horta. */
+export const nomeNaProsa = (quem: Visitante, ciclo: number, f?: Fala): string => f?.nome ?? (quem === 'neide' ? nomeDoChefe(0, ciclo) : VISITANTES[quem].nome)
 
 /** Embaixo da foto da capa. */
 export const legendaDaFoto = (regiao: number, ciclo: number, tempo: number): string =>

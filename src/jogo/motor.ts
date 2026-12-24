@@ -1,5 +1,6 @@
 // O jogo em si: junta estado, relógio, batalha, dourada, missões e a fila de cenas.
 // Não sabe desenhar nem tocar nada: avisa quem estiver ouvindo.
+import { PROSAS, type Visitante } from '../dados/acontecimentos'
 import { CONQUISTA, CONQUISTAS } from '../dados/conquistas'
 import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
@@ -9,8 +10,9 @@ import { basePraMissao, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, MISSAO_PLACA,
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import * as campanha from './campanha'
+import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
 import * as eco from './economia'
-import { DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
+import { CASO_VEM, DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
 import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
 import { armas, palpite, type Palpite } from './palpite'
@@ -42,6 +44,8 @@ export type Cena =
   | { tipo: 'ato'; ato: 1 | 2 | 3 }
   /** `viraNa`: quem relê vê a conversa de antes e a de depois da briga, uma atrás da outra. É a primeira fala da segunda */
   | { tipo: 'dialogo'; falas: Fala[]; regiao: number; viraNa?: number; depois?: () => void }
+  /** alguém veio até a horta conversar */
+  | { tipo: 'prosa'; regiao: number; quem: Visitante; falas: Fala[] }
   /** `antes`: o recorde que acabou de cair. `tempo`: quanto o chefe durou. `desafio`: o tempo que veio no link. Tudo em segundos */
   | { tipo: 'conquista'; regiao: number; skin: string | null; berinjelas: number; gemas: number; antes: number | null; tempo: number | null; desafio: number | null }
   /** `arquivo`: saiu do álbum, pra reler */
@@ -98,6 +102,15 @@ export type EventoJogo =
   /** `fatias`: quantas já foram hoje. `valor` 0: só tinha o papel */
   | { tipo: 'panetone'; fatias: number; valor: number; ganhou: boolean }
   | { tipo: 'anoNovo'; ano: number }
+  /** `primeira`: ninguém tinha visto essa ainda */
+  | { tipo: 'praga'; ato: 1 | 2 | 3; primeira: boolean }
+  | { tipo: 'bicho'; bicho: Bicho; praga: Praga; valor: number }
+  | { tipo: 'pragaFim'; ato: 1 | 2 | 3; limpou: boolean; valor: number }
+  /** chegou alguém; a pessoa foi ver; respondeu; e foi embora */
+  | { tipo: 'caso'; caso: Caso }
+  | { tipo: 'casoAbriu' }
+  | { tipo: 'casoFim'; caso: Caso; saldo: Saldo }
+  | { tipo: 'casoFoi' }
   | { tipo: 'cena' }
   | { tipo: 'replantou'; ciclo: number }
 
@@ -115,7 +128,9 @@ const SEM_QUERER = 0.4
 /** segundos pra quem volta no meio da briga se achar */
 const RESPIRO = 3
 /** segundos de sossego na fazenda até alguém bater na porteira */
-const SOSSEGO = { chegou: 4, venceu: 15, perdeu: 40 }
+const SOSSEGO = { chegou: 4, caso: 6, venceu: 15, perdeu: 40 }
+/** e até quem tem o que contar sobre a região aparecer, depois que ela chega no meio */
+const PROSA_VEM = 25
 
 export class Jogo {
   e: Estado
@@ -123,6 +138,9 @@ export class Jogo {
   dourada: Dourada | null = null
   pingos: Pingo[] = []
   visita: Visita | null = null
+  /** quem apareceu na horta, e os bichos que estão levando a colheita. Nunca os dois juntos */
+  caso: Caso | null = null
+  praga: Praga | null = null
   fila: Cena[] = []
   /** enquanto a tela de título está aberta a fazenda rende, mas nada acontece */
   noTitulo = true
@@ -138,6 +156,9 @@ export class Jogo {
   private extra: MissaoAtual | null = null
   private esperaConquista = 0
   private sossego = SOSSEGO.chegou
+  private ultimoCaso: TipoCaso | null = null
+  /** a região que já chamou alguém pra prosa */
+  private chamou = -1
   private contaAgora = 0
   private galho = 0
   /** segundos que a fazenda já rendeu atrás do título: a raposa não cobra de novo por eles */
@@ -180,6 +201,10 @@ export class Jogo {
   avancarCena(): void {
     const c = this.fila.shift()
     if (c?.tipo === 'dialogo') c.depois?.()
+    if (c?.tipo === 'prosa') {
+      marcarVisto(this.e, `prosa:${c.regiao}`)
+      if (this.caso?.tipo === 'prosa' && this.caso.regiao === c.regiao) this.fecharCaso()
+    }
     const h = this.e.historia
     if (h && c && DA_HISTORIA.has(c.tipo)) {
       h.vistas++
@@ -219,8 +244,11 @@ export class Jogo {
     } else if (!this.cena) {
       if (eco.temGene(e, 'rizoma')) this.galhoClica(dt, f)
       if (visivel && this.olhando) {
-        this.passarDourada(Math.min(dt, 1), f)
-        this.passarVisita(Math.min(dt, 1))
+        const passo = Math.min(dt, 1)
+        this.sossego -= passo
+        this.passarDourada(passo, f)
+        this.passarCaso(passo)
+        this.passarVisita(passo)
       }
     }
     this.conferir(dt)
@@ -319,8 +347,11 @@ export class Jogo {
     if (this.cena || this.noTitulo) return
     if (!this.luta) {
       const pingo = this.pingos.filter((p) => p.y > 40).sort((a, b) => b.y - a.y)[0]
+      const bicho = naFrente(this.praga)
       if (this.dourada) this.pegarDourada()
       else if (pingo) this.pegarPingo(pingo.id)
+      else if (bicho) this.espantar(bicho.id)
+      else if (this.caso && !this.caso.aberto) this.abrirCaso()
       else if (this.e.missao === MISSAO_PLACA) this.lerPlaca()
       else if ((this.panetone ?? FATIAS) < FATIAS) this.comerPanetone()
       return
@@ -433,6 +464,10 @@ export class Jogo {
     this.visita = null
     this.dourada = null
     this.pingos = []
+    // quem tinha o que contar espera a briga acabar; o resto perdeu a viagem
+    if (this.caso?.tipo === 'prosa') e.proximoCaso = CASO_VEM.primeiro
+    this.caso = null
+    this.praga = null
     this.fechando = 0
     this.contaAgora = 0
     this.respiro = 0
@@ -448,9 +483,8 @@ export class Jogo {
       this.visita.idade += dt
       return
     }
-    this.sossego -= dt
     // uma coisa de cada vez: quem está correndo atrás da dourada não quer briga
-    if (this.sossego > 0 || this.dourada || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
+    if (this.sossego > 0 || this.dourada || this.caso || this.praga || !PORTAS.batalha.aberta(e) || !REGIOES[e.regioes]?.chefe.recado) return
     if (!this.veredito().chama && e.missao !== MISSAO_GUERRA) return
     this.visita = { regiao: e.regioes, etapa: e.etapa, idade: 0 }
     this.avisar({ tipo: 'visita', regiao: e.regioes, etapa: e.etapa })
@@ -584,6 +618,104 @@ export class Jogo {
     else e.historia = null
   }
 
+  // ---------------------------------------------------------------- quem aparece na horta
+  /** Praga, gente com proposta, gente com assunto: um de cada vez, e nunca junto com a dourada. */
+  private passarCaso(dt: number): void {
+    const { e, praga, caso } = this
+    if (praga) {
+      praga.idade += dt
+      const ficaram = praga.bichos.filter((b) => caminho(praga, b) < 1)
+      praga.fugiram += praga.bichos.length - ficaram.length
+      praga.bichos = ficaram
+      if (!ficaram.length) this.acabarPraga(praga)
+      return
+    }
+    if (caso) {
+      caso.idade += dt
+      if (!caso.parado) caso.resta -= dt
+      if (caso.resta <= 0) this.fecharCaso()
+      return
+    }
+    const prosa = temProsa(e)
+    // quem ainda nem tomou a primeira cozinha já tem bastante coisa nova pra olhar
+    if (!prosa && e.regioes === 0 && e.ciclo === 1) return
+    if (prosa && this.chamou !== e.regioes) {
+      this.chamou = e.regioes
+      e.proximoCaso = Math.min(e.proximoCaso, PROSA_VEM)
+    }
+    e.proximoCaso -= dt
+    if (e.proximoCaso > 0 || this.sossego > 0 || this.dourada || this.pingos.length || (this.visita && this.visita.idade < 8)) return
+    e.proximoCaso = entre(CASO_VEM.de, CASO_VEM.ate, this.r)
+    const tipo = prosa ? 'prosa' : proximoTipo(e, this.ultimoCaso, this.r)
+    this.ultimoCaso = tipo
+    marcarVisto(e, `caso:${tipo}`)
+    if (tipo === 'praga') {
+      this.praga = novaPraga(e, this.r)
+      const { ato } = this.praga
+      this.avisar({ tipo: 'praga', ato, primeira: marcarVisto(e, `praga:${ato}`) })
+      return
+    }
+    this.caso = novoCaso(e, tipo, this.r)
+    this.avisar({ tipo: 'caso', caso: this.caso })
+  }
+
+  /** A pessoa foi ver o que ele quer. */
+  abrirCaso(): void {
+    const c = this.caso
+    if (!c || c.aberto || this.cena || this.luta) return
+    marcarVisto(this.e, 'atendeu') // dali em diante a mãozinha não precisa mais apontar
+    if (c.tipo === 'prosa') return this.mostrar({ tipo: 'prosa', regiao: c.regiao, ...PROSAS[c.regiao] })
+    c.aberto = true
+    c.preco = precoDe(this.e, c)
+    c.resta = c.total = ESPERA_CASO.cartao
+    this.avisar({ tipo: 'casoAbriu' })
+  }
+
+  /** E fechou negócio, ou não. */
+  responder(aceitou: boolean): void {
+    const c = this.caso
+    if (!c || c.tipo === 'prosa' || !c.aberto || c.saldo) return
+    if (aceitou && this.e.berinjelas < c.preco) return this.avisar({ tipo: 'semSaldo' })
+    const saldo = resolver(this.e, c, aceitou, this.r)
+    c.saldo = saldo
+    c.resta = c.total = ESPERA_CASO.resposta
+    if (saldo.safra) this.darBonus('safra', saldo.safra)
+    this.avisar({ tipo: 'casoFim', caso: c, saldo })
+    if (c.tipo === 'vendedor' && c.suando && !aceitou) this.conceder('suou')
+  }
+
+  /** Cansou de esperar, terminou a conversa ou a pessoa fechou o cartão. */
+  fecharCaso(): void {
+    if (!this.caso) return
+    this.caso = null
+    this.sossego = Math.max(this.sossego, SOSSEGO.caso)
+    this.avisar({ tipo: 'casoFoi' })
+  }
+
+  espantar(id: number): void {
+    const { e, praga } = this
+    const bicho = praga?.bichos.find((b) => b.id === id)
+    if (!praga || !bicho || caminho(praga, bicho) <= 0) return
+    const valor = rende(e, BICHO)
+    eco.colher(e, valor)
+    e.contadores.bichos++
+    praga.bichos = praga.bichos.filter((b) => b !== bicho)
+    this.avisar({ tipo: 'bicho', bicho, praga, valor })
+    if (!praga.bichos.length) this.acabarPraga(praga)
+  }
+
+  private acabarPraga({ ato, fugiram }: Praga): void {
+    const limpou = !fugiram
+    const valor = limpou ? rende(this.e, LIMPOU) : 0
+    if (limpou) {
+      eco.colher(this.e, valor)
+      this.e.contadores.pragas++
+    }
+    this.praga = null
+    this.sossego = Math.max(this.sossego, SOSSEGO.caso)
+    this.avisar({ tipo: 'pragaFim', ato, limpou, valor })
+  }
+
   // ---------------------------------------------------------------- berinjela dourada
   private passarDourada(dt: number, f: eco.Forca): void {
     const e = this.e
@@ -601,7 +733,7 @@ export class Jogo {
       return
     }
     e.proximaDourada -= dt * f.douradaFrequencia
-    if (e.proximaDourada > 0) return
+    if (e.proximaDourada > 0 || this.caso || this.praga) return
     this.dourada = { x: entre(-0.8, 0.8, this.r), y: entre(52, 104, this.r), idade: 0, resta: VIDA_DOURADA }
     this.avisar({ tipo: 'douradaVeio' })
   }
@@ -626,13 +758,15 @@ export class Jogo {
       this.pingos = Array.from({ length: 16 }, () => ({ id: this.proximoPingo++, x: entre(-0.85, 0.85, this.r), y: entre(-120, 20, this.r), vy: entre(26, 42, this.r) }))
     } else {
       segundos = { safra: 30, dedo: 10, xepa: 20 }[efeito] * f.douradaDuracao
-      const ja = e.bonus.find((b) => b.tipo === efeito)
-      if (ja) {
-        ja.resta = Math.max(ja.resta, segundos)
-        ja.total = segundos
-      } else e.bonus.push({ tipo: efeito, resta: segundos, total: segundos })
+      this.darBonus(efeito, segundos)
     }
     this.avisar({ tipo: 'douradaPegou', efeito, valor, segundos })
+  }
+
+  private darBonus(tipo: TipoBonus, segundos: number): void {
+    const ja = this.e.bonus.find((b) => b.tipo === tipo)
+    if (!ja) this.e.bonus.push({ tipo, resta: segundos, total: segundos })
+    else if (segundos > ja.resta) ja.resta = ja.total = segundos
   }
 
   pegarPingo(id: number): void {
@@ -710,6 +844,12 @@ export class Jogo {
     this.avancarCena()
   }
 
+  /** E a prosa daquela região, com quem veio até a horta. */
+  reverProsa(regiao: number): void {
+    this.fila.push({ tipo: 'prosa', regiao, ...PROSAS[regiao] })
+    this.avancarCena()
+  }
+
   /** A pessoa abriu o jogo de novo: acerta as contas com a raposa e continua o que ficou pela metade. */
   retomar(): void {
     const e = this.e
@@ -755,6 +895,8 @@ export class Jogo {
     this.dourada = null
     this.pingos = []
     this.visita = null
+    this.caso = null
+    this.praga = null
     this.fila = []
     this.avisar({ tipo: 'replantou', ciclo: this.e.ciclo })
     this.comecarCiclo()

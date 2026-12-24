@@ -49,7 +49,7 @@ export type Efeito =
   | 'comprar' | 'melhoria' | 'skin' | 'gene' | 'semSaldo' | 'aba' | 'pagina' | 'abrir' | 'fechar' | 'critico' | 'missao' | 'pingo' | 'bonusFim' | 'placa' | 'raposa'
   | 'golpe' | 'golpeCritico' | 'especial' | 'toin' | 'frigideira' | 'arremesso' | 'splat' | 'estouro' | 'plop' | 'contaChegou' | 'contaPaga' | 'espuma' | 'barraAlta' | 'barraBaixa'
   | 'luz' | 'reprovado' | 'aviaoVem' | 'aviaoHit' | 'explosao' | 'veneno' | 'carimbo' | 'erro' | 'imune' | 'livre' | 'camada' | 'mole' | 'refresco' | 'garfada' | 'limpo' | 'mangia'
-  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'ponto' | 'agora' | 'furia' | 'fogo'
+  | 'martelo' | 'aprovado' | 'tempoAcabando' | 'silencio' | 'inicioLuta' | 'tecla' | 'visita' | 'psiu' | 'apito' | 'praga' | 'ponto' | 'agora' | 'furia' | 'fogo'
 
 export class Som {
   private ctx: AudioContext | null = null
@@ -382,6 +382,10 @@ export class Som {
       case 'raposa': t({ onda: 'sine', f: 240, ate: 170, dura: 0.35, volume: 0.13, ataque: 0.1 }); break
       // toc, toc, toc: tem alguém na porteira
       case 'visita': for (const q of [0, 0.15, 0.3]) { t({ onda: 'triangle', f: 230, ate: 130, dura: 0.07, volume: 0.34, quando: q, corpo: 0.15 }); r({ dura: 0.03, volume: 0.14, tipo: 'bandpass', f: 1000, quando: q }) } break
+      case 'psiu': r({ dura: 0.05, volume: 0.12, tipo: 'bandpass', f: 4800, q: 2 }); r({ dura: 0.26, volume: 0.13, tipo: 'bandpass', f: 6400, ate: 3600, q: 2, quando: 0.09, ataque: 0.04 }); break
+      case 'apito': for (const q of [0, 0.17]) { t({ onda: 'sine', f: 2350, dura: q ? 0.3 : 0.1, volume: 0.1, corpo: 0.8, vibrato: 0.05, quando: q }); r({ dura: q ? 0.28 : 0.09, volume: 0.04, tipo: 'bandpass', f: 2500, q: 6, quando: q }) } break
+      // muitas patinhas
+      case 'praga': for (let i = 0; i < 9; i++) r({ dura: 0.018, volume: 0.16, tipo: 'bandpass', f: 1900 + (i % 3) * 700, q: 5, quando: i * 0.052 }); break
       case 'inicioLuta': seq('p50', [57, 57, 57, 64], 0.09, 0.12, 0.1); r({ dura: 0.3, volume: 0.1, f: 3000 }); break
       case 'golpe': r({ dura: 0.055, volume: 0.15, tipo: 'lowpass', f: 2600, ate: 500 }); t({ onda: 'triangle', f: ac(190, 240), ate: 80, dura: 0.07, volume: 0.26, corpo: 0.2 }); break
       case 'golpeCritico': r({ dura: 0.13, volume: 0.24, tipo: 'lowpass', f: 5000, ate: 400 }); t({ onda: 'p25', f: 420, ate: 90, dura: 0.15, volume: 0.13 }); break

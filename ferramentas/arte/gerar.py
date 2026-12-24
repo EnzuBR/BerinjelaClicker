@@ -14,6 +14,7 @@ import coisas
 import gente
 import inimigos
 import mapas
+import visitas
 
 RAIZ = Path(__file__).parents[2]
 SAIDA = RAIZ / "src" / "arte"
@@ -128,7 +129,7 @@ def main():
     (SAIDA / "mapas").mkdir(parents=True, exist_ok=True)
 
     q = beri.quadros()
-    quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **coisas.coisas()}
+    quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **visitas.visitas(), **coisas.coisas()}
     folha, tabela = empacotar(quadros)
     folha.save(SAIDA / "atlas.png", optimize=True)
     linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in tabela.items())

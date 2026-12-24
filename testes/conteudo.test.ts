@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
+import * as acontecimentos from '../src/dados/acontecimentos'
 import { CONQUISTAS, TOTAL_GRAFIAS } from '../src/dados/conquistas'
 import { CONSTRUCOES, fraseDa } from '../src/dados/construcoes'
 import { FALAS_DO_PANETONE, falaDoPanetone, FATIAS, VOTOS } from '../src/dados/datas'
@@ -75,7 +76,7 @@ describe('portas trancadas', () => {
 describe('textos', () => {
   const tudo = textos([
     CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, historia.ATOS, historia.CAPAS, historia.JORNAL, historia.DIARIO,
-    historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
+    Object.values(acontecimentos), historia.MANDAMENTOS, historia.RECADOS, historia.FIM, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
     Array.from({ length: 13 }, (_, r) => patente(r)),
     Array.from({ length: 6 }, (_, c) => [historia.abertura(c + 1), REGIOES.map((_, r) => [historia.dialogo(r, 'antes', c + 1), historia.nomeDoChefe(r, c + 1)])]),
   ])
@@ -176,6 +177,18 @@ describe('textos', () => {
     })
     expect(historia.visitante(4, 3, true).id).toBe(REGIOES[4].inimigos[0].id)
   })
+  it('quem vem conversar abre a conversa, e tem assunto em cada região', () => {
+    expect(acontecimentos.PROSAS).toHaveLength(REGIOES.length)
+    for (const { falas } of acontecimentos.PROSAS) {
+      expect(falas[0].quem).toBe('chefe')
+      expect(falas.some((f) => f.quem === 'beri')).toBe(true)
+      // quatro linhas de balão na tela mais estreita
+      for (const f of falas) expect(falar(f.texto, 3).length, f.texto).toBeLessThanOrEqual(80)
+    }
+  })
+  it('o que se grita de longe sai do jeito que está escrito', () => {
+    for (const t of [...acontecimentos.JUCA.chamadas, acontecimentos.FISCAL.chamada]) expect(t).not.toContain('{')
+  })
   it('existe capa de jornal pra cada região que cai antes do fim, duas páginas de diário a mais e um emprego pra cada chefe', () => {
     expect(historia.CAPAS).toHaveLength(REGIOES.length - 1)
     expect(historia.DIARIO).toHaveLength(REGIOES.length + 2)
@@ -186,6 +199,8 @@ describe('textos', () => {
 describe('sprites', () => {
   it('ids não se repetem', () => {
     ;[CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, SKINS, REGIOES].forEach(unicos)
+    // negócio e fiscalização dividem a mesma lista do que já se viu, com quem veio trazer
+    unicos([...Object.values(acontecimentos.NEGOCIOS).flat(), ...Object.values(acontecimentos.FISCALIZACOES).flat(), ...['praga', 'vendedor', 'fiscal', 'prosa'].map((id) => ({ id }))])
   })
   it('todo ícone existe no atlas', () => {
     CONSTRUCOES.forEach((c) => existe(c.sprite))
@@ -207,6 +222,11 @@ describe('sprites', () => {
       existe(g.chefe.sprite)
       for (const f of [...g.chefe.antes, ...g.chefe.depois]) if (f.sprite) existe(f.sprite)
     }
+  })
+  it('quem aparece na horta tem desenho', () => {
+    for (const { quem } of acontecimentos.PROSAS) existe(`visita_${quem}`)
+    ;['visita_juca', 'visita_fiscal_0', 'visita_fiscal_1', 'visita_fiscal_2', 'p_gota', 'i_clique'].forEach(existe)
+    for (const ato of [0, 1, 2]) for (const pose of [0, 1]) existe(`praga_${ato}_${pose}`)
   })
   it('toda skin tem corpo, fantasia, rosto e partícula', () => {
     for (const s of SKINS) {

@@ -7,8 +7,9 @@ import { basePraMissao, missaoDaFila, MISSOES } from '../dados/missoes'
 import { DUREZA, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
 import { aplicarGenesDeInicio, cerco, recompensaBatalha, replantar, vidaInimigo } from './campanha'
+import { rende } from './casos'
 import * as eco from './economia'
-import { DOURADA_VEM, novoEstado, type Estado } from './estado'
+import { CASO_VEM, DOURADA_VEM, novoEstado, type Estado } from './estado'
 import { bonito, entre, sorteador } from './numeros'
 import { armas, COMUM, palpite, robozada, type Armas, type Nocao, type Perfil } from './palpite'
 
@@ -173,6 +174,11 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
         else if (s < 0.58) e.bonus.push({ tipo: 'dedo', resta: 10 * f.douradaDuracao, total: 10 })
         else if (s < 0.9) eco.colher(e, Math.min(e.berinjelas * 0.15, eco.producaoBase(e, f) * 600) + 13)
       }
+    }
+    // praga, vendedor e fiscal: só andam com alguém olhando, e na média valem um minuto e pouco de horta
+    if (e.regioes > 0 && ativo() && (e.proximoCaso -= dt) <= 0) {
+      e.proximoCaso = entre(CASO_VEM.de, CASO_VEM.ate, r)
+      if (r() < 0.8) eco.colher(e, rende(e, 70, f))
     }
     // missões e conquistas
     for (let g = 0; g < 3; g++) {

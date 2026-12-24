@@ -7,7 +7,7 @@ import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { SKIN } from '../dados/skins'
 import { COLHEITA_REFERENCIA } from './campanha'
-import { DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
+import { CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -67,6 +67,7 @@ export function higienizar(bruto: unknown): Estado | null {
     (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) < 600 && numero(b.total) > 0,
   )
   e.proximaDourada = numero(bruto.proximaDourada, DOURADA_VEM.primeira, 0, 300)
+  e.proximoCaso = numero(bruto.proximoCaso, CASO_VEM.primeiro, 0, CASO_VEM.ate)
   const contas = ehObjeto(bruto.contadores) ? bruto.contadores : {}
   for (const k of Object.keys(novosContadores()) as (keyof Estado['contadores'])[]) e.contadores[k] = numero(contas[k])
   e.vistos = textos(bruto.vistos)

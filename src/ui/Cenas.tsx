@@ -6,13 +6,15 @@ import { mandar } from '../cena/imagem'
 import { digitoDaRegiao } from '../cena/mapa'
 import * as quadrinhos from '../cena/quadrinhos'
 import type { Ilustracao } from '../cena/quadrinhos'
+import { VISITANTES } from '../dados/acontecimentos'
 import { CONSTRUCOES, regiaoPraLiberar } from '../dados/construcoes'
 import { textoDaCapa } from '../dados/desafio'
-import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, legendaDaFoto, nomeDoChefe, placaDoCeleiro } from '../dados/historia'
+import { abertura, ATOS, CAPAS, chefeNaFrase, FIM, FIM_EM_PAZ, JORNAL, legendaDaFoto, nomeDoChefe, nomeNaProsa, placaDoCeleiro } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { atoDaRegiao, REGIOES } from '../dados/regioes'
+import { atoDaRegiao, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import { sementesDoReplantio } from '../jogo/campanha'
+import { viu } from '../jogo/estado'
 import type { Cena } from '../jogo/motor'
 import { curto, de, duracao } from '../jogo/numeros'
 import { Banco, Creditos } from './Mais'
@@ -40,6 +42,7 @@ export function CenaAtual() {
     case 'abertura': return <Abertura key={k} />
     case 'ato': return <Ato key={k} ato={c.ato} />
     case 'dialogo': return <Dialogo key={k} cena={c} />
+    case 'prosa': return <Prosa key={k} cena={c} />
     case 'conquista': return <Conquista key={k} cena={c} />
     case 'jornal': return <Jornal key={k} cena={c} />
     case 'placa': return <Placa key={k} />
@@ -153,20 +156,31 @@ function Ato({ ato }: { ato: 1 | 2 | 3 }) {
 // ------------------------------------------------------------------ conversa, por cima do palco
 const VOZ = { beri: 330, chefe: 170, narrador: 0, voz: 250 }
 
-function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
+/** Uma fala de cada vez. O toque termina a que está saindo, e o seguinte passa pra próxima. */
+function useFalas(falas: Fala[], altura: (f: Fala) => number) {
   const [i, setI] = useState(0)
-  const f = cena.falas[i]
-  const e = app.jogo.e
-  const d = useDigitar(fala(f.texto), 44, VOZ[f.quem])
+  const f = falas[i]
+  const d = useDigitar(fala(f.texto), 44, altura(f))
   // quem veio pelo teclado ainda está com o foco no "Lutar", atrás da conversa
   useEffect(() => { (document.activeElement as HTMLElement | null)?.blur() }, [])
-  if (app.palco) app.palco.passoFala = i
+  if (app.palco) {
+    app.palco.passoFala = i
+    app.palco.letras = d.visto.length
+  }
   const ir = (): void => {
     if (!d.pronto) d.apressar()
-    else if (i < cena.falas.length - 1) setI(i + 1)
+    else if (i < falas.length - 1) setI(i + 1)
     else avancar()
   }
   useAvancar(ir)
+  return { f, d, ir }
+}
+
+const Pular = () => <button type="button" class="pular" onClick={(ev) => { ev.stopPropagation(); avancar() }}>Pular</button>
+
+function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
+  const { f, d, ir } = useFalas(cena.falas, (x) => VOZ[x.quem])
+  const e = app.jogo.e
   const nome = f.quem === 'beri' ? legumeDoCiclo(e.ciclo).nome : f.quem === 'chefe' ? f.nome ?? nomeDoChefe(cena.regiao, e.ciclo) : f.quem === 'voz' ? f.nome : ''
   return (
     <div class="conversa" role="dialog" aria-label="Conversa" onClick={ir}>
@@ -175,7 +189,19 @@ function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
         <p aria-live="polite"><Digitado visto={d.visto} resto={d.resto} /></p>
         <span class={d.pronto ? 'seguir seguir-pronto' : 'seguir'} aria-hidden="true" />
       </div>
-      <button type="button" class="pular" onClick={(ev) => { ev.stopPropagation(); avancar() }}>Pular</button>
+      <Pular />
+    </div>
+  )
+}
+
+/** Conversa na horta mesmo. A fala sai em balão da boca de quem fala (cena/fazenda.ts): aqui ficam o toque, o "Pular" e o texto pro leitor de tela. */
+function Prosa({ cena }: { cena: Extract<Cena, { tipo: 'prosa' }> }) {
+  const { f, d, ir } = useFalas(cena.falas, (x) => (x.quem === 'chefe' ? VISITANTES[cena.quem].voz : VOZ[x.quem]))
+  const { ciclo } = app.jogo.e
+  return (
+    <div class="conversa prosa" role="dialog" aria-label="Conversa na horta" onClick={ir}>
+      <p class="so-leitor" aria-live="polite">{f.quem === 'beri' ? legumeDoCiclo(ciclo).nome : nomeNaProsa(cena.quem, ciclo, f)}: {d.visto + d.resto}</p>
+      <Pular />
     </div>
   )
 }
@@ -236,7 +262,12 @@ function Jornal({ cena }: { cena: Extract<Cena, { tipo: 'jornal' }> }) {
           <p>{fala(capa.texto)}</p>
           <aside><strong>Classificados</strong> {fala(capa.classificado)}</aside>
         </div>
-        {arquivo && <button type="button" class="jornal-rever" onClick={() => app.jogo.reverConversa(regiao)}>Rever a conversa</button>}
+        {arquivo && (
+          <p class="jornal-rever">
+            <button type="button" onClick={() => app.jogo.reverConversa(regiao)}>Rever a conversa</button>
+            {viu(e, `prosa:${regiao}`) && <button type="button" onClick={() => app.jogo.reverProsa(regiao)}>Rever a visita</button>}
+          </p>
+        )}
         <footer class="pe">
           <Botao foco aoClicar={avancar}>Fechar</Botao>
           <MandarNoGrupo tipo="claro" enviar={() => mandar(montarCapa(regiao, tempo, e), textoDaCapa(regiao, e.ciclo, tempo, desafio), `folha-edicao-${regiao + 1}`)} />

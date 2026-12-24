@@ -72,6 +72,20 @@ Apanhar cresce com a história. Quem joga bem perde uma vez ou nenhuma de cada c
 
 Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha. Quem trocou de aba no meio da briga volta com a contagem de três antes de ela continuar. E na última cozinha ninguém comemora.
 
+## Quem aparece na horta
+
+Do meio de uma região em diante dava pra ficar quinze minutos sem ver nada novo. Mais coisa pra comprar não resolve isso, e mais briga cansa. Quem resolve é visita. De cinco a nove minutos depois da última, chega um destes:
+
+- Praga: formiga no bairro, gafanhoto no Brasil, boato no mundo. Cada bicho espantado larga o que estava levando, e quem não deixa passar nenhum ganha um prêmio.
+- Juca do Rolo, que vende terreno na lua. O dinheiro volta quatro vezes maior ou não volta, e o cartão avisa antes. Três de cada cinco golpes ele aplica suando. Isso o jogo não conta pra ninguém.
+- Fiscal. No começo ele quer um cafezinho e dá uma Safra Boa em troca. No terceiro ato é ele que vem pagar.
+
+Só se arrisca quem quer. Ignorar, recusar ou fechar o cartão não custa nada, e quem ficou esperando vai embora sozinho. Também não vem ninguém na primeira cozinha da vida, que já tem novidade de sobra, nem enquanto a dourada está na tela.
+
+No meio de cada região alguém aparece só pra conversar, uma vez: o narrador, a Dona Neide, o Alho. A conversa sai em balão ali mesmo, sem trocar de cena, porque quem chegou é a visita. Dá pra rever pelo jornal guardado na aba Mais.
+
+Preço e prêmio são contados em segundos de horta (`src/jogo/casos.ts`), pra um golpe doer igual no copo e no planeta. Os textos moram em `src/dados/acontecimentos.ts`.
+
 ## O que aparece na tela, e quando
 
 - Aviso é um por vez, numa faixa embaixo da fazenda. Missão cumprida comemora no próprio cartão. No meio de briga ou de conversa ninguém interrompe.

@@ -1,4 +1,5 @@
 // O canvas do jogo: escala em pixel inteiro, câmera, toque, tremor, troca de cena e filtros.
+import { PRAGAS } from '../dados/acontecimentos'
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
 import { atoDaRegiao, REGIOES } from '../dados/regioes'
@@ -42,8 +43,9 @@ export class Palco {
   readonly fazenda = new Fazenda()
   readonly batalha = new Batalha()
   readonly part = new Particulas()
-  /** qual fala do diálogo está na tela (a interface avança) */
+  /** qual fala do diálogo está na tela, e quantas letras dela já saíram (a interface avança) */
   passoFala = 0
+  letras = 0
   /** na capa, em pixels de CSS: até onde desce o nome do jogo, e a altura que os botões ocupam embaixo */
   capa = 0
   rodape = 0
@@ -150,7 +152,9 @@ export class Palco {
     else if (o === 'placa') jogo.lerPlaca()
     else if (o === 'raposa') jogo.cutucarRaposa()
     else if (o === 'panetone') jogo.comerPanetone()
+    else if (o === 'caso') jogo.abrirCaso()
     else if (o === 'heroi') jogo.clicar(x, y)
+    else if ('bicho' in o) jogo.espantar(o.bicho)
     else jogo.pegarPingo(o.pingo)
   }
 
@@ -175,6 +179,12 @@ export class Palco {
     const e = jogo.e
     const v = this.visao()
     const falarAqui = (s: string): string => falar(s, e.ciclo)
+    // a manchete ocupa o lugar do balão da Beri: ela fica quieta uns segundos
+    const gritar = (s: string, sub: string, total = 1.9): void => {
+      fazenda.dizer('', 0)
+      this.proximaFala = Math.max(this.proximaFala, e.contadores.cliques + 40)
+      part.manchete(s, Math.max(v.livre + 5, 78), { total, sub })
+    }
     switch (ev.tipo) {
       case 'colheu': {
         const s = skinAtual(e.skin)
@@ -187,7 +197,7 @@ export class Palco {
         for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
         if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
         if (ev.critico) this.tremer(0.5)
-        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando(jogo.visita)) {
+        if (e.contadores.cliques >= this.proximaFala && !fazenda.falando(jogo)) {
           this.proximaFala = e.contadores.cliques + 90 + Math.floor(Math.random() * 90)
           fazenda.dizer(falarAqui(this.sortearFala(s)))
         }
@@ -199,12 +209,9 @@ export class Palco {
         break
       case 'douradaPegou': {
         const [titulo, efeito] = DOURADA[ev.efeito]
-        // a manchete ocupa o lugar do balão da Beri: ela fica quieta uns segundos
-        fazenda.dizer('', 0)
-        this.proximaFala = Math.max(this.proximaFala, e.contadores.cliques + 40)
         part.soltar('p_estrela', 0, 110, 14)
         part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
-        part.manchete(`${titulo}!`, Math.max(v.livre + 5, 78), { total: 1.9, sub: ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito })
+        gritar(`${titulo}!`, ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito)
         this.tremer(0.6)
         break
       }
@@ -244,10 +251,39 @@ export class Palco {
         break
       }
       case 'anoNovo':
-        fazenda.dizer('', 0)
         fazenda.fogos.festa()
-        part.manchete(`Feliz ${ev.ano}!`, Math.max(v.livre + 5, 78), { total: 5, sub: falarAqui(VOTOS) })
+        gritar(`Feliz ${ev.ano}!`, falarAqui(VOTOS), 5)
         break
+      case 'praga':
+        if (ev.primeira) fazenda.dizer(PRAGAS[ev.ato].fala, 4)
+        break
+      case 'bicho': {
+        const { x, y } = fazenda.ondeBicho(ev.praga, ev.bicho, v)
+        part.numero(`+${curto(ev.valor)}`, x, y - 14, '#e3c8ff')
+        if (ev.praga.ato === 3) part.estilhaco(['#ffffff', '#a9b0c2', '#d8394a'], x, y, 10)
+        else {
+          part.soltar('p_poeira', x, y + 4, 4)
+          part.soltar(`projetil_${ev.bicho.id % 4}`, x, y - 4)
+        }
+        break
+      }
+      case 'pragaFim':
+        if (ev.limpou) gritar(PRAGAS[ev.ato].grito, `+${curto(ev.valor)}`)
+        break
+      case 'casoFim': {
+        const [x, y] = fazenda.lugar('caso', v.hw)
+        const { valor, bom, safra } = ev.saldo
+        if (valor > 0) {
+          part.numero(`+${curto(valor)}`, x, y - 46, '#ffe36b', 1.2)
+          part.soltar('p_estrela', x, y - 24, 6)
+        }
+        if (safra) gritar(`${DOURADA.safra[0]}!`, DOURADA.safra[1])
+        if (bom === false && ev.caso.tipo === 'vendedor') {
+          part.soltar('p_fumaca', x, y - 18, 12)
+          fazenda.sumir(ev.caso)
+        }
+        break
+      }
       case 'cena':
         // quem chega antes de o turno acabar ainda pega ela de pé
         if (this.rendendo && !jogo.cena) fazenda.acordarRaposa(4)
@@ -255,6 +291,7 @@ export class Palco {
         break
       case 'lutaComecou':
         part.limpar()
+        fazenda.esvaziar()
         // quem já estava na cena (veio da conversa ou da briga anterior) não entra de novo
         this.batalha.comecar(jogo.luta!, e.ciclo, this.fundoDe === this.lugar(), ev.apresentado)
         break
@@ -331,7 +368,7 @@ export class Palco {
     else if (jogo.luta) this.batalha.pintar(v)
     else {
       this.contar(v)
-      this.fazenda.pintar(v, filtro !== undefined)
+      this.fazenda.pintar(v, filtro !== undefined, c?.tipo === 'prosa' ? { quem: c.quem, falas: c.falas.slice(0, this.passoFala + 1), letras: this.letras } : null)
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (filtro) {

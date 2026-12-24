@@ -1,6 +1,7 @@
 // Conquistas. Cada uma rende +1% de produção pra sempre.
 import { producaoBase } from '../jogo/economia'
-import type { Estado } from '../jogo/estado'
+import { viu, type Estado } from '../jogo/estado'
+import { PROSAS } from './acontecimentos'
 import { CONSTRUCOES } from './construcoes'
 import { SKINS } from './skins'
 
@@ -86,6 +87,15 @@ export const CONQUISTAS: Conquista[] = [
   { id: 'd30', nome: 'Olho de feirante', descricao: 'Pegue 30 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 30 },
   { id: 'd100', nome: 'Febre do ouro', descricao: 'Pegue 100 {ls} {douradas}', icone: 'dourada', quando: (e) => e.contadores.douradas >= 100 },
   { id: 'distraida', nome: 'Nem reparei', descricao: 'Deixe 15 {ls} {douradas} irem embora', icone: 'nuvem_1', secreta: true, quando: (e) => e.contadores.douradasPerdidas >= 15 },
+  // quem aparece na horta
+  { id: 'praga', nome: 'Dedetização', descricao: 'Não deixe escapar nenhum bicho de uma praga', icone: 'praga_0_0', quando: (e) => e.contadores.pragas >= 1 },
+  { id: 'bichos', nome: 'Aqui não', descricao: 'Espante 100 bichos', icone: 'praga_1_0', quando: (e) => e.contadores.bichos >= 100 },
+  { id: 'juca', nome: 'Cliente fiel', descricao: 'Feche 5 negócios com o Juca do Rolo', icone: 'visita_juca', quando: (e) => e.contadores.negocios >= 5 },
+  { id: 'golpes', nome: 'Caí de novo', descricao: 'Caia em 5 golpes do Juca', icone: 'visita_juca', secreta: true, quando: (e) => e.contadores.golpes >= 5 },
+  { id: 'suou', nome: 'Suou, perdeu', descricao: 'Diga não pro Juca quando ele estiver suando', icone: 'p_gota', secreta: true },
+  { id: 'cafezinho', nome: 'Cafezinho', descricao: 'Pague 3 cafezinhos pro fiscal', icone: 'visita_fiscal_0', quando: (e) => e.contadores.propinas >= 3 },
+  { id: 'ficha', nome: 'Ficha limpa', descricao: 'Tome o Brasil sem pagar nenhum cafezinho', icone: 'visita_fiscal_2', secreta: true, quando: (e) => e.regioes >= 8 && e.contadores.recusas >= 3 && !viu(e, 'ciclo:propina') },
+  { id: 'prosa', nome: 'Papo de porteira', descricao: 'Converse com quem vier te ver em cada região', icone: 'visita_alho', quando: (e) => PROSAS.every((_, r) => viu(e, `prosa:${r}`)) },
   // skins e missões
   { id: 'pixel', nome: 'Um pixel de diferença', descricao: 'Compre a Beringuela', icone: 'p_dente', quando: (e) => e.skins.includes('beringuela') },
   { id: 's5', nome: 'Guarda-roupa', descricao: 'Tenha 5 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 5 },
