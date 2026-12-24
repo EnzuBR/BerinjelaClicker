@@ -12,7 +12,7 @@ export function voltarUm(): boolean {
     if (FECHAM.has(jogo.cena.tipo)) jogo.avancarCena()
   } else if (jogo.resultado) jogo.fecharResultado()
   else if (jogo.caso?.aberto && !fazendaCoberta()) jogo.fecharCaso()
-  else if (ui.pagina !== 'menu') irPara('mais')
+  else if (ui.pagina !== 'menu') irPara(ui.aba)
   else if (ui.aba !== 'horta') irPara('horta')
   else return false
   return true

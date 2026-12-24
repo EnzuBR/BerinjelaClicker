@@ -128,8 +128,7 @@
 .caso-conta { color: #c9b8e2; }
 .caso .ganhos { justify-content: start; }
 .caso-escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-.caso-escolha .botao { flex-direction: column; gap: 0; min-height: 60px; padding-inline: 8px; line-height: 20px; }
-.caso-escolha .botao:not([aria-disabled='true']):active { padding-inline: 8px; }
+.caso-escolha .botao { --folga: 8px; flex-direction: column; gap: 0; min-height: 60px; line-height: 20px; }
 .caso-preco { white-space: nowrap; }
 
 @container palco (min-width: 700px) {
@@ -141,7 +140,7 @@
 @container palco (max-width: 699px) {
   .desfecho:has(.botao ~ .botao) { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
   .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1 / -1; }
-  .desfecho:has(.botao ~ .botao) > .botao { padding-inline: 4px; }
+  .desfecho:has(.botao ~ .botao) > .botao { --folga: 4px; }
 }
 
 /* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
@@ -258,7 +257,7 @@
     .desfecho .botao { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
     .desfecho:has(.botao ~ .botao) { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; }
     .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1; }
-    .desfecho:has(.botao ~ .botao) > .botao { padding-inline: 8px; }
+    .desfecho:has(.botao ~ .botao) > .botao { --folga: 8px; }
     .desfecho .botao ~ .botao { grid-column: 3; }
   }
 }

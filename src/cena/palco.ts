@@ -3,6 +3,7 @@ import { PRAGAS } from '../dados/acontecimentos'
 import { CONSTRUCOES, PRIMEIRO_PRESENTE, quantas } from '../dados/construcoes'
 import { faltaPraVirar, falaDoPanetone, noiteDaVirada, VOTOS } from '../dados/datas'
 import { falar } from '../dados/legumes'
+import { TINTA_FRESCA } from '../dados/reformas'
 import { REGIOES } from '../dados/regioes'
 import type { Skin } from '../dados/skins'
 import { DEDO_VEZES, SAFRA_VEZES } from '../jogo/economia'
@@ -255,7 +256,7 @@ export class Palco {
           part.soltar('p_poeira', v.hw * 0.3, 172, 6, 'sobe')
           fazenda.acordarRaposa(2)
           fazenda.dizer('Ela dorme enquanto você joga e vigia quando você sai.', 5)
-        } else if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
+        } else if (ev.oque === 'reforma') { if (!fazenda.falando(jogo)) fazenda.dizer(TINTA_FRESCA) } else if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
         else for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })
         break
       case 'skin': {
@@ -266,6 +267,12 @@ export class Palco {
         fazenda.dizer(falarAqui(s.falas[0]))
         break
       }
+      case 'pintou':
+        for (const [x, y] of fazenda.ondeObra(ev.obra, v)) {
+          part.soltar('p_fumaca', x, y - 14, 10, 'sobe')
+          part.soltar('p_brilho', x, y - 22, 8, 'sobe', { total: 0.7 })
+        }
+        break
       case 'missao':
         part.soltar('p_estrela', 0, 112, 6)
         break

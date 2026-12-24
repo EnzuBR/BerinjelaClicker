@@ -116,7 +116,7 @@ export function sementesDoReplantio(e: Estado): number {
   return Math.max(6, Math.floor((10 + 2 * e.ciclo) * (e.colhidas / colheitaReferencia(e)) ** 0.22))
 }
 
-/** Começa o próximo ciclo. O que é de verdade seu (gemas, skins, conquistas, sementes) fica. */
+/** Começa o próximo ciclo. O que é de verdade seu (gemas, skins, reformas, conquistas, sementes) fica. */
 export function replantar(e: Estado): Estado {
   const ganhas = sementesDoReplantio(e)
   const n = novoEstado(e.salvoEm)
@@ -132,6 +132,8 @@ export function replantar(e: Estado): Estado {
   n.skins = [...e.skins]
   for (const s of SKINS_DO_CICLO[n.ciclo] ?? []) if (!n.skins.includes(s)) n.skins.push(s)
   n.skin = 'beri'
+  n.reformas = [...e.reformas]
+  n.tinta = { ...e.tinta }
   n.contadores = { ...e.contadores }
   n.vistos = e.vistos.filter((v) => !v.startsWith('ciclo:'))
   n.grafias = [...e.grafias]

@@ -18,7 +18,7 @@ A história tem três atos e um final (dois, na verdade). Leva de oito a catorze
 
 Cada chefe que cai sai na capa do jornal, e a capa sai do jogo como imagem, pronta pro grupo. O link que vai junto leva o seu tempo, pra quem receber tentar bater.
 
-As 27 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
+As 27 skins mudam a cara, o som, as partículas e as falas, e nenhuma muda número. Tem também um pintor, que rebaixa a Kombi, troca o toldo da banca e reforma o celeiro. O nome do jogo é sorteado cada vez que ele abre, porque ninguém no grupo escreve berinjela igual.
 
 Se o chefe passar atrás de você, aperte P.
 
@@ -52,7 +52,7 @@ Todo push na `main` passa pelos testes e vai pro ar.
 
 | Pasta | O que tem |
 |---|---|
-| `src/dados` | chefes, falas, preços, skins, missões e notícias. Quase todo o conteúdo se mexe por aqui |
+| `src/dados` | chefes, falas, preços, skins, reformas, missões e notícias. Quase todo o conteúdo se mexe por aqui |
 | `src/jogo` | as regras, sem tela e sem som. Os testes e o robô usam as mesmas |
 | `src/cena` | o palco em canvas: fazenda, batalhas, mapa e as imagens pra mandar no grupo |
 | `src/ui` | a banca, as abas e as cenas, em Preact |

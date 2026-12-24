@@ -4,6 +4,7 @@ import type { Sorteio } from '../jogo/numeros'
 import { quantas } from './construcoes'
 import { diaDe, ehAnoNovo, ehNatal, ehRessaca, vesperaDaVirada } from './datas'
 import { PORTAS } from './missoes'
+import { REFORMAS } from './reformas'
 import { atoDaRegiao } from './regioes'
 import { ehSegunda, LETREIRO_DA_SEGUNDA } from './segunda'
 
@@ -166,6 +167,8 @@ export const NOTICIAS: Noticia[] = [
   no('colmeia', 3, 'Urso procura emprego na Colmeia. Diz que é pela cultura da empresa.'),
   no('maozinha', 1, 'Dedo dispensado pela Mãozinha é visto de pijama às três da tarde.'),
   no('maozinha', 5, 'Cinco Mãozinhas tentam bater palma e descobrem que uma sobra.'),
+  // ------------------------------------------------ pelo que o pintor fez
+  ...REFORMAS.map(({ id, obra, noticia }): Noticia => ({ texto: noticia, quando: (e) => e.tinta[obra] === id, peso: 2 })),
   // ------------------------------------------------ por conquista de região
   { texto: 'Dona Neide é vista comprando {seguinte}. "É pra um amigo."', quando: (e) => e.regioes > 0 && e.regioes < 9 },
   { texto: 'Seu Osvaldo grita mais baixo agora. O bairro acorda mais tarde.', quando: caiu(1) },

@@ -6,6 +6,7 @@ import { FATIAS } from '../dados/datas'
 import { valeDesafio } from '../dados/desafio'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
+import { OBRAS, REFORMA } from '../dados/reformas'
 import { SKIN } from '../dados/skins'
 import { colheitaReferencia } from './campanha'
 import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, type Bonus, type Estado, type Historia } from './estado'
@@ -69,6 +70,9 @@ export function higienizar(bruto: unknown): Estado | null {
   e.trofeusVistos = inteiro(bruto.trofeusVistos, e.conquistas.length, 0, e.conquistas.length)
   e.skins = [...new Set(['beri', ...textos(bruto.skins, (id) => SKIN.has(id))])]
   e.skin = typeof bruto.skin === 'string' && e.skins.includes(bruto.skin) ? bruto.skin : 'beri'
+  e.reformas = textos(bruto.reformas, (id) => REFORMA.has(id))
+  const tinta = ehObjeto(bruto.tinta) ? bruto.tinta : {}
+  for (const { id: obra } of OBRAS) e.tinta[obra] = e.reformas.find((id) => id === tinta[obra] && REFORMA.get(id)!.obra === obra) ?? null
   e.bonus = lista(bruto.bonus).filter(
     (b): b is Bonus => ehObjeto(b) && (b.tipo === 'safra' || b.tipo === 'dedo' || b.tipo === 'xepa') && numero(b.resta) > 0 && numero(b.resta) <= BONUS_MAXIMO && numero(b.total) > 0,
   )

@@ -8,7 +8,7 @@
 .titulo-nome { font-size: clamp(80px, 13vmin, 140px); line-height: 0.82; }
 .titulo-clicker { margin-top: 8px; font-size: clamp(50px, 8vmin, 80px); line-height: 0.82; color: #ffe14d; }
 .titulo-acoes { align-self: end; display: grid; justify-items: center; gap: 12px; margin-bottom: 28px; }
-.titulo-acoes .botao { min-height: 68px; padding-inline: 32px; font-size: 30px; }
+.titulo-acoes .botao { --folga: 32px; min-height: 68px; font-size: 30px; }
 .titulo-acoes p { padding: 4px 12px 8px; background: #231c35; color: #fff6dc; }
 .titulo-desafio { max-width: 34em; text-wrap: balance; }
 .titulo-acoes .titulo-desafio { color: #ffe14d; }
@@ -146,7 +146,7 @@
   .fim .equipe { font-size: 20px; line-height: 24px; }
   .conquista h2 { font-size: 50px; line-height: 44px; }
   .jornal { --lado: 16px; padding-top: 16px; }
-  .jornal .pe .botao, .replantio .pe .botao { flex: 1 1 auto; padding-inline: 8px; }
+  .jornal .pe .botao, .replantio .pe .botao { --folga: 8px; flex: 1 1 auto; }
   .jornal header h2 { font-size: 48px; line-height: 44px; }
   .jornal-moderno header h2 { font-size: 40px; line-height: 40px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }

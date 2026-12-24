@@ -40,7 +40,7 @@ O diário é um só. No segundo ciclo ele vem com a letra da primeira e a caneta
 - Melhoria que a pessoa ainda não pode pagar mostra a etiqueta enchendo. Já foi um relógio, e parecia que a melhoria estava trancada até ele zerar.
 - O que a dourada dá só vale na horta. Na briga o relógio dele para, e continua de onde estava quando a pessoa volta: chefe não pode depender de sorte. Já valeu menos na briga do que na horta, e ninguém entendia por quê.
 - Skin nunca mexe em número.
-- Gema só serve pra comprar skin. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
+- Gema só compra aparência: a dela, na loja das skins, e a da horta, com o pintor. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
 Os custos e as vidas não foram chutados. O comando `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
 
@@ -106,6 +106,15 @@ Só se arrisca quem quer. Ignorar, recusar ou fechar o cartão não custa nada, 
 No meio de cada região alguém aparece só pra conversar, uma vez: o narrador, a Dona Neide, o Alho. A conversa sai em balão ali mesmo, sem trocar de cena, porque quem chegou é a visita. Dá pra rever pelo jornal guardado na aba Mais.
 
 Preço e prêmio são contados em segundos de horta (`src/jogo/casos.ts`), pra um golpe doer igual no copo e no planeta. Os textos moram em `src/dados/acontecimentos.ts`.
+
+## O pintor
+
+Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não comprava mais nada. O pintor vende cara nova pra Kombi, pra banca e pro celeiro, quatro de cada, de 2.000 a 12.000 gemas. As doze custam 67.500 ao todo, e a loja das skins, 80.000.
+
+- Reforma não rende nada, como skin. O que é da pessoa fica de um ciclo pro outro, e o original continua na loja, de graça.
+- Ele chega com a primeira Kombi, ou já no começo pra quem replantou. A loja dele mora dentro da aba Skins, e o botão que troca de uma pra outra divide a linha com a primeira arara: no celular deitado, cada linha a menos é um cabide a mais.
+- O toldo de cima da banca e o da barraca lá na horta são o mesmo pano, e trocam juntos. O da casa muda com o ato, os outros ficam.
+- Os textos estão em `src/dados/reformas.ts`, e os desenhos em `ferramentas/arte/reformas.py`. O que era roxo continua mudando de cor com o legume da vez.
 
 ## O que aparece na tela, e quando
 

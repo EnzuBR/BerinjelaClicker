@@ -1,7 +1,7 @@
 // Peças pequenas usadas em toda a interface.
 import type { ButtonHTMLAttributes, ComponentChildren, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { alturaDoAtlas, larguraDoAtlas, QUADROS } from '../cena/atlas'
+import { alturaDoAtlas, larguraDoAtlas, QUADROS, type Pincel } from '../cena/atlas'
 import { ALTURA_FOTO, fotoDoJornal, LARGURA_FOTO } from '../cena/foto'
 import { heroi, LADO } from '../cena/heroi'
 import type { ResultadoEnvio } from '../cena/imagem'
@@ -34,21 +34,29 @@ export function escalaDe(nome: string): number {
   return q ? Math.max(1, Math.min(3, Math.floor(46 / Math.max(q[2], q[3])))) : 1
 }
 
-/** A protagonista vestida, parada. */
-export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: string; escala?: number; rosto?: Rosto; apagado?: boolean }) {
+/** Um desenho do tamanho de uma skin. Só é refeito quando `de` muda. */
+export function Estampa({ escala, de, pintar }: { escala: number; de: unknown[]; pintar: (g: Pincel) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const ciclo = app.jogo.e.ciclo
-  useEffect(() => {
+  useLayoutEffect(() => {
     const g = ref.current!.getContext('2d')!
     g.clearRect(0, 0, LADO, LADO)
+    pintar(g)
+  }, de)
+  return <canvas ref={ref} class="retrato" width={LADO} height={LADO} style={{ width: `${LADO * escala}px`, height: `${LADO * escala}px` }} aria-hidden="true" />
+}
+
+/** A protagonista vestida, parada. */
+export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: string; escala?: number; rosto?: Rosto; apagado?: boolean }) {
+  const { ciclo } = app.jogo.e
+  const pintar = (g: Pincel): void => {
     g.drawImage(heroi({ skin, ciclo, rosto, comFiltro: true }), 0, 0)
     if (!apagado) return
     g.globalCompositeOperation = 'source-in'
     g.fillStyle = '#231c35'
     g.fillRect(0, 0, LADO, LADO)
     g.globalCompositeOperation = 'source-over'
-  }, [skin, ciclo, rosto, apagado])
-  return <canvas ref={ref} class="retrato" width={LADO} height={LADO} style={{ width: `${LADO * escala}px`, height: `${LADO * escala}px` }} aria-hidden="true" />
+  }
+  return <Estampa escala={escala} de={[skin, ciclo, rosto, apagado]} pintar={pintar} />
 }
 
 /** A foto da capa de uma edição da Folha. */

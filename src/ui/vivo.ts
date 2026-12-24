@@ -9,7 +9,7 @@ import { curto } from '../jogo/numeros'
 import type { Som } from '../som/som'
 
 export type Aba = 'horta' | 'batalha' | 'skins' | 'trofeus' | 'mais'
-export type Pagina = 'menu' | 'banco' | 'diario' | 'jornais' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
+export type Pagina = 'menu' | 'reformas' | 'banco' | 'diario' | 'jornais' | 'cartao' | 'numeros' | 'opcoes' | 'creditos'
 
 export interface Aviso {
   id: number

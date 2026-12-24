@@ -1,10 +1,13 @@
 // A moldura do jogo: palco de um lado, banca do outro, cenas por cima.
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { quadroSolto } from '../cena/atlas'
 import { GENES } from '../dados/genetica'
 import { paginaNova } from '../dados/historia'
 import { missaoAtual, PORTAS, type Porta } from '../dados/missoes'
+import { reformasAbertas, toldo } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import * as eco from '../jogo/economia'
+import { viu } from '../jogo/estado'
 import { AreaDoPalco, Avisos } from './AreaDoPalco'
 import { CartaoDoCaso } from './Caso'
 import { CenaAtual } from './Cenas'
@@ -14,7 +17,7 @@ import { alternarMudo, Mais } from './Mais'
 import { Mundo } from './Mundo'
 import { Botao, Cadeado, calmo, soltar, Sprite, useRolagem } from './pecas'
 import { Planilha } from './Planilha'
-import { Skins } from './Skins'
+import { Reformas, Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
 import { voltarUm } from './volta'
@@ -51,7 +54,7 @@ function quemChama(): Aba | null {
   return app.jogo.veredito().chama ? 'batalha' : null
 }
 
-const CONTA: Partial<Record<Aba, [uma: string, varias: string]>> = { horta: ['melhoria pra comprar', 'melhorias pra comprar'], trofeus: ['novo', 'novos'], mais: ['novidade', 'novidades'] }
+const CONTA: Partial<Record<Aba, [uma: string, varias: string]>> = { horta: ['melhoria pra comprar', 'melhorias pra comprar'], skins: ['novidade', 'novidades'], trofeus: ['novo', 'novos'], mais: ['novidade', 'novidades'] }
 
 /** O número na aba: o que espera a pessoa lá dentro e ela não está vendo agora. */
 function quantos(aba: Aba): number {
@@ -60,6 +63,7 @@ function quantos(aba: Aba): number {
   if (ui.aba === aba && !(aba === 'horta' && ui.longe)) return 0
   switch (aba) {
     case 'horta': return eco.melhoriasVisiveis(e).filter((m) => e.berinjelas >= eco.custoMelhoria(e, m)).length
+    case 'skins': return Number(reformasAbertas(e) && !viu(e, 'reformas'))
     case 'trofeus': return e.conquistas.length - e.trofeusVistos
     case 'mais': return Number(paginaNova(e)) + (e.ciclo > 1 ? GENES.filter((g) => !e.genes.includes(g.id) && e.sementes >= g.custo).length : 0)
     default: return 0
@@ -115,7 +119,7 @@ function Conteudo() {
   return (
     <>
       <div class="conteudo" key={pagina} ref={rolo} tabIndex={-1} onScroll={rolou}>
-        {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
+        {ui.aba === 'horta' ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? ui.pagina === 'reformas' ? <Reformas /> : <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
       </div>
       <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>
     </>
@@ -232,6 +236,9 @@ export function App() {
   // o atributo muda as cores da banca: feira, propaganda e noite
   const ato = atoDaRegiao(c?.tipo === 'conquista' || c?.tipo === 'jornal' ? c.regiao : e.regioes)
   useEffect(() => { document.documentElement.dataset.ato = String(ato) }, [ato])
+  // o pano sai do atlas, que é de onde vem o da barraca lá na horta: os dois são sempre o mesmo
+  const pano = toldo(ato, e.tinta)
+  useLayoutEffect(() => { document.documentElement.style.setProperty('--toldo', `url(${quadroSolto(pano).toDataURL()})`) }, [pano, e.ciclo])
   return (
     <>
       <div class={classes} inert={coberto && !jogo.noTitulo}>

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { CONSTRUCOES, fraseDa, regiaoPraLiberar } from '../dados/construcoes'
 import { chefeNaFrase } from '../dados/historia'
 import { missaoAtual } from '../dados/missoes'
+import { comTinta } from '../dados/reformas'
 import * as eco from '../jogo/economia'
 import { curto, de, duracao } from '../jogo/numeros'
 import { soltar, Sprite } from './pecas'
@@ -115,7 +116,7 @@ export function Horta() {
           return (
             <li key={c.id}>
               <button type="button" class={c.volta ? 'item item-volta' : 'item'} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
-                <span class="item-arte"><Sprite nome={c.sprite} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
+                <span class="item-arte"><Sprite nome={comTinta(c.sprite, e.tinta)} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
                   <span class="item-faz">{c.volta ? fala(c.volta.faz(Math.max(1, tem), f)) : tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
@@ -129,7 +130,7 @@ export function Horta() {
         })}
         {trancada && (
           <li class="item item-trancado">
-            <span class="item-arte"><Sprite nome={trancada.sprite} escala={trancada.sprite === 'c_predio' ? 1.5 : 2} apagado /></span>
+            <span class="item-arte"><Sprite nome={comTinta(trancada.sprite, e.tinta)} escala={trancada.sprite === 'c_predio' ? 1.5 : 2} apagado /></span>
             <span class="item-texto">
               <span class="item-nome">Encomenda a caminho</span>
               <span class="item-faz">Chega depois que você derrotar {chefeNaFrase(regiaoPraLiberar(proxima) - 1, e.ciclo)}.</span>

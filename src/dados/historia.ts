@@ -4,6 +4,7 @@ import { marcarVisto, viu, type Estado } from '../jogo/estado'
 import { PROSAS, VISITANTES, type Visitante } from './acontecimentos'
 import { quantas } from './construcoes'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
+import { reformasAbertas } from './reformas'
 import { atoDaRegiao, REGIOES, type Fala } from './regioes'
 import { CANETA, DUAS_LETRAS, ehSegunda, SEGUNDA } from './segunda'
 
@@ -283,6 +284,7 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'cerco', letreiro: true, texto: 'Cercamos a casa. Cada minuto tira 1% da resistência de quem está lá dentro.', quando: (e) => e.regioes < 12 && e.cerco >= 240 },
   { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
+  { id: 'reformas', letreiro: true, texto: 'Contrataram um pintor. Ele aceita gema, reclama do preço da tinta e mora na aba Skins.', quando: reformasAbertas },
   { id: 'planilha', letreiro: true, texto: 'Bonita planilha. Se alguém perguntar, eu também estava trabalhando.', quando: (e) => viu(e, 'planilha') },
   { id: 'voltei', texto: 'Oi. Sou o narrador antigo. Me soltaram. Prefiro não falar sobre isso.', quando: (e) => e.ciclo >= 2 && e.contadores.cliques > 0 && e.regioes === 0 },
   { id: 'composteira', letreiro: true, texto: 'A horta velha virou adubo da nova. Toda revolução faz isso, esta só assumiu.', quando: (e) => quantas(e, 'composteira') >= 1 },

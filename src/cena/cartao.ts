@@ -1,6 +1,7 @@
 // O cartão da revolução: uma imagem de 1080x1350 pra mandar no grupo e provocar os outros.
 import { falar } from '../dados/legumes'
 import { patente } from '../dados/nomes'
+import { comTinta } from '../dados/reformas'
 import { atoDaRegiao, NOME_ATO, REGIOES } from '../dados/regioes'
 import { producaoBase, temRaposa } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
@@ -29,7 +30,7 @@ function cenaDoCartao(e: Estado, ato: number): Tela {
   g.drawImage(fundo, x, TOPO, W, 180 - TOPO, 0, 0, W, 180 - TOPO)
   for (let y = 180 - TOPO; y < H; y += 15) g.drawImage(fundo, x, 165, W, 15, 0, y, W, 15)
   g.translate(W / 2, -TOPO)
-  noChao(g, `celeiro_${ato}`, 35, 122)
+  noChao(g, comTinta(`celeiro_${ato}`, e.tinta), 35, 122)
   for (const [i, px] of [[0, -46], [1, -32], [2, 26], [0, 45]]) noChao(g, `pe_${i}`, px, 138)
   const chao = TOPO + CARTAZ - 1
   if (temRaposa(e)) noChao(g, 'raposa_dorme', 38, chao)

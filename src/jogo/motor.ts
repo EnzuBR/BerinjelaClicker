@@ -8,6 +8,7 @@ import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
 import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
 import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
+import { REFORMA, type Obra } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
 import { SKIN, SKIN_DA_PAZ } from '../dados/skins'
@@ -82,7 +83,7 @@ export type EventoJogo =
   | { tipo: 'colheu'; valor: number; critico: boolean; x?: number; y?: number }
   /** mexeram com ela na capa, onde clique nenhum colhe */
   | { tipo: 'cutucou' }
-  | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin'; id: string; qtd: number }
+  | { tipo: 'comprou'; oque: 'construcao' | 'melhoria' | 'gene' | 'skin' | 'reforma'; id: string; qtd: number }
   | { tipo: 'semSaldo' }
   /** `quantas` já estavam feitas e saíram juntas; o nome, o número e o texto são da primeira. A que fura a fila não tem número */
   | { tipo: 'missao'; nome: string; numero: number | null; texto: string; premio: number; quantas: number }
@@ -112,6 +113,8 @@ export type EventoJogo =
   /** `novoNarrador`: quem fala já não é o de sempre */
   | { tipo: 'recado'; quem: string; texto: string; novoNarrador: boolean; letreiro: boolean }
   | { tipo: 'skin'; id: string }
+  /** o pintor passou por lá */
+  | { tipo: 'pintou'; obra: Obra }
   /** `vez`: quantas vezes já mexeram com ela. `ganhou`: foi agora que a skin dela saiu */
   | { tipo: 'raposa'; vez: number; acordou: boolean; ganhou: boolean }
   /** `fatias`: quantas já foram hoje. `valor` 0: só tinha o papel */
@@ -439,16 +442,21 @@ export class Jogo {
     return true
   }
 
-  comprarSkin(id: string): boolean {
-    const s = SKIN.get(id)
-    const e = this.e
-    if (!s?.preco || e.skins.includes(id)) return false
-    if (e.gemas < s.preco) {
+  /** Gema paga aparência: a dela e a da horta. */
+  private pagar(gemas: number): boolean {
+    if (this.e.gemas < gemas) {
       this.avisar({ tipo: 'semSaldo' })
       return false
     }
-    e.gemas -= s.preco
-    e.skins.push(id)
+    this.e.gemas -= gemas
+    return true
+  }
+
+  comprarSkin(id: string): boolean {
+    const s = SKIN.get(id)
+    const { skins } = this.e
+    if (!s?.preco || skins.includes(id) || !this.pagar(s.preco)) return false
+    skins.push(id)
     this.avisar({ tipo: 'comprou', oque: 'skin', id, qtd: 1 })
     this.usarSkin(id)
     return true
@@ -458,6 +466,24 @@ export class Jogo {
     if (!this.e.skins.includes(id)) return
     this.e.skin = id
     this.avisar({ tipo: 'skin', id })
+  }
+
+  comprarReforma(id: string): boolean {
+    const r = REFORMA.get(id)
+    const { reformas } = this.e
+    if (!r || reformas.includes(id) || !this.pagar(r.preco)) return false
+    reformas.push(id)
+    this.pintar(r.obra, id)
+    this.avisar({ tipo: 'comprou', oque: 'reforma', id, qtd: 1 })
+    return true
+  }
+
+  /** Sem `id`, volta a ser como sempre foi. */
+  pintar(obra: Obra, id: string | null): void {
+    const { reformas, tinta } = this.e
+    if (id !== null && (!reformas.includes(id) || REFORMA.get(id)?.obra !== obra)) return
+    tinta[obra] = id
+    this.avisar({ tipo: 'pintou', obra })
   }
 
   comprarGene(id: string): boolean {

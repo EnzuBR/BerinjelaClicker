@@ -1,5 +1,6 @@
 // Tudo que é salvo. Só dado puro: nada de função, classe ou referência circular.
 import { QTD_CONSTRUCOES } from '../dados/construcoes'
+import type { Tinta } from '../dados/reformas'
 
 export type TipoBonus = 'safra' | 'dedo' | 'xepa'
 
@@ -113,6 +114,9 @@ export interface Estado {
   trofeusVistos: number
   skins: string[]
   skin: string
+  /** o que o pintor já fez, e o que está em uso na horta */
+  reformas: string[]
+  tinta: Tinta
   bonus: Bonus[]
   /** segundos até a próxima berinjela dourada */
   proximaDourada: number
@@ -173,6 +177,7 @@ export function novoEstado(agora = 0): Estado {
     missao: 0, missaoBase: 0, proposito: 0, propositoBase: 0,
     conquistas: [], trofeusVistos: 0,
     skins: ['beri'], skin: 'beri',
+    reformas: [], tinta: { kombi: null, banca: null, celeiro: null },
     bonus: [], proximaDourada: DOURADA_VEM.primeira, proximoCaso: CASO_VEM.primeiro,
     contadores: novosContadores(),
     vistos: [], grafias: [], lembranca: [], panetone: null,

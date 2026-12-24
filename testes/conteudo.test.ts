@@ -14,6 +14,7 @@ import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS, PROPOSITO
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
 import * as planilha from '../src/dados/planilha'
+import { OBRAS, REFORMAS, TINTA_FRESCA } from '../src/dados/reformas'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import * as segunda from '../src/dados/segunda'
 import { daPraLevar, SKIN, SKIN_DA_REGIAO, SKINS, SKINS_DO_CICLO } from '../src/dados/skins'
@@ -80,7 +81,7 @@ describe('portas trancadas', () => {
 
 describe('textos', () => {
   const tudo = textos([
-    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, OBRAS, REFORMAS, TINTA_FRESCA, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
     Object.values(planilha), planilha.linhas(novoEstado()), planilha.linhas({ ...novoEstado(), ciclo: 2, regioes: 12 }), planilha.arquivo(2027),
     PRIMEIRO_PRESENTE, CONSTRUCOES.map((c) => [1, 5, 10].map((n) => c.volta?.faz(n, forca(novoEstado())))),
     Object.values(acontecimentos), Object.values(segunda), historia.RECADOS, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,

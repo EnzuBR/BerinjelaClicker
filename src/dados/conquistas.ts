@@ -5,6 +5,7 @@ import { viu, type Estado } from '../jogo/estado'
 import { QTD_DE_SEMPRE, quantas } from './construcoes'
 import { chaveDaProsa } from './historia'
 import { PROPOSITOS } from './missoes'
+import { REFORMAS } from './reformas'
 import { REGIOES } from './regioes'
 import { SKINS } from './skins'
 
@@ -110,6 +111,8 @@ export const CONQUISTAS: Conquista[] = [
   { id: 's5', nome: 'Guarda-roupa', descricao: 'Tenha 5 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 5 },
   { id: 's12', nome: 'Closet', descricao: 'Tenha 12 skins', icone: 'i_camiseta', quando: (e) => e.skins.length >= 12 },
   { id: 'todas_skins', nome: 'Semana de moda', descricao: 'Compre todas as skins da loja', icone: 'i_camiseta', quando: (e) => SKINS.filter((s) => s.preco && e.skins.includes(s.id)).length >= COMPRAVEIS },
+  { id: 'reforma', nome: 'Tinta fresca', descricao: 'Compre uma reforma pra horta', icone: 'i_rolo', quando: (e) => e.reformas.length >= 1 },
+  { id: 'reformas', nome: 'Obra não termina', descricao: 'Compre todas as reformas', icone: 'i_rolo', quando: (e) => e.reformas.length >= REFORMAS.length },
   { id: 'm10', nome: 'Estagiária', descricao: 'Complete 10 missões', icone: 'i_certo', quando: (e) => e.missao >= 10 },
   { id: 'm25', nome: 'Efetivada', descricao: 'Complete 25 missões', icone: 'i_certo', quando: (e) => e.missao >= 25 },
   { id: 'm40', nome: 'Funcionária do século', descricao: 'Complete as 40 missões da fila', icone: 'i_trofeu', quando: (e) => e.missao >= 40 },

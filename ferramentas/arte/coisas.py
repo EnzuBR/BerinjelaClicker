@@ -3,14 +3,10 @@ import numpy as np
 
 from beri import LA, franja, listrar
 from pixelkit import CONTORNO, PRETO, RAMPAS, ROSTO, Tela, cor, menos, misturar, uniao
+from reformas import barraca, berinjelinha, CASCAS, celeiro, kombi, LATARIAS, PANOS, toldo
 
 PALHA = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
 VIDRO = ["#6fa9c9", "#9fd0e6", "#cdeefa", "#f1fcff"]
-
-
-def berinjelinha(t, cx, cy, k=1.0, ang=18):
-    t.peca(t.elipse(cx, cy, 2.6 * k, 4.2 * k, ang), "roxo")
-    t.ret(int(cx + 0.4 * k), int(cy - 5 * k), max(1, int(2 * k)), max(1, int(1.4 * k)), "#4aa75f")
 
 
 # ------------------------------------------------------------------ construcoes
@@ -58,41 +54,6 @@ def fazendeiro(quem=None):
         else:  # forcado
             t.ret(cx + 9, 8, 1, 22, "#8a5742"), t.ret(cx + 7, 4, 1, 5, "#a9b0c2"), t.ret(cx + 9, 3, 1, 5, "#dfe5ee"), t.ret(cx + 11, 4, 1, 5, "#a9b0c2"), t.ret(cx + 7, 8, 5, 1, "#a9b0c2")
     t.peca(t.elipse(cx + 7, 21, 2, 2.2), pele, pele=True)
-    return t
-
-
-def barraca():
-    t = Tela(36, 32)
-    for x in (3, 31):
-        t.ret(x - 1, 11, 4, 20, CONTORNO), t.ret(x, 11, 2, 19, "#b57a52")
-    t.ret(2, 20, 32, 11, CONTORNO), t.ret(3, 21, 30, 9, "#b57a52"), t.ret(3, 21, 30, 1, "#dca772"), t.ret(3, 25, 30, 1, "#8a5742")
-    for i, x in enumerate((7, 12, 17, 22, 27)):
-        berinjelinha(t, x, 17, 0.85, 14 if i % 2 else -14)
-    t.ret(3, 20, 30, 1, "#dca772")
-    t.peca(t.poligono([(4, 2), (32, 2), (35.5, 11), (0.5, 11)]), "vermelho", volume=0.4)
-    for i in range(6):  # toldo listrado
-        if i % 2:
-            t.pol([(4 + i * 5, 2), (8 + i * 5, 2), (5 + i * 6, 12), (i * 6, 12)], "#fff6ea")
-    for i in range(6):
-        t.peca(t.elipse(3.2 + i * 5.9, 12, 2.9, 2.6), "vermelho" if i % 2 == 0 else "branco", volume=0.5)
-    t.ret(12, 23, 12, 6, "#ffe36b"), t.ret(13, 24, 3, 1, "#d8394a"), t.ret(17, 24, 6, 1, "#231c35"), t.ret(14, 26, 8, 2, "#d8394a")
-    return t
-
-
-def kombi():
-    t = Tela(40, 28)
-    t.peca(t.caixa(1, 4, 39, 23, 5), "branco", volume=0.8)
-    corpo = np.maximum(t.caixa(1, 4, 39, 23, 5), 12 - t.Y)
-    t.peca(corpo, "roxo", linha=False, volume=0.8)
-    for x0, x1 in ((4, 11), (13, 20), (22, 29), (31, 36)):
-        t.ret(x0 - 1, 6, x1 - x0 + 2, 7, CONTORNO), t.ret(x0, 7, x1 - x0, 5, "#9fd0e6"), t.ret(x0, 7, x1 - x0, 1, "#f1fcff")
-    t.ret(1, 13, 38, 1, "#ffffff")
-    for x in (10, 30):
-        t.peca(t.elipse(x, 23, 4.4), "preto"), t.peca(t.elipse(x, 23, 1.9), "metal")
-    t.ret(35, 15, 3, 3, "#ffe36b"), t.ret(2, 15, 2, 3, "#ff2f57")
-    for i, x in enumerate((8, 14, 20, 26, 32)):
-        t.peca(t.elipse(x, 2.4, 2.8, 2), "roxo", volume=0.8), t.px(x + 2, 1, "#4aa75f")
-    t.ret(5, 4, 30, 1, "#8a5742"), t.ret(20, 15, 1, 6, "#4b4796")
     return t
 
 
@@ -348,30 +309,6 @@ def maozinha():
 
 
 # ------------------------------------------------------------------ cenario solto
-def celeiro(ato=1):
-    t = Tela(46, 46)
-    par, tel = ("#b5394a", "#5b3a63") if ato < 3 else ("#6a2a7a", "#2a1a4a")
-    claro, escuro = misturar(par, "#ffffff", 0.18), misturar(par, "#000000", 0.25)
-    t.pol([(4, 20), (10, 9), (23, 2), (36, 9), (42, 20), (42, 45), (4, 45)], CONTORNO)
-    t.pol([(5, 20), (11, 10), (23, 4), (35, 10), (41, 20), (41, 44), (5, 44)], par)
-    for x in range(8, 41, 4):
-        t.ret(x, 20, 1, 24, escuro)
-    t.ret(5, 20, 2, 24, claro)
-    for a, b in (((2, 21), (9, 9)), ((9, 9), (23, 1)), ((23, 1), (37, 9)), ((37, 9), (44, 21))):
-        t.lin(*a, *b, CONTORNO, 4), t.lin(*a, *b, tel, 2)
-    t.ret(19, 9, 9, 8, CONTORNO), t.ret(20, 10, 7, 6, "#3a2230"), t.lin(20, 10, 26, 15, "#fff6ea"), t.lin(26, 10, 20, 15, "#fff6ea")
-    # porta
-    t.ret(6, 27, 15, 18, CONTORNO), t.ret(7, 28, 13, 17, "#8a5742" if ato < 3 else "#3d1f55")
-    t.lin(7, 28, 19, 44, "#fff6ea"), t.lin(19, 28, 7, 44, "#fff6ea"), t.ret(7, 28, 13, 1, "#fff6ea"), t.ret(7, 28, 1, 17, "#fff6ea"), t.ret(19, 28, 1, 17, "#fff6ea")
-    # placa dos mandamentos
-    t.ret(24, 24, 16, 17, CONTORNO), t.ret(25, 25, 14, 15, "#f4e2b8" if ato < 3 else "#cbb4e8")
-    for i, w in enumerate((10, 11, 9, 11, 8)):
-        t.ret(26, 27 + i * 3 - (1 if i else 0), w, 1, "#4a2618" if ato < 3 else "#2a1040")
-    if ato == 2:
-        t.ret(12, 21, 22, 3, "#d8394a"), t.ret(12, 21, 22, 1, "#f46a5c")
-    return t
-
-
 def raposa(acordada=False):
     t = Tela(30, 22)
     lar = ["#a84a12", "#d96a18", "#fb8b1e", "#ffb04a"]
@@ -700,6 +637,7 @@ ICONES = {
     "globo": (["...VVVV...", ".VVAAAVVV.", ".VAAAVVVA.", "VVVAAVVAAA", "AVVVAAAVVA", "AAVVAAAVVA", "AAAVAAAAVA", ".AAVVAAAA.", ".AAAVVAAA.", "...AAAA..."], {"V": "#7cc25a", "A": "#3f9fe0"}),
     "jornal": (["WWWWWWWWWW.", "WKKKKKKKKWG", "WWWWWWWWWWG", "WGGGWKKKKWG", "WGGGWWWWWWG", "WGGGWKKKKWG", "WWWWWWWWWWG", "WKKKKKKKKWG", "WWWWWWWWWWG"], {"W": "#ffffff", "K": "#4c4d66", "G": "#a9b0c2"}),
     "planilha": (["VVVVVVVVVVV", "VWVVVVVVVVV", "WWWWWWWWWWW", "WKKWGRRRRRG", "WWWWWWWWWWW", "WKKWGRRRWWG", "WWWWWWWWWWW", "WKKWGRWWWWG", "WWWWWWWWWWW"], {"V": "#8a6bdb", "W": "#ffffff", "K": "#4c4d66", "G": "#c4cad8", "R": "#8a6bdb"}),
+    "rolo": (["RRRRRRR..", "RLLLLLRGG", "RRRRRRR.G", ".r...r..G", "...GGGGGG", "...G.....", "..BBB....", "..BBB....", "..BBB...."], {"R": "#3fbfae", "L": "#86ecd2", "r": "#3fbfae", "G": "#a9b0c2", "B": "#b57a52"}),
     "foto": (["WWWWWWWWWW", "WAAAAAYYAW", "WAAAAAYYAW", "WAABBAAAAW", "WABBBBAAAW", "WABBBBGGGW", "WGGGGGGGGW", "WWWWWWWWWW", "WWWWWWWWWW"], {"W": "#ffffff", "A": "#6fb0ee", "Y": "#ffe36b", "B": "#8a6bdb", "G": "#7cc25a"}),
     "controles": ([".YY.......", "GYYGGGGGGG", ".YY.......", "......YY..", "GGGGGGYYGG", "......YY..", "...YY.....", "GGGYYGGGGG", "...YY....."], {"G": "#dfe5ee", "Y": "#f0b429"}),
     "lua": (["...WWYY...", "..WYYO....", ".WYYO.....", "WYYO...S..", "WYYO..SSS.", "WYYY...S..", "YYYYO.....", ".YYYYOO.YO", "..YYYYYYO.", "...OYYOO.."], {"Y": "#ffe36b", "W": "#fffbd0", "O": "#f0b429", "S": "#ffffff"}),
@@ -822,7 +760,6 @@ def coisas():
         "c_composteira": composteira(), "c_espantalho": espantalho(), "c_colmeia": colmeia(), "c_maozinha": maozinha(),
         "abelha_0": abelha(0), "abelha_1": abelha(1), "mao_dedo": mao(), "mao_luva": mao(True), "mao_pe": maozinha_pe(),
         "fazendeiro_zeba": fazendeiro("zeba"), "fazendeiro_kike": fazendeiro("kike"), "fazendeiro_sid": fazendeiro("sid"),
-        "celeiro_1": celeiro(1), "celeiro_2": celeiro(2), "celeiro_3": celeiro(3),
         "raposa_dorme": raposa(), "raposa_acorda": raposa(True),
         "cadeira": cadeira(), "cadeira_cachecol": cadeira(True),
         "nuvem_0": nuvem(0), "nuvem_1": nuvem(1), "nuvem_2": nuvem(2),
@@ -834,6 +771,12 @@ def coisas():
         "i_berinjela": icone_berinjela(), "i_gema": icone_gema(), "i_semente": icone_semente(),
         "i_clique": icone_clique(), "i_superclique": icone_superclique(), "i_pesticida": icone_pesticida(),
     }
+    for ato in (1, 2, 3):
+        q[f"celeiro_{ato}"], q[f"toldo_{ato}"] = celeiro(ato), toldo(ato)
+        q.update({f"celeiro_{ato}_{n}": celeiro(ato, n) for n in CASCAS})
+    q.update({f"c_kombi_{n}": kombi(n) for n in LATARIAS if n})
+    for n in PANOS:
+        q[f"c_barraca_{n}"], q[f"toldo_{n}"] = barraca(n), toldo(n)
     for n in range(5):
         q[f"panetone_{n}"] = panetone(n)
     for i, a in enumerate((0, 90, 180, 270)):

@@ -5,6 +5,7 @@ import { ehNatal, FATIAS } from '../dados/datas'
 import { FIGURANTES, nomeNaProsa, placaMudou, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { pedeAPlaca } from '../dados/missoes'
+import { comTinta, type Obra } from '../dados/reformas'
 import { atoDaRegiao, type Fala, type Rosto } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
 import { caminho, naFrente, type Bicho, type Caso, type Praga } from '../jogo/casos'
@@ -59,6 +60,8 @@ const APAGADAS = ['#7c2a44', '#8a6c2c', '#38703e', '#34588a']
 const TELHADO = [[-19, -26], [-16, -32], [-13, -37], [-7, -41], [0, -44], [7, -41], [13, -37], [16, -32], [19, -26]]
 /** de um mourão da cerca ao outro */
 const VAO = 14
+/** a linha em que as Kombis passam */
+const ESTRADA = 121
 /** quanto as abelhas levam pra trazer a dourada que ia se perder */
 const CARGA = 0.9
 /** e de quanto em quanto tempo se conta o que o Espantalho deu: com muitos deles é um atrás do outro */
@@ -315,7 +318,7 @@ export class Fazenda {
     const por = (y: number, f: () => void): void => { fila.push([y, f]) }
     for (const id of ['predio', 'ministerio', 'tv', 'boteco', 'robo', 'barraca', 'estufa', 'espantalho', 'composteira', 'colmeia']) {
       if (!tem(id)) continue
-      const sprite = `c_${id}`
+      const sprite = comTinta(`c_${id}`, e.tinta)
       const [x, y] = this.lugar(id, hw)
       const pulo = v.calmo ? 0 : id === 'robo' ? Math.floor(t * 3) % 2 : id === 'espantalho' && this.deu < 0.25 ? 2 : 0
       por(y, () => {
@@ -331,7 +334,7 @@ export class Fazenda {
     const [cx, cy] = this.lugar('celeiro', hw)
     por(cy, () => {
       sombra(g, cx, cy, 40)
-      noChao(g, `celeiro_${ato}`, cx, cy)
+      noChao(g, comTinta(`celeiro_${ato}`, e.tinta), cx, cy)
       if (natal) TELHADO.forEach(([dx, dy], i) => this.lampada(v, ato, i, cx + dx, cy + dy))
     })
 
@@ -345,7 +348,7 @@ export class Fazenda {
       por(y, () => noChao(g, `pe_${i % 3}`, x + (!v.calmo && Math.sin(t * 1.3 + i) > 0.92 ? 1 : 0), y))
     }
     this.gente(v, tem('fazendeiro'), por)
-    this.kombis(v, tem('kombi'), por)
+    this.frota(v, por)
 
     const [rx, ry] = this.lugar('raposa', hw)
     const [px, py] = this.lugar('panetone', hw)
@@ -632,20 +635,30 @@ export class Fazenda {
     }
   }
 
-  private kombis(v: Visao, n: number, por: (y: number, f: () => void) => void): void {
-    if (!n) return
-    const { g, hw, t } = v
-    const quantas = Math.min(3, 1 + Math.floor(n / 18))
+  /** Por onde as Kombis estão passando agora. */
+  private kombis({ hw, t, jogo: { e } }: Visao): number[] {
+    const n = quantas(e, 'kombi')
+    const quantos = n ? Math.min(3, 1 + Math.floor(n / 18)) : 0
     const volta = hw * 2 + 150
-    for (let i = 0; i < quantas; i++) {
-      const x = Math.round(((t * 24 + (i * volta) / quantas) % volta) - hw - 75)
-      const y = 121
-      por(y, () => {
-        sombra(g, x, y, 36)
-        noChao(g, 'c_kombi', x, y - (!v.calmo && Math.floor(t * 8 + i) % 5 === 0 ? 1 : 0))
-        if (!v.calmo && Math.random() < 0.08 && Math.abs(x) < hw) v.part.soltar('p_fumaca', x - 20, y - 5, 1, 'sobe', { vx: -8, vy: -10, total: 0.6 })
-      })
-    }
+    return Array.from({ length: quantos }, (_, i) => Math.round(((t * 24 + (i * volta) / quantos) % volta) - hw - 75))
+  }
+
+  private frota(v: Visao, por: (y: number, f: () => void) => void): void {
+    const { g, hw, t, calmo, part, jogo: { e: { tinta } } } = v
+    const nome = comTinta('c_kombi', tinta)
+    const rebaixada = tinta.kombi === 'rebaixada'
+    this.kombis(v).forEach((x, i) => por(ESTRADA, () => {
+      sombra(g, x, ESTRADA, 36)
+      noChao(g, nome, x, ESTRADA - (calmo ? 0 : rebaixada ? suspensao(t + i * 0.7) : Math.floor(t * 8 + i) % 5 === 0 ? 1 : 0))
+      if (!calmo && Math.random() < 0.08 && Math.abs(x) < hw) part.soltar(rebaixada ? 'p_nota' : 'p_fumaca', x - 20, ESTRADA - 5, 1, 'sobe', { vx: -8, vy: -10, total: rebaixada ? 0.9 : 0.6 })
+    }))
+  }
+
+  /** Onde o pintor mexeu. Sem barraca na horta, o que mudou foi só o toldo da loja. */
+  ondeObra(obra: Obra, v: Visao): [number, number][] {
+    if (obra === 'kombi') return this.kombis(v).map((x) => [x, ESTRADA])
+    if (obra === 'banca') return quantas(v.jogo.e, 'barraca') ? [this.lugar('barraca', v.hw)] : []
+    return [this.lugar('celeiro', v.hw)]
   }
 
   /** Em volta da Colmeia, cada uma no seu caminho. */
@@ -846,6 +859,9 @@ export class Fazenda {
     if (v.tecla) tecla(g, 'X', x + 20, y)
   }
 }
+
+/** Dois pulinhos no compasso e uma pausa: é assim que rebaixada anda. */
+const suspensao = (t: number): number => (t % 1.6 < 0.8 ? Math.round(Math.abs(Math.sin((t % 1.6) * 2.5 * Math.PI)) * 3) : 0)
 
 /** Quem está falando não para quieto. */
 const saltinho = (t: number): number => Math.round(Math.abs(Math.sin(t * 9)) * 2)
