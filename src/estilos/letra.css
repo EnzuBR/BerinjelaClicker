@@ -158,6 +158,10 @@
   @media (max-height: 520px) and (orientation: landscape) {
     .cartaz-piada { display: none; }
     .folha > h2 { padding-left: 140px; font-size: 30px; }
+    @media (min-height: 261px) { .fala { font-size: 30px; line-height: 30px; } }
+    /* sem o toldo aparece uma construção. O som continua em Mais */
+    .toldo, .fila-pontos:not([hidden]) { display: none; }
+    .gavetas .gaveta-som { display: block; }
   }
   /* ele gruda em cima: maior que isto, não sobra arara embaixo */
   @media (max-height: 520px) { .provador, .provador p { font-size: 20px; line-height: 20px; } }
@@ -175,6 +179,18 @@
     .cartaz-piada { display: none; }
     .provador, .provador p { font-size: 20px; line-height: 22px; }
     @media (max-width: 479px) { .lotes > span:not(.lotes-saldo) { display: none; } }
+    /* e o enfeite dá lugar a ela também, junto com um pouco da fazenda. O toldo sai como em banca.css, onde a tela é mais baixa ainda */
+    .app { --palco-altura: max(min(280px, 44dvh), 38dvh); }
+    .toldo, .fila-pontos:not([hidden]) { display: none; }
+    .conteudo { padding-top: 0; }
+    .rolagem { margin-top: 4px; }
+    .provador { top: 0; margin-top: 0; padding-top: 8px; }
+    .folha-topo { top: 0; margin-top: -8px; padding-top: 0; }
+    /* e o botão de lutar vem antes dos números */
+    .proxima-dados { order: 1; }
+    /* sem pano pra cobrir, o aviso de duas linhas sobe por cima da fazenda */
+    .app:not(.folheando, :has(.bonus)) .avisos { z-index: 1; height: auto; overflow: hidden; }
+    .app:not(.folheando, :has(.bonus)) .aviso { animation-name: subir; }
   }
   /* no tablet em pé sobra lugar pro resto crescer também */
   @media (min-width: 640px) and (max-width: 899px) and (min-height: 900px) and (orientation: portrait) {
