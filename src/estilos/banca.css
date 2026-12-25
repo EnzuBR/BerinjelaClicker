@@ -276,11 +276,10 @@
 .numeros div, .teclas div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
 .numeros dd { text-align: right; color: var(--marca); }
 [data-ato='3'] .numeros dd { color: var(--marca-clara); }
-.so-teclado { display: grid; gap: 12px; width: 100%; }
 .teclas { width: 100%; }
 .teclas div { justify-content: start; align-items: center; }
 .teclas dt { min-width: 100px; }
-@media (hover: none) { .so-teclado { display: none; } }
+@media (hover: none) { .gaveta-teclado { display: none; } }
 kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; background: var(--papel); color: #231c35; box-shadow: 0 0 0 4px #231c35; }
 
 .opcoes { display: grid; gap: 12px; justify-items: start; }

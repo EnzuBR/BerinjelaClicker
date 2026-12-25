@@ -84,6 +84,8 @@ export interface Luta {
   cliques: number
   /** onde a mão está plantada, quantos toques já deu ali e quando foi o último */
   parada: { x: number; y: number; toques: number; quando: number }
+  /** apertos seguidos do X sem ter o que acertar, e quando foi o último */
+  vazio: { toques: number; quando: number }
   /** golpes que o Jair levou com a conta na mesa, e já anotou */
   fiado: number
   /** texto da proposta em votação, ou em que camada do sanduíche a briga está */
@@ -119,7 +121,7 @@ export function novaLuta(regiao: number, etapa: number, hp: number, tempoExtra =
     regiao, etapa: Math.min(etapa, 3), chefe, truque: chefe ? g.chefe.truque : null, jeito,
     hp, hpMax: hp, tempo, tempoMax: tempo, correndo: true,
     alvos: [], proximoId: 1, fase: 0, relogio: 0, pose: '', poseDura: 0, atordoado: 0, fazendaParada: 0, semClicar: 0, aberta: 0, teimou: 0, furia: jeito === 'bravo', seguidos: 0, mao: [LUGAR.chefe, 130], cliques: 0,
-    parada: { x: 0, y: 0, toques: 0, quando: 0 }, fiado: 0,
+    parada: { x: 0, y: 0, toques: 0, quando: 0 }, vazio: { toques: 0, quando: 0 }, fiado: 0,
     proposta: 0, pauta: [], decorrido: 0, fim: null,
   }
   truqueDe(l).comecar?.(l)
@@ -906,6 +908,21 @@ const mesmoLugar = ({ parada: p, decorrido }: Luta, x: number, y: number): boole
 function debaixoDaMao(l: Luta, x: number, y: number): Alvo | null {
   const o = alvoEm(l, x, y)
   return o?.tipo === 'fruta' && l.parada.toques >= PLANTADA.toques && mesmoLugar(l, x, y) ? null : o
+}
+
+/** No teclado o X já sai no alvo, e o que se acerta é a hora. Quem martela ele no vazio só volta a acertar depois de uma pausa. */
+export const noEscuro = ({ vazio: v, decorrido }: Luta): boolean => v.toques >= PLANTADA.toques && decorrido - v.quando < PLANTADA.espera
+
+/** O que o X acertou, ou nada. */
+export function alvoDoX(l: Luta): Alvo | null {
+  const { vazio: v, decorrido } = l
+  const alvo = noEscuro(l) ? null : alvoUrgente(l)
+  if (alvo) v.toques = 0
+  else {
+    v.toques = decorrido - v.quando < PLANTADA.espera ? v.toques + 1 : 1
+    v.quando = decorrido
+  }
+  return alvo
 }
 
 /** Um clique na batalha. Devolve true se valeu como golpe ou acertou um alvo. */

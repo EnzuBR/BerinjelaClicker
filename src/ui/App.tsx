@@ -18,10 +18,10 @@ import { Mundo } from './Mundo'
 import { Botao, Cadeado, calmo, letraGrande, soltar, Sprite, useRolagem } from './pecas'
 import { Planilha } from './Planilha'
 import { Reformas, Skins } from './Skins'
+import { aperta, focarPagina, useTeclado } from './teclado'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
-import { voltarUm } from './volta'
-import { app, baterNaPorta, disfarcar, irPara, largarBriga, mudar, naHorta, perguntarFuga, ui, useTique, type Aba } from './vivo'
+import { app, baterNaPorta, irPara, mudar, naHorta, perguntarFuga, ui, useTique, type Aba } from './vivo'
 
 interface Secao {
   id: Aba
@@ -39,11 +39,15 @@ const ABAS: Secao[] = [
 ]
 const trancada = ({ porta }: Secao): boolean => Boolean(porta && !porta.aberta(app.jogo.e))
 
-/** Tocar na aba em que já se está volta pro começo dela. */
-function entrar(s: Secao): void {
-  if (trancada(s)) return baterNaPorta(s.id, s.porta!.quando(app.jogo.e))
+/** Tocar na aba em que já se está volta pro começo dela. Devolve false se ela ainda não abre. */
+function entrar(s: Secao): boolean {
+  if (trancada(s)) {
+    baterNaPorta(s.id, s.porta!.quando(app.jogo.e))
+    return false
+  }
   if (ui.aba === s.id && ui.pagina === 'menu') document.querySelector('.conteudo')?.scrollTo({ top: 0, behavior: calmo() ? 'auto' : 'smooth' })
   irPara(s.id)
+  return true
 }
 
 /** A única aba com "!": onde vale a pena a pessoa olhar agora. Duas chamando ao mesmo tempo não chamam ninguém. */
@@ -110,7 +114,17 @@ const LONGE = 100
 function Conteudo() {
   useTique('lento')
   const { rolo, trilho, medir } = useRolagem()
-  const pagina = ui.aba + ui.pagina
+  const { aba, pagina } = ui
+  const antes = useRef({ aba, pagina })
+  // a página que saiu levou o foco embora: quem está no teclado entra na nova, ou volta pro item de onde tinha saído
+  useEffect(() => {
+    const de = antes.current
+    antes.current = { aba, pagina }
+    if (de.aba !== aba || de.pagina === pagina || document.activeElement !== document.body || document.documentElement.dataset.entrada !== 'tecla') return
+    const saiu = rolo.current!.querySelector<HTMLElement>(`[data-item="${de.pagina}"]`)
+    if (saiu) saiu.focus()
+    else focarPagina()
+  }, [aba, pagina])
   const rolou = (): void => {
     medir()
     const longe = naHorta() && rolo.current!.scrollTop > LONGE
@@ -118,7 +132,7 @@ function Conteudo() {
   }
   return (
     <>
-      <div class="conteudo" key={pagina} ref={rolo} tabIndex={-1} onScroll={rolou}>
+      <div class="conteudo" key={aba + pagina} ref={rolo} tabIndex={-1} onScroll={rolou}>
         {naHorta() ? <Horta /> : ui.aba === 'batalha' ? <Mundo /> : ui.aba === 'skins' ? ui.pagina === 'reformas' ? <Reformas /> : <Skins /> : ui.aba === 'trofeus' ? <Trofeus /> : <Mais />}
       </div>
       <div class="rolagem" ref={trilho} hidden aria-hidden="true"><i /></div>
@@ -131,40 +145,6 @@ function BotaoDeSom() {
   const o = app.jogo.e.opcoes
   const mudo = o.musica === 0 && o.efeitos === 0
   return <button type="button" class="som" aria-label={mudo ? 'Ligar o som' : 'Desligar o som'} onClick={(ev) => { soltar(ev); alternarMudo() }}><Sprite nome={mudo ? 'i_som_mudo' : 'i_som'} escala={2} /></button>
-}
-
-/** Atalhos que valem em qualquer lugar, menos dentro de campo de texto. */
-function useTeclado(): void {
-  useEffect(() => {
-    const tecla = (ev: KeyboardEvent): void => {
-      const { jogo } = app
-      const alvo = ev.target as HTMLElement
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || ui.outraAba) return
-      // o chefe não espera: esta vale na capa, no meio da briga e no meio da conversa
-      if ((ev.key === 'p' || ev.key === 'P') && !ev.repeat && !alvo.closest('textarea')) return disfarcar(true)
-      if (jogo.noTitulo) return
-      if (ev.key === 'Escape') {
-        if (voltarUm()) return
-        // sem nada aberto, solta a banca e o espaço volta a ser da horta. No meio da briga, com a banca já solta, é o "Fugir"
-        if (jogo.luta && !jogo.luta.fim && !alvo.closest('button, a, input')) largarBriga()
-        else alvo.blur()
-        return
-      }
-      if (jogo.cena || alvo.closest('textarea')) return
-      if (ev.key === ' ') {
-        if (alvo.closest('button, a, input')) return
-        ev.preventDefault()
-        if (!ev.repeat) jogo.clicar()
-      } else if (ev.key === 'x' || ev.key === 'X') { if (!ev.repeat) jogo.clicarAlvo() } else if (ev.key === 'm' || ev.key === 'M') alternarMudo()
-      else if (ev.key >= '1' && ev.key <= '5') {
-        entrar(ABAS[Number(ev.key) - 1])
-        // o foco vai junto: quem abre as skins pelo 3 já está nelas
-        requestAnimationFrame(() => document.querySelector<HTMLElement>('.conteudo')?.focus({ preventScroll: true }))
-      }
-    }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  }, [])
 }
 
 /** Segura o clique de quem ainda está martelando por causa da tela de antes (embalo.ts). */
@@ -182,7 +162,7 @@ function useEmbalo(): void {
       const { luta, cena, noTitulo } = app.jogo
       const naBriga = luta !== null && !luta.fim
       const onde = noTitulo ? 'titulo' : cena?.tipo ?? (naBriga ? 'briga' : luta ? 'resultado' : 'horta')
-      const botao = (ev.target as Element).closest('button, a, input, textarea')
+      const botao = (!tecla || aperta(ev)) && (ev.target as Element).closest('button, a, input, textarea')
       if (onde === 'horta' && !botao) return embalo.colher(agora, onde)
       const preso = embalo.bater(agora, onde, naBriga && !botao)
       // fora da briga a tecla passaria a fala ou apertaria o botão em foco
@@ -226,7 +206,7 @@ function OutraAba() {
 
 export function App() {
   useTique('lento')
-  useTeclado()
+  useTeclado((n) => entrar(ABAS[n]))
   useEmbalo()
   const { jogo } = app
   const e = jogo.e

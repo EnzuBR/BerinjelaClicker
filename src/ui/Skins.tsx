@@ -39,6 +39,9 @@ function Lojas() {
   return <nav class="lojas" aria-label="Lojas">{loja('menu', 'Skins')}{loja('reformas', 'Reformas', nova)}</nav>
 }
 
+/** Quem escolheu pelo teclado cai no botão de levar. O que não se compra não tem botão. */
+const irProProvador = (): void => document.querySelector<HTMLElement>('.provador .botao')?.focus()
+
 /** `chega`: a peça que já está no provador quando a pessoa entra. `verbo`: o que se faz com o que é seu, e como fica depois. */
 function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { araras: { nome: string; pecas: Peca[] }[]; chega: () => string; verbo: [string, string]; nota?: string; obra?: boolean }) {
   const { e } = app.jogo
@@ -66,7 +69,7 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { ara
           <ul class="cabides">
             {a.pecas.map((x) => (
               <li key={x.id}>
-                <button type="button" class="cabide" aria-pressed={x === p} aria-label={x.rotulo ?? x.nome} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); setId(x.id) }}>
+                <button type="button" class="cabide" aria-pressed={x === p} aria-label={x.rotulo ?? x.nome} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); setId(x.id); if (!ev.detail) requestAnimationFrame(irProProvador) }}>
                   {x.desenho(1.5)}
                   <span class={`etiqueta etiqueta-${x.uso ? 'uso' : x.tem ? 'tem' : !x.preco ? 'tranca' : e.gemas >= x.preco ? 'cabe' : 'cara'}`}>
                     {x.uso ? emUso : x.tem ? 'Sua' : x.preco ? <>{curto(x.preco)} <Sprite nome="i_gema" escala={1} /></> : <Sprite nome="i_cadeado" escala={2} />}

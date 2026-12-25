@@ -3,7 +3,7 @@ import { ULTIMA } from '../dados/historia'
 import { falar, legumeDoCiclo } from '../dados/legumes'
 import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { danoFazenda, forca } from '../jogo/economia'
-import { alvoUrgente, APRESENTA, FIADO, forcaDaFazenda, LUGAR, TEMPO_REFRI, valorDoPonto, VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { alvoUrgente, APRESENTA, FIADO, forcaDaFazenda, LUGAR, noEscuro, TEMPO_REFRI, valorDoPonto, VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { chapado, desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, type Pincel } from './atlas'
 import { balao } from './balao'
@@ -365,7 +365,7 @@ export class Batalha {
       const meia = Math.ceil(letreiro('Fazenda parada', estilo).width / 2)
       escrever(g, 'Fazenda parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 70), estilo)
     }
-    const vez = v.tecla && !l.fim ? alvoUrgente(l) : null
+    const vez = v.tecla && !l.fim && !noEscuro(l) ? alvoUrgente(l) : null
     if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)
     for (const c of this.carimbos) {
       c.vida -= dt

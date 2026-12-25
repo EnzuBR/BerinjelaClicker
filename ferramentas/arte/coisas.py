@@ -641,6 +641,7 @@ ICONES = {
     "rolo": (["RRRRRRR..", "RLLLLLRGG", "RRRRRRR.G", ".r...r..G", "...GGGGGG", "...G.....", "..BBB....", "..BBB....", "..BBB...."], {"R": "#3fbfae", "L": "#86ecd2", "r": "#3fbfae", "G": "#a9b0c2", "B": "#b57a52"}),
     "foto": (["WWWWWWWWWW", "WAAAAAYYAW", "WAAAAAYYAW", "WAABBAAAAW", "WABBBBAAAW", "WABBBBGGGW", "WGGGGGGGGW", "WWWWWWWWWW", "WWWWWWWWWW"], {"W": "#ffffff", "A": "#6fb0ee", "Y": "#ffe36b", "B": "#8a6bdb", "G": "#7cc25a"}),
     "controles": ([".YY.......", "GYYGGGGGGG", ".YY.......", "......YY..", "GGGGGGYYGG", "......YY..", "...YY.....", "GGGYYGGGGG", "...YY....."], {"G": "#dfe5ee", "Y": "#f0b429"}),
+    "teclado": (["GGGGGGGGGGGGG", "GWGWGWGWGWGWG", "GGGGGGGGGGGGG", "GGWGWGWGWGWGG", "GGGGGGGGGGGGG", "GWGWWWWWWWGWG", "GGGGGGGGGGGGG", "DDDDDDDDDDDDD"], {"G": "#a9b0c2", "W": "#ffffff", "D": "#787c94"}),
     "lua": (["...WWYY...", "..WYYO....", ".WYYO.....", "WYYO...S..", "WYYO..SSS.", "WYYY...S..", "YYYYO.....", ".YYYYOO.YO", "..YYYYYYO.", "...OYYOO.."], {"Y": "#ffe36b", "W": "#fffbd0", "O": "#f0b429", "S": "#ffffff"}),
     "mais": (["...GG...", ".GGGGGG.", ".GG..GG.", "GG....GG", "GG....GG", ".GG..GG.", ".GGGGGG.", "...GG..."], {"G": "#dfe5ee"}),
     "cadeado": (["..GGGG..", ".GG..GG.", ".GG..GG.", "YYYYYYYY", "YYYKKYYY", "YYYKKYYY", "YYYYYYYY"], {"G": "#a9b0c2", "Y": "#f0b429", "K": "#3a2230"}),

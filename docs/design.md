@@ -135,6 +135,10 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 - A Beri puxa assunto a cada 130 a 240 cliques, e nunca duas vezes em vinte segundos. Cada skin tem de oito a onze falas, e nenhuma volta antes de saírem todas.
 - Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu.
 - Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
+- O espaço é sempre da horta e da briga, e botão em foco se aperta com o Enter. Já foi do botão, como em qualquer site, e a cada compra a colheita parava sem avisar.
+- O X já sai no alvo, então no teclado o que se acerta é a hora. Martelado sem ter o que acertar ele para de valer, e a tecla desenhada some junto, até a pessoa parar um instante.
+- Página que abre pelo teclado já vem com o foco dentro, e a que fecha devolve ele pro item de onde a pessoa saiu. O que cada tecla faz mora em `src/ui/teclado.ts`, e a lista pra quem joga fica em Mais.
+- Esc e o voltar do celular tiram uma camada por vez (`src/ui/volta.ts`). Na história eles fazem o mesmo que o "Pular", e na briga perguntam antes de fugir. Só o fim da campanha e o banco do ciclo novo esperam o botão deles.
 - As abas abrem conforme a história chega nelas. Até lá ficam à vista, com um cadeado, e respondem quando abrem a quem tenta entrar. Já foram escondidas, e o buraco na barra parecia defeito. A regra e a resposta de cada uma moram juntas, em `PORTAS` (`src/dados/missoes.ts`).
 - A pessoa não precisa descobrir que existe batalha: o próximo inimigo vai até a fazenda chamar, na primeira vez e sempre que a briga já dá pra ganhar.
 - No celular a aba aberta ocupa a tela, o que importa vem primeiro, e uma barra de rolagem na beirada mostra que a página continua, porque o celular esconde a dele. Já foi uma seta no pé da página, e ela parecia apontar pra aba Skins.

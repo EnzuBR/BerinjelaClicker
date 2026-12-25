@@ -29,6 +29,7 @@ export function Mais() {
     case 'cartao': return <Folha titulo="Cartão da revolução"><Cartao /></Folha>
     case 'numeros': return <Folha titulo="Números"><Numeros /></Folha>
     case 'opcoes': return <Folha titulo="Opções"><Opcoes /></Folha>
+    case 'teclado': return <Folha titulo="Teclado"><Teclado /></Folha>
     case 'creditos': return <Folha titulo="Créditos"><Creditos /></Folha>
     default: return <Menu />
   }
@@ -52,6 +53,7 @@ function Menu() {
     ['cartao', 'i_foto', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
     ['opcoes', 'i_controles', 'Opções', 'Som, tela e salvamento'],
+    ['teclado', 'i_teclado', 'Teclado', 'O espaço colhe, o Enter compra'],
     ['creditos', 'i_estrela', 'Créditos', 'Quem fez e quem dormiu'],
   ]
   const [batida, setBatida] = useState(0)
@@ -65,7 +67,7 @@ function Menu() {
     <ul class="gavetas">
       <li class="gaveta-som"><button type="button" class="gaveta" onClick={(ev) => { soltar(ev); alternarMudo() }}><Sprite nome={mudo ? 'i_som_mudo' : 'i_som'} escala={2} /><span><strong>Som</strong><small>{mudo ? 'Desligado' : 'Ligado'}</small></span></button></li>
       {itens.map(([p, icone, nome, resumo]) => (
-        <li key={p}><button type="button" class="gaveta" onClick={(ev) => { soltar(ev); irPara('mais', p) }}><Sprite nome={icone} escala={2} /><span><strong>{nome}</strong><small>{resumo}</small></span></button></li>
+        <li key={p} class={`gaveta-${p}`}><button type="button" class="gaveta" data-item={p} onClick={(ev) => { soltar(ev); irPara('mais', p) }}><Sprite nome={icone} escala={2} /><span><strong>{nome}</strong><small>{resumo}</small></span></button></li>
       ))}
       {!aberto && (
         <li>
@@ -413,19 +415,6 @@ function Opcoes() {
         </Certeza>
       ) : <Botao tipo="claro" foco={abriu.current === 'trocar'} desligado={!codigo.trim()} aoClicar={lerCodigo}>Carregar este salvamento</Botao>}
 
-      <div class="so-teclado">
-        <h3>Teclado</h3>
-        <dl class="teclas">
-          <div><dt><kbd>Espaço</kbd></dt><dd>clica, colhe e bate</dd></div>
-          <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez, na briga e na horta</dd></div>
-          <div><dt><kbd>1</kbd> a <kbd>5</kbd></dt><dd>trocam de aba</dd></div>
-          <div><dt><kbd>Tab</kbd></dt><dd>escolhe, e o <kbd>Enter</kbd> aperta</dd></div>
-          <div><dt><kbd>Esc</kbd></dt><dd>fecha e volta</dd></div>
-          <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
-          <div><dt><kbd>P</kbd></dt><dd>se o chefe passar</dd></div>
-        </dl>
-      </div>
-
       <h3>Começar do zero</h3>
       {certeza ? (
         <Certeza fica="Deixa quieto" vai="Apagar tudo mesmo" aoFicar={() => setCerteza(false)} aoIr={zerar}>
@@ -433,6 +422,21 @@ function Opcoes() {
         </Certeza>
       ) : <Botao tipo="perigo" foco={abriu.current === 'apagar'} aoClicar={() => { abriu.current = 'apagar'; setOutra(null); setCerteza(true) }}>Apagar meu jogo</Botao>}
     </div>
+  )
+}
+
+function Teclado() {
+  return (
+    <dl class="teclas">
+      <div><dt><kbd>Espaço</kbd></dt><dd>colhe e bate</dd></div>
+      <div><dt><kbd>X</kbd></dt><dd>acerta o alvo da vez, na briga e na horta</dd></div>
+      <div><dt><kbd>1</kbd> a <kbd>5</kbd></dt><dd>trocam de aba</dd></div>
+      <div><dt><kbd>Tab</kbd></dt><dd>escolhe, e o <kbd>Enter</kbd> aperta</dd></div>
+      <div><dt><kbd>Setas</kbd></dt><dd>rolam a página e andam entre as skins</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>fecha, volta e foge</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>liga e desliga o som</dd></div>
+      <div><dt><kbd>P</kbd></dt><dd>esconde o jogo do seu chefe</dd></div>
+    </dl>
   )
 }
 

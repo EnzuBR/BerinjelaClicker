@@ -179,3 +179,13 @@ export function apagar(): void {
     // sem armazenamento, não há o que apagar
   }
 }
+
+/** Com o que a pessoa joga: teclado ou ponteiro. É do aparelho, e não da partida, então fica fora do save. */
+export function entrada(nova?: string): string | null {
+  try {
+    if (nova) localStorage.setItem(`${CHAVE}:entrada`, nova)
+    return localStorage.getItem(`${CHAVE}:entrada`)
+  } catch {
+    return nova ?? null
+  }
+}

@@ -136,6 +136,8 @@ export function Horta() {
     const y = prateleiras.current!.offsetTop
     const rolo = prateleiras.current!.closest('.conteudo')!
     if (mexeu.current && rolo.scrollTop > 0) rolo.scrollTop += y - topo.current
+    // no alto da banca elas descem, e quem está numa delas pelo teclado desce junto
+    if (mexeu.current && prateleiras.current!.contains(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'nearest' })
     // o cartaz em que a pessoa estava foi embora: o foco fica com quem tomou o lugar dele
     if (mexeu.current && mexeu.current.foco >= 0 && !rolo.contains(document.activeElement)) {
       const botoes = (fila.current ?? prateleiras.current!).querySelectorAll('button')
@@ -180,7 +182,7 @@ export function Horta() {
 
       {lotes && (
         <div class="lotes" role="group" aria-label="Quantas comprar por vez">
-          {e.melhorias.length > 0 && <button type="button" class="compradas" aria-label={`Notinha: ${e.melhorias.length > 1 ? `${e.melhorias.length} melhorias` : 'uma melhoria'}`} title="Notinha" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}><Sprite nome="i_notinha" escala={1} />{e.melhorias.length}</button>}
+          {e.melhorias.length > 0 && <button type="button" class="compradas" data-item="compradas" aria-label={`Notinha: ${e.melhorias.length > 1 ? `${e.melhorias.length} melhorias` : 'uma melhoria'}`} title="Notinha" onClick={(ev) => { soltar(ev); irPara('horta', 'compradas') }}><Sprite nome="i_notinha" escala={1} />{e.melhorias.length}</button>}
           {/* na tela larga dá pra comprar no meio da briga, e o placar saiu da frente dela */}
           {jogo.luta ? <span class="lotes-saldo"><Sprite nome="i_berinjela" escala={1} /> {curto(e.berinjelas)}</span> : <span>Comprar</span>}
           {LOTES.map(([n, s]) => <button key={s} type="button" aria-pressed={ui.qtd === n} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); mudar({ qtd: n }) }}>{s}</button>)}

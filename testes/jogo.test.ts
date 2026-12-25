@@ -173,10 +173,41 @@ describe('motor', () => {
     expect(ev.filter((x) => x.tipo === 'pingo')).toHaveLength(2)
     expect(j.pingos.map((p) => p.id)).toEqual([7])
     expect(j.cena).toBeUndefined()
-    j.pingos = []
+    // e com coisa ainda caindo ele não abre mais nada
     j.e.missao = MISSAO_PLACA
     j.clicarAlvo()
+    expect(j.cena).toBeUndefined()
+    j.pingos = []
+    j.clicarAlvo()
     expect(j.cena?.tipo).toBe('placa')
+  })
+
+  it('no teclado o X acerta quem espera o alvo, e não quem martela no escuro', () => {
+    const { j } = novo()
+    j.lutar()
+    passar(j, 1)
+    const l = j.luta!
+    const alvo = (): void => { l.alvos = [{ id: 99, tipo: 'ponto', x: 30, y: 120, raio: 8, vida: 9, vidaMax: 9, idade: 0, dado: 0 }] }
+    // um aperto adiantado não tira ninguém do ritmo
+    l.alvos = []
+    j.clicarAlvo()
+    expect(l.cliques).toBe(0)
+    alvo()
+    j.clicarAlvo()
+    expect(l.cliques).toBe(1)
+    // martelando, o alvo aparece e vai embora sem ser acertado
+    for (let i = 0; i < 12; i++) {
+      if (i === 8) alvo()
+      else if (i < 8) l.alvos = []
+      j.clicarAlvo()
+      passar(j, 0.15)
+    }
+    expect(l.cliques).toBe(1)
+    // e basta parar um instante pra voltar a valer
+    passar(j, 0.4)
+    alvo()
+    j.clicarAlvo()
+    expect(l.cliques).toBe(2)
   })
 
   it('vence a escaramuça, vê o chefe, conquista a região e ganha a capa do jornal', () => {

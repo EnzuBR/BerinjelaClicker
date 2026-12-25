@@ -16,7 +16,7 @@ import * as campanha from './campanha'
 import { BICHO, caminho, ESPERA_CASO, LIMPOU, naFrente, novaPraga, novoCaso, precoDe, proximoTipo, rende, resolver, temProsa, type Bicho, type Caso, type Praga, type Saldo, type TipoCaso } from './casos'
 import * as eco from './economia'
 import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, marcarVisto, viu, type Desafio, type Estado, type TipoBonus } from './estado'
-import { alvoUrgente, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
+import { alvoDoX, cliqueLuta, LUGAR, novaLuta, passoLuta, type Ajuda, type EventoLuta, type Luta } from './luta'
 import { entre, limitar, type Sorteio } from './numeros'
 import { armas, palpite, vidaBrava, type Palpite } from './palpite'
 
@@ -414,6 +414,8 @@ export class Jogo {
       if (this.dourada) this.pegarDourada()
       else if (pingo) this.pegarPingo(pingo.id)
       else if (bicho) this.espantar(bicho.id)
+      // na correria o X é do que cai e do que foge: quem está martelando ele não come o panetone sem ver
+      else if (this.pingos.length || this.praga) return
       else if (this.caso && !this.caso.aberto) this.abrirCaso()
       else if (pedeAPlaca(this.e) || placaMudou(this.e)) this.lerPlaca()
       else if (this.e.mel) this.usarMel()
@@ -421,7 +423,7 @@ export class Jogo {
       return
     }
     if (!this.valendo) return
-    const alvo = alvoUrgente(this.luta)
+    const alvo = alvoDoX(this.luta)
     if (!alvo) return
     this.e.contadores.cliques++
     this.e.cliquesCiclo++

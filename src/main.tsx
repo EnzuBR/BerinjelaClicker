@@ -23,7 +23,7 @@ import { novoEstado, viu } from './jogo/estado'
 import type { Caso } from './jogo/casos'
 import { AUSENCIA, Jogo } from './jogo/motor'
 import { curto, de } from './jogo/numeros'
-import { carregar, CHAVE, salvar } from './jogo/salvar'
+import { carregar, CHAVE, entrada, salvar } from './jogo/salvar'
 import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
@@ -148,6 +148,9 @@ async function iniciar(): Promise<void> {
   som.volumes(jogo.e.opcoes.musica, jogo.e.opcoes.efeitos)
   sonorizar(jogo, som)
   anunciar(jogo)
+  // quem joga no teclado já encontra o botão da capa marcado
+  const { dataset } = document.documentElement
+  dataset.entrada = entrada() ?? 'ponteiro'
   raiz.replaceChildren() // o Preact 11 monta ao lado do que já existe: sem isto o aviso de carregando fica escondido embaixo
   render(<App />, raiz)
   vigiarAbas()
@@ -157,7 +160,8 @@ async function iniciar(): Promise<void> {
   for (const ev of ['pointerdown', 'pointerup', 'keydown']) {
     window.addEventListener(ev, () => {
       som.ligar()
-      document.documentElement.dataset.entrada = ev === 'keydown' ? 'tecla' : 'ponteiro'
+      const nova = ev === 'keydown' ? 'tecla' : 'ponteiro'
+      if (dataset.entrada !== nova) dataset.entrada = entrada(nova)!
     }, { capture: true })
   }
 
