@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'preact/hooks'
 import { ALTURA_MAPA, LARGURA_MAPA, pintarMapa, type VistaMapa } from '../cena/mapa'
 import { chefeNaFrase, nomeDoChefe } from '../dados/historia'
-import { atoDaRegiao, NOME_ATO, QTD_REGIOES, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
+import { atoDaRegiao, naCasaDela, NOME_ATO, QTD_REGIOES, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { caidos, cerco, PREMIO_REVANCHE, recompensaBatalha, revancheAberta, REVANCHES, sementesDoReplantio, vidaInimigo } from '../jogo/campanha'
 import { forca, tampinhas, temGene } from '../jogo/economia'
 import type { Estado } from '../jogo/estado'
@@ -99,8 +99,8 @@ function Revanches({ e }: { e: Estado }) {
   const tenho = tampinhas(e)
   return (
     <section class="revanches" aria-label="Revanche">
-      <h3 class="faixa"><span>Revanche</span><span>{tenho} de {REVANCHES}</span></h3>
-      <p>{tenho < REVANCHES ? `Vêm do seu tamanho, mais rápidos e de truque novo. Quem perde paga ${PREMIO_REVANCHE} gemas e uma tampinha.` : 'As onze tampinhas são suas. Agora é contra o relógio.'}</p>
+      <h3 class="faixa"><span>Revanche</span><span>{tenho} de {REVANCHES} <Sprite nome="i_tampinha" escala={1} /></span></h3>
+      <p>{tenho < REVANCHES ? `Vêm do seu tamanho, com pressa e de truque novo. Ganhou, leva ${PREMIO_REVANCHE} gemas e uma tampinha, que de longe é medalha.` : 'As onze tampinhas são suas. Agora é contra o relógio.'}</p>
       <ul class="cabides">
         {quem.map((i) => {
           const marca = e.bravas[i]
@@ -121,6 +121,41 @@ function Revanches({ e }: { e: Estado }) {
   )
 }
 
+/** As regiões, em ordem. A que já é sua abre o jornal do dia em que caiu, menos a última: essa não saiu em nenhum. */
+function Regioes({ e }: { e: Estado }) {
+  // de quem nunca ouviu falar da pessoa, ela também só sabe quantos são
+  const comNome = REGIOES.filter((_, i) => i <= e.regioes || i < 4 || e.recordes[i] !== null)
+  const longe = QTD_REGIOES - comNome.length
+  return (
+    <section class="regioes" aria-label="Regiões">
+      <h3 class="faixa"><span>Regiões</span>{e.recordes[0] !== null && <span>{e.ciclo > 1 ? 'Seu recorde' : 'Tomada em'}</span>}</h3>
+      <ol>
+        {comNome.map((g, i) => {
+          const minha = i < e.regioes
+          const saiu = minha && !naCasaDela(i)
+          const marca = e.recordes[i]
+          const linha = (
+            <>
+              <Sprite nome={minha ? 'pino_conquistada' : i === e.regioes ? 'pino_alvo' : 'pino_trancada'} escala={1} />
+              <span><strong>{fala(g.nome)}</strong><small>{g.lugar}</small></span>
+              <span>{marca !== null && duracao(marca)}</span>
+              {saiu && <><Sprite nome="i_jornal" escala={2} /><span class="so-leitor">Abrir o jornal</span></>}
+            </>
+          )
+          return (
+            <li key={g.id}>
+              {saiu
+                ? <button type="button" class="regiao" onClick={(ev) => { soltar(ev); app.jogo.abrirEdicao(i) }}>{linha}</button>
+                : <p class={i > e.regioes ? 'regiao regiao-longe' : 'regiao'}>{linha}</p>}
+            </li>
+          )
+        })}
+        {longe > 0 && <li><p class="regiao regiao-longe regiao-resto"><Sprite nome="pino_trancada" escala={1} /> <span>{longe > 1 ? `Mais ${longe} lugares ainda não ouviram falar de você` : 'Mais um lugar ainda não ouviu falar de você'}</span></p></li>}
+      </ol>
+    </section>
+  )
+}
+
 export function Mundo() {
   useTique('lento')
   const e = app.jogo.e
@@ -134,22 +169,7 @@ export function Mundo() {
         <figcaption><span>{NOME_ATO[ato]}</span><span>{tomadas} de 4</span></figcaption>
       </figure>
       <Revanches e={e} />
-      <ol class="regioes" aria-label="Regiões">
-        {REGIOES.map((g, i) => {
-          const minha = i < e.regioes
-          const agora = i === e.regioes
-          const visivel = minha || agora || i < 4
-          const marca = e.recordes[i]
-          return (
-            <li key={g.id} class={minha ? 'minha' : agora ? 'agora' : ''}>
-              <Sprite nome={minha ? 'pino_conquistada' : agora ? 'pino_alvo' : 'pino_trancada'} escala={1} />
-              <span><strong>{visivel ? fala(g.nome) : 'Ainda não ouviu falar de você'}</strong><small>{visivel ? g.lugar : ''}</small></span>
-              {marca !== null && <span class="recorde">{duracao(marca)}</span>}
-            </li>
-          )
-        })}
-      </ol>
-      {e.recordes[0] !== null && <p class="recorde-legenda">O tempo ao lado é {e.ciclo > 1 ? 'o do seu ciclo mais rápido até' : 'quanto você levou até tomar'} cada região.</p>}
+      <Regioes e={e} />
       <Botao tipo="claro" aoClicar={() => irPara('mais', 'cartao')}>Mandar o cartão no grupo</Botao>
     </div>
   )

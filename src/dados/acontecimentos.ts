@@ -26,7 +26,7 @@ export const JUCA = {
   chamadas: ['Psiu! Tenho um negócio.', 'Só hoje. Amanhã eu mudo de rua.', 'É original. Original de onde, não me pergunta.', 'Pra você eu faço.'],
   /** a única conta que a pessoa precisa saber antes de aceitar */
   conta: 'O dinheiro volta quatro vezes maior, ou não volta.',
-  aceitar: 'Fechado',
+  aceitar: 'Topo',
   recusar: 'Hoje não',
   recusado: 'Depois não diga que eu não ofereci.',
   /** quem enxerga vê a gota na testa dele */

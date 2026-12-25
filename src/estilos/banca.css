@@ -133,16 +133,18 @@
 
 /* quem caiu e quer mais fica numa vitrine igual à das skins */
 .revanches { display: grid; gap: 8px; }
-.revanches .faixa { margin: 0; padding: 0; }
+.mundo .faixa { margin: 0; padding: 0; }
 .revanches .cabides { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); padding: 0; }
 .revanches .cabide { align-content: end; height: 100%; }
 .cabide[aria-disabled='true'] .etiqueta { background: var(--preco-fora); color: var(--preco-fora-letra); }
 
-.regioes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); color: var(--letra-fraca); }
-.regioes li.minha, .regioes li.agora { color: var(--letra); }
-.regioes strong, .regioes small { display: block; }
-.regioes small { color: var(--letra-fraca); }
-.recorde-legenda { color: var(--letra-fraca); }
+/* o jornal tem coluna própria: com ele ou sem ele, os tempos ficam um embaixo do outro */
+.regiao { display: grid; grid-template-columns: auto 1fr auto 28px; align-items: center; gap: 12px; width: 100%; padding: 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
+.regiao-resto { grid-template-columns: auto 1fr; }
+.regioes .faixa { padding-right: 48px; }
+.regiao strong, .regiao small { display: block; }
+.regiao small, .regiao-longe { color: var(--letra-fraca); }
+@media (hover: hover) { button.regiao:hover { background: var(--parede-viva); } }
 
 /* ------------------------------------------------ skins e reformas */
 .skins { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 0; padding: 0 0 32px; }
