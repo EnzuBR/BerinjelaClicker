@@ -578,7 +578,7 @@ export class Fazenda {
     const [x, y] = this.ondeCaso(c.sprite, hw)
     const topo = boca(c.sprite, y)
     const bate = v.calmo ? 0 : Math.floor(t * 3) % 2
-    if (c.idade >= FALOU) balao(g, '!', x, topo - bate, hw, v.livre)
+    if (c.idade >= FALOU) v.part.baloes.push(balao(g, '!', x, topo - bate, hw, v.livre))
     else if (!this.espera(c, v)) v.part.baloes.push(balao(g, c.chamada, x, topo, hw, v.livre, 84))
     if (v.tecla) tecla(g, 'X', Math.min(x + 24, hw - 9), y - 16)
     else if (!viu(jogo.e, 'atendeu')) noMeio(g, 'i_clique', x + 15, y - 12 + bate * 2)
@@ -589,7 +589,7 @@ export class Fazenda {
     const [cx, cy] = this.celeiro(v)
     const { g, hw, t, cartao, calmo, tecla: teclado } = v
     const pulo = calmo ? 0 : Math.floor(t * 3) % 2
-    balao(g, '!', cx + 9, cy - 22 - pulo, hw, cartao + 1 - pulo, 104, { aviso: true })
+    v.part.baloes.push(balao(g, '!', cx + 9, cy - 22 - pulo, hw, cartao + 1 - pulo, 104, { aviso: true }))
     if (teclado) tecla(g, 'X', Math.min(cx + 23, hw - 7), Math.max(cartao + 9, cy - 33))
   }
 
@@ -922,7 +922,7 @@ export class Fazenda {
       g.scale(cresce, cresce)
       chapado(g, 'dourada', '#fff6b8', -q[6] / 2, -q[7] / 2)
       g.restore()
-    } else desenhar(g, 'dourada', x - q[6] / 2, y - q[7] / 2)
+    } else comBorda(g, 'dourada', x, y)
     if (v.tecla) tecla(g, 'X', x + 20, y)
   }
 }

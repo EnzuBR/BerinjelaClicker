@@ -211,7 +211,7 @@ export function App() {
   const { jogo } = app
   const e = jogo.e
   const c = jogo.cena
-  const coberto = jogo.noTitulo || ui.outraAba || (c !== undefined && c.tipo !== 'dialogo')
+  const coberto = jogo.noTitulo || ui.outraAba || c !== undefined
   const conversando = !jogo.noTitulo && c?.tipo === 'dialogo'
   /** conversa na horta mesmo: a fazenda volta pra frente de qualquer página */
   const prosa = !jogo.noTitulo && c?.tipo === 'prosa'

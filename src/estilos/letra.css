@@ -159,7 +159,6 @@
   @media (max-height: 520px) and (orientation: landscape) {
     .cartaz-piada { display: none; }
     .folha > h2 { padding-left: 140px; font-size: 30px; }
-    @media (min-height: 261px) { .fala { font-size: 30px; line-height: 30px; } }
     /* sem o toldo aparece uma construção. O som continua em Mais */
     .toldo, .fila-pontos:not([hidden]) { display: none; }
     .gavetas .gaveta-som { display: block; }

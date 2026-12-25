@@ -349,6 +349,20 @@ function Balanca({ agora, texto }: { agora: Estado; texto: Estado }) {
   )
 }
 
+/** Quem passou o dedo aqui pra rolar a página não queria mexer no som: o navegador toma o gesto pra ele, e o volume volta pra onde estava. */
+function Volume({ nome, valor, aoMudar, aoSoltar }: { nome: string; valor: number; aoMudar: (v: number) => void; aoSoltar?: () => void }) {
+  const antes = useRef(valor)
+  return (
+    <label>
+      {nome}
+      <input
+        type="range" min={0} max={1} step={0.05} value={valor} onInput={(ev) => aoMudar(Number(ev.currentTarget.value))} onChange={aoSoltar}
+        onPointerDown={() => { antes.current = valor }} onPointerCancel={() => aoMudar(antes.current)}
+      />
+    </label>
+  )
+}
+
 function Opcoes() {
   const { jogo, som } = app
   const o = jogo.e.opcoes
@@ -395,8 +409,8 @@ function Opcoes() {
   }
   return (
     <div class="opcoes">
-      <label>Música<input type="range" min={0} max={1} step={0.05} value={o.musica} onInput={(ev) => mexer({ musica: Number(ev.currentTarget.value) })} /></label>
-      <label>Efeitos<input type="range" min={0} max={1} step={0.05} value={o.efeitos} onInput={(ev) => mexer({ efeitos: Number(ev.currentTarget.value) })} onChange={() => som.efeito('comprar')} /></label>
+      <Volume nome="Música" valor={o.musica} aoMudar={(musica) => mexer({ musica })} />
+      <Volume nome="Efeitos" valor={o.efeitos} aoMudar={(efeitos) => mexer({ efeitos })} aoSoltar={() => som.efeito('comprar')} />
       <label class="marcar"><input type="checkbox" checked={letraGrande()} onChange={(ev) => mexer({ letraGrande: ev.currentTarget.checked })} />Letra grande</label>
       <label class="marcar"><input type="checkbox" checked={o.numeros} onChange={(ev) => mexer({ numeros: ev.currentTarget.checked })} />Mostrar quanto cada clique rendeu</label>
       <label class="marcar"><input type="checkbox" checked={o.tremer && !calmo()} disabled={calmo()} onChange={(ev) => mexer({ tremer: ev.currentTarget.checked })} />Tremer a tela nas pancadas{calmo() && '. Seu aparelho pediu menos movimento, então ela fica quieta.'}</label>

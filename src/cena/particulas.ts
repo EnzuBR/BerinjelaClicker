@@ -112,7 +112,7 @@ export class Particulas {
   numero(s: string, x: number, y: number, cor = '#ffffff', { total = 0.9, sobe = SOBE, coluna = false }: { total?: number; sobe?: number; coluna?: boolean } = {}): void {
     const palavra = sobe < SOBE
     const w = letreiro(s, { cor }).width
-    const beira = Math.max(0, this.hw - w / 2)
+    const beira = Math.max(0, this.hw - w / 2 - 2)
     const cabe = (v: number): number => Math.max(-beira, Math.min(beira, v))
     x = cabe(x)
     const caixa = (a: number, b: number): Caixa => ({ x0: a - w / 2, x1: a + w / 2, y0: b, y1: b + LINHA })

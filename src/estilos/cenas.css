@@ -47,8 +47,8 @@
 
 /* ------------------------------------------------ conversa: a caixa fica embaixo do palco */
 .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 176px; }
-.conversa { position: fixed; inset: 0; z-index: 15; display: grid; grid-template-columns: minmax(0, 1fr) var(--painel-largura); cursor: pointer; }
-.conversa .pular { right: calc(var(--painel-largura) + 16px + env(safe-area-inset-right)); }
+/* só a cena passa a fala: a banca do lado está esperando, e o dedo que cai nela não perde uma linha */
+.conversa { position: fixed; inset: 0 calc(var(--painel-largura) + env(safe-area-inset-right)) 0 0; z-index: 15; display: grid; grid-template-columns: minmax(0, 1fr); cursor: pointer; }
 .fala { position: relative; align-self: end; display: grid; align-content: center; justify-items: start; height: 176px; padding: 20px max(24px, calc(50% - 380px)) 16px; background: #231c35; border-top: 4px solid #3f3359; color: #fff6dc; font-size: 30px; line-height: 32px; }
 .fala-nome { position: absolute; top: -24px; left: max(24px, calc(50% - 380px)); padding: 0 16px 6px; border: 4px solid transparent; border-image: var(--quadro) 4 stretch; background: #ffe14d; background-clip: padding-box; color: #b8152f; }
 .fala-beri .fala-nome { background-color: var(--marca); color: #fff; }
@@ -145,6 +145,8 @@
   .titulo-clicker { font-size: 50px; }
   .legenda { min-height: 200px; font-size: 30px; line-height: 32px; }
   .ato h2 { font-size: 80px; line-height: 64px; }
+  /* aqui a banca fica embaixo, e o dedo já está lá: vale a tela inteira */
+  .conversa { right: 0; }
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 208px; }
   .fala { height: 208px; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
   .fala-nome { left: 16px; }
@@ -174,7 +176,7 @@
   .jornal-corpo canvas { width: 300px; height: 184px; }
 }
 @media (max-width: 899px) and (orientation: portrait), (max-width: 799px), (max-height: 640px) {
-  .conversa { grid-template-columns: minmax(0, 1fr); }
+  .conversa:not(.prosa) { right: 0; }
   .conversa:not(.prosa) .pular { right: calc(12px + env(safe-area-inset-right)); }
 }
 @media (max-width: 379px) {
@@ -221,7 +223,7 @@
   /* a altura fica pro desenho */
   .legenda { gap: 4px; min-height: 104px; padding: 12px 24px calc(8px + env(safe-area-inset-bottom)); font-size: 30px; line-height: 30px; }
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 132px; }
-  .fala { height: 132px; padding: 16px 24px 12px; font-size: 20px; line-height: 24px; }
+  .fala { height: 132px; padding: 16px 24px 12px; line-height: 30px; }
   .fala-nome { left: 16px; }
   /* mapa de um lado, prêmio do outro */
   .conquista-cartao { grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; width: min(760px, 100%); }
@@ -231,8 +233,8 @@
   .conquista .ganhos li { font-size: 20px; line-height: 24px; }
   .conquista, .banca-de-jornal, .placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 12px; }
   /* nome e edição numa linha, a foto de um lado e a notícia inteira do outro */
-  .jornal { display: grid; grid-template: auto auto auto auto 1fr / 240px minmax(0, 1fr); align-items: start; column-gap: 20px; width: min(760px, 100%); padding-top: 8px; }
-  .jornal header, .jornal .pe { grid-column: 1 / -1; }
+  .jornal { display: grid; grid-template: auto auto auto auto 1fr auto auto / 240px minmax(0, 1fr); align-items: start; column-gap: 20px; width: min(760px, 100%); padding-top: 8px; }
+  .jornal header { grid-column: 1 / -1; }
   .jornal header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 16px; padding-bottom: 4px; }
   .jornal header h2 { font-size: 36px; line-height: 32px; }
   .jornal-moderno header h2 { font-size: 30px; }
@@ -242,10 +244,15 @@
   .jornal-corpo { display: contents; }
   .jornal-corpo figure { grid-area: 2 / 1 / span 4; margin-top: 12px; }
   .jornal-corpo canvas { width: 240px; height: auto; }
-  .jornal-rever { grid-column: 1 / -1; justify-self: start; margin: 0; }
+  .jornal-rever { grid-area: 6 / 1 / 7 / -1; justify-self: start; margin: 0; }
   .jornal-corpo p { grid-column: 2; margin-top: 8px; }
-  .jornal aside { grid-column: 2; align-self: start; margin-top: 12px; }
-  .jornal .pe { margin-top: 12px; }
+  .jornal aside { grid-area: 5 / 2; align-self: start; margin-top: 12px; }
+  .jornal .pe { grid-area: 7 / 1 / 8 / -1; align-self: stretch; align-content: center; margin-top: 12px; }
+  /* embaixo da notícia o classificado nascia escondido atrás dos botões. Ele vai pro pé da página, do lado deles, que é onde jornal põe anúncio */
+  @media (min-width: 640px) {
+    :root:not([data-letra-grande]) .jornal aside { grid-area: 7 / 2; position: sticky; bottom: calc(8px - var(--borda)); z-index: 1; align-self: stretch; align-content: center; margin: 20px 0 8px 40px; padding: 0 0 0 16px; border-width: 0 0 0 4px; }
+    :root:not([data-letra-grande]) .jornal aside strong { display: inline; }
+  }
   .placa { gap: 12px; padding-top: 12px; }
   .placa ol { gap: 8px; font-size: 20px; line-height: 24px; }
   .bilhete { gap: 12px; padding-block: 12px 16px; }
@@ -278,6 +285,6 @@
 }
 @media (max-height: 260px) and (orientation: landscape) {
   .em-conversa .palco { grid-template-rows: minmax(0, 1fr) 88px; }
-  .fala { height: 88px; padding: 16px 24px 8px; }
+  .fala { height: 88px; padding: 16px 24px 8px; font-size: 20px; line-height: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .cortina, .seguir-pronto { animation: none; } }
