@@ -456,19 +456,18 @@ def feira():
         t.ret(x + 2, 74, 90, 50, "#5a4660")
         for xx in (x + 2, x + 90):
             t.ret(xx, 70, 2, 54, "#8a7a90")
+        t.ret(x, 76, 95, 14, misturar(a, "#ffffff", 0.35)), t.ret(x, 89, 95, 1, misturar(a, "#40204a", 0.25))  # a saia, onde vai o pregao
         toldo(t, x - 2, 62, 99, a, b)
         for i in range(4):  # caixotes de fruta
             c, cl = frutas[(i + k * 2) % 5]
             for j in range(5):
                 t.eli(x + 5 + i * 22 + j * 4, 94 - (j % 2) * 2, x + 9 + i * 22 + j * 4, 100, c), t.px(x + 6 + i * 22 + j * 4, 95 - (j % 2) * 2, cl)
             caixote(t, x + 4 + i * 22, 98, 21, 9, "#c08a5a")
-            t.ret(x + 9 + i * 22, 82, 11, 8, "#ffe36b"), t.ret(x + 11 + i * 22, 84, 7, 1, "#d8394a"), t.ret(x + 11 + i * 22, 86, 4, 2, "#231c35")
+            t.ret(x + 9 + i * 22, 99, 11, 7, "#ffe36b"), t.ret(x + 11 + i * 22, 101, 7, 1, "#d8394a"), t.ret(x + 11 + i * 22, 103, 4, 2, "#231c35")
         t.ret(x, 107, 95, 17, misturar(a, "#ffffff", 0.35))
         for i in range(0, 95, 6):
             t.ret(x + i, 107, 1, 17, misturar(a, "#ffffff", 0.15))
         t.ret(x, 107, 95, 1, "#ffffff")
-    escrever(t, 160, 110, "MOÇA BONITA NÃO PAGA", "#ffffff", meio=True)
-    escrever(t, 58, 110, "3 POR 5", "#ffffff", meio=True), escrever(t, 266, 110, "PROVA AÍ", "#ffffff", meio=True)
     chao(t, 124, ["#8f8a9c", "#a09bad", "#aea9ba"], 9, 90, "#87829a")
     rng = np.random.default_rng(4)
     for _ in range(26):  # folha de alface no chao
@@ -511,13 +510,9 @@ def boteco():
             x = 98 + i * 6
             t.ret(x, y + 12 - h, 4, h, c), t.ret(x + 1, y + 9 - h, 2, 3, c), t.ret(x, y + 15 - h, 1, h - 4, misturar(c, "#ffffff", 0.45)), t.ret(x, y + 7, 4, 3, "#fff6e0")
         t.ret(94, y + 12, 136, 3, "#8a5742"), t.ret(94, y + 12, 136, 1, "#b57a52")
-    # neon
-    t.ret(132, 8, 56, 17, "#4a3050"), escrever(t, 161, 9, "BAR", "#ff7ac0", "#a83a78", 2, True)
-    # tv com o jogo
-    t.ret(38, 20, 44, 30, "#2b2a3d"), t.ret(41, 23, 38, 22, "#57a85a"), t.ret(59, 23, 1, 22, "#dff4d8"), t.ret(52, 30, 15, 1, "#dff4d8"), t.ret(48, 32, 2, 3, "#ffe36b"), t.ret(68, 35, 2, 3, "#8a6bdb"), t.px(57, 38, "#ffffff")
-    escrever(t, 42, 36, "7 A 1", "#ffffff")
-    # cartaz e relogio
-    caixote(t, 246, 18, 30, 40, "#d8394a"), escrever(t, 261, 19, "FIADO", "#ffffff", meio=True), escrever(t, 261, 28, "SÓ", "#ffe36b", meio=True), escrever(t, 261, 36, "AMA-", "#ffffff", meio=True), escrever(t, 261, 45, "NHÃ", "#ffffff", meio=True)
+    # relogio parado na hora de abrir e flamula do time do bairro
+    t.eli(243, 36, 261, 54, "#7a4a48"), t.eli(245, 38, 259, 52, "#fff6e0"), t.lin(252, 45, 252, 40, "#231c35"), t.lin(252, 45, 256, 45, "#231c35")
+    t.ret(277, 30, 27, 2, "#8a5742"), t.pol([(279, 32), (301, 32), (290, 60)], "#2f7a5c"), t.pol([(284, 32), (296, 32), (290, 48)], "#fff6e0"), t.ret(289, 36, 3, 4, "#d8394a")
     # balcao com estufa de salgado
     t.ret(80, 92, 166, 4, "#c8ccd8"), t.ret(80, 92, 166, 1, "#ffffff"), t.ret(82, 96, 162, 28, "#8a5742")
     for x in range(82, 244, 18):
@@ -582,9 +577,7 @@ def academia():
     t.ret(0, 0, L, 124, "#454a60"), t.ret(0, 0, L, 12, "#343848")
     for x in range(8, L, 44):  # luminarias
         t.ret(x, 8, 30, 4, "#fffbe0"), facho(t, x + 15, 12, x + 15, 26, 60, "#6a7088", 0.25, 14)
-    t.ret(0, 24, L, 38, "#f2bd36"), t.ret(0, 24, L, 2, "#ffe36b"), t.ret(0, 60, L, 2, "#c98a22")
-    # em duas linhas, porque no celular so aparece a faixa do meio
-    escrever(t, 160, 24, "SEM DOR,", "#2b2a3d", esc=2, meio=True), escrever(t, 160, 43, "SEM GRÃO", "#2b2a3d", esc=2, meio=True)
+    t.ret(0, 52, L, 8, "#f2bd36"), t.ret(0, 52, L, 1, "#ffe36b"), t.ret(0, 59, L, 1, "#c98a22")
     # espelhos
     for x in (6, 84, 162, 240):
         t.ret(x, 64, 74, 46, "#8fa4bc"), t.ret(x + 1, 65, 72, 44, "#a9c0d4")
@@ -623,8 +616,6 @@ def estudio():
     fogo = uniao(*[t.curva((x, 74), (x + v, 74 - h * 0.5), (x - v * 0.4, 74 - h), 5.6, 0.7) for x, h, v in ((134, 22, -4), (146, 34, 4), (160, 42, -4), (174, 33, 4), (186, 21, -3))])
     t.peca(fogo, ["#d8394a", "#ea6a2c", "#ffb84a"], linha=False, volume=0.7, giros=90)
     t.peca(t.caixa(134, 66, 186, 92, 6), ["#8a2f44", "#d8394a", "#f46a5c"], linha=False, giros=90), t.ret(130, 64, 60, 4, "#ffd4c0"), t.ret(124, 70, 10, 4, "#2b2a3d"), t.ret(186, 70, 10, 4, "#2b2a3d")
-    escrever(t, 160, 70, "PANELA", "#ffffff", "#5a1530", meio=True), escrever(t, 160, 79, "QUENTE", "#ffe36b", "#5a1530", meio=True)
-    t.ret(244, 26, 40, 12, "#d8394a"), t.ret(248, 30, 3, 3, "#ffffff"), escrever(t, 268, 27, "AO VIVO", "#ffffff", meio=True)
     # plateia
     rng = np.random.default_rng(6)
     for j, y in enumerate((96, 105, 114)):
@@ -673,7 +664,6 @@ def agro():
     pintar(t, (ys >= 126) & (np.abs(xs - M) < 88 + (ys - 126) * 1.4), "#b0683f"), pintar(t, (ys >= 126) & (np.abs(xs - M) < 88 + (ys - 126) * 1.4) & ((xs // 3 + ys * 3) % 17 == 0), "#c98058")
     pintar(t, (ys >= 126) & (np.abs(np.abs(xs - M) - (88 + (ys - 126) * 1.4)) < 2), "#8a4a30")
     t.ret(120, 100, 80, 3, "#6a4030"), t.ret(122, 84, 4, 42, "#6a4030"), t.ret(194, 84, 4, 42, "#6a4030"), t.ret(118, 80, 84, 15, "#8a5742"), t.ret(118, 80, 84, 2, "#b57a52")
-    escrever(t, 160, 83, "FAZENDA INFINITA", "#ffe8c0", meio=True)
     return t
 
 
@@ -737,19 +727,12 @@ def fritopolis():
     t.pol([(69, 30), (80, 30), (78, 20), (71, 20)], "#d8394a")
     for i in range(4):
         t.ret(71 + i * 2, 13 + (i % 2) * 2, 1, 8, "#ffe36b")
-    # letreiros
-    t.ret(152, 58, 3, 50, "#4a3a68"), t.ret(170, 58, 3, 50, "#4a3a68")
-    t.ret(156, 60, 14, 1, "#4a3a68")
-    t.ret(124, 22, 78, 38, "#ffe36b"), t.ret(126, 24, 74, 34, "#d8394a"), escrever(t, 163, 24, "FRITO", "#ffe36b", "#8a1f34", 2, True), escrever(t, 163, 40, "24H FRITANDO", "#ffffff", meio=True), escrever(t, 163, 50, "ATÉ SALADA", "#ffd4c0", meio=True)
-    for x in range(124, 202, 5):
-        t.px(x, 22, "#ffffff"), t.px(x + 2, 59, "#ffffff")
     t.ret(252, 48, 3, 60, "#4a3a68"), t.eli(236, 24, 272, 50, "#ea8a2c"), t.ret(236, 37, 37, 4, "#7cc25a"), t.ret(236, 41, 37, 5, "#7a3418"), t.ret(238, 34, 33, 3, "#ffb84a"), t.ret(246, 28, 2, 1, "#fff6d8"), t.ret(256, 27, 2, 1, "#fff6d8")
     # lanchonete
     t.ret(92, 86, 136, 36, "#e8ddd0"), t.ret(88, 78, 144, 10, "#d8394a"), t.ret(88, 78, 144, 2, "#ff7a6a"), t.ret(92, 88, 136, 2, "#b8a8a8")
     for x in (98, 124, 172, 198):
         t.ret(x, 93, 23, 20, "#ffd890"), t.ret(x, 93, 23, 2, "#fff4c8"), t.ret(x + 11, 93, 1, 20, "#b08a68")
     t.ret(150, 93, 19, 29, "#7a5a68"), t.ret(152, 95, 15, 27, "#ffe8b0"), t.ret(159, 95, 1, 27, "#7a5a68")
-    escrever(t, 160, 80, "COMBO NÚMERO 1", "#ffffff", meio=True)
     chao(t, 120, ["#2e2848", "#3a3258", "#463c66"], 12, 90, "#4e4470")
     xs, ys = grade()
     d = ys - 120
@@ -819,7 +802,6 @@ def cupula():
             a = np.deg2rad(35 + i * 14)
             x, y = 160 + s * np.sin(a) * 39, 48 + np.cos(a) * 39
             t.eli(int(x) - 2, int(y) - 1, int(x) + 2, int(y) + 1, "#f0c060")
-    escrever(t, 160, 86, "NAÇÕES FAMINTAS", "#ffe8a8", "#1f5a54", meio=True)
     # bandeiras de cada lado
     pares = [("#d8394a", "#ffffff"), ("#3f78c8", "#ffe36b"), ("#4aa75f", "#ffffff"), ("#ea8a2c", "#2b2a3d"), ("#8a6bdb", "#ffe36b"), ("#ffffff", "#d8394a")]
     for i in range(6):
@@ -880,6 +862,131 @@ def jantar():
     for x in range(0, L, 8):
         t.eli(x, 167, x + 7, 174, "#dcd0ea")
     return t
+
+
+# ------------------------------------------------------------------ placas
+# Cada tela mostra um pedaco diferente do cenario, e letra pela metade chama mais atencao que o chefe. Entao nada que tem coisa escrita
+# e pintado nele: o palco (cena/placas.ts) poe cada uma onde ela cabe inteira.
+def letras(txt, c, sombra=None, esc=1):
+    """So a letra, sem fundo, no menor quadro em que ela cabe."""
+    t = Tela(int(FONTE.getlength(txt) + 4) * esc, 16 * esc)
+    escrever(t, esc, 2 * esc, txt, c, sombra, esc)
+    ys, xs = np.where(t.a)
+    y0, x0 = ys.min(), xs.min()
+    s = Tela(int(xs.max() - x0) + 1, int(ys.max() - y0) + 1, 1)
+    s.rgb[1:-1, 1:-1], s.a[1:-1, 1:-1] = t.rgb[y0:y0 + s.h, x0:x0 + s.w], t.a[y0:y0 + s.h, x0:x0 + s.w]
+    return s
+
+
+def painel(w, h, linhas, fundo):
+    """Uma tabua de w x h com as linhas no meio. linhas = [(letra, y)]."""
+    t = Tela(w, h, 1)
+    fundo(t)
+    for l, y in linhas:
+        t.colar(l, (w - l.w) // 2, y)
+    return t
+
+
+def placa_fiado():
+    return painel(64, 25, [(letras("FIADO", "#ffffff"), 4), (letras("SÓ AMANHÃ", "#ffe36b"), 12)], lambda t: caixote(t, 0, 0, 64, 25, "#d8394a"))
+
+
+def placa_bar():
+    return painel(56, 17, [(letras("BAR", "#ff7ac0", "#a83a78", 2), 3)], lambda t: t.ret(0, 0, 56, 17, "#4a3050"))
+
+
+def placa_tv():
+    def fundo(t):
+        t.ret(0, 0, 40, 28, "#2b2a3d"), t.ret(3, 3, 34, 20, "#57a85a"), t.ret(20, 3, 1, 20, "#dff4d8")
+        t.ret(9, 6, 2, 3, "#ffe36b"), t.ret(15, 10, 2, 3, "#ffe36b"), t.ret(26, 5, 2, 3, "#ffffff"), t.ret(31, 9, 2, 3, "#ffffff"), t.px(23, 10, "#ffffff")
+        t.ret(3, 15, 34, 8, "#1f3d6a"), t.ret(17, 25, 6, 1, "#5a5f78"), t.ret(35, 25, 2, 1, "#ff5a5a")
+    return painel(40, 28, [(letras("7 A 1", "#ffffff"), 16)], fundo)
+
+
+def pano(t, w, h):
+    t.ret(0, 0, w, h, "#f2bd36"), t.ret(0, 0, w, 1, "#ffe36b"), t.ret(0, h - 2, w, 2, "#c98a22")
+    for x in (3, w - 5):
+        t.ret(x, 2, 2, 2, "#7a4a14")
+
+
+def faixa_grande():
+    return painel(110, 40, [(letras("SEM DOR,", "#2b2a3d", esc=2), 5), (letras("SEM GRÃO", "#2b2a3d", esc=2), 19)], lambda t: pano(t, 110, 40))
+
+
+def faixa_pequena():
+    return painel(100, 16, [(letras("SEM DOR, SEM GRÃO", "#2b2a3d"), 3)], lambda t: pano(t, 100, 16))
+
+
+def placa_ao_vivo():
+    return painel(42, 12, [], lambda t: (t.ret(0, 0, 42, 12, "#d8394a"), t.ret(0, 0, 42, 1, "#ff7a6a"), t.ret(4, 5, 3, 3, "#ffffff"), t.colar(letras("AO VIVO", "#ffffff"), 10, 4)))
+
+
+def lampadas(t, w, h):
+    t.ret(0, 0, w, h, "#ffe36b"), t.ret(2, 2, w - 4, h - 4, "#d8394a")
+    for x in range(0, w, 5):
+        t.px(x, 0, "#ffffff"), t.px(min(x + 2, w - 1), h - 1, "#ffffff")
+
+
+def letreiro_grande():
+    return painel(78, 38, [(letras("FRITO", "#ffe36b", "#8a1f34", 2), 4), (letras("24H FRITANDO", "#ffffff"), 18), (letras("ATÉ SALADA", "#ffd4c0"), 25)], lambda t: lampadas(t, 78, 38))
+
+
+def letreiro_pequeno():
+    return painel(64, 19, [(letras("FRITO", "#ffe36b", "#8a1f34", 2), 4)], lambda t: lampadas(t, 64, 19))
+
+
+def panela_quente():
+    t = Tela(40, 19, 1)
+    for l, y in ((letras("PANELA", "#ffffff", "#5a1530"), 0), (letras("QUENTE", "#ffe36b", "#5a1530"), 9)):
+        t.colar(l, (40 - l.w) // 2, y)
+    return t
+
+
+DESENHOS = {
+    "placa_moca": lambda: letras("MOÇA BONITA NÃO PAGA", "#ffffff"), "placa_3por5": lambda: letras("3 POR 5", "#ffffff"), "placa_prova": lambda: letras("PROVA AÍ", "#ffffff"),
+    "placa_bar": placa_bar, "placa_fiado": placa_fiado, "placa_tv": placa_tv, "placa_dor": faixa_grande, "placa_dor_p": faixa_pequena, "placa_ao_vivo": placa_ao_vivo, "placa_panela": panela_quente,
+    "placa_infinita": lambda: letras("FAZENDA INFINITA", "#ffe8c0"), "placa_frito": letreiro_grande, "placa_frito_p": letreiro_pequeno, "placa_combo": lambda: letras("COMBO NÚMERO 1", "#ffffff"),
+    "placa_nacoes": lambda: letras("NAÇÕES FAMINTAS", "#ffe8a8", "#1f5a54"),
+}
+
+
+def meio(x):
+    """Pra placa que so fica centrada em x."""
+    return lambda t: x - t.w // 2
+
+
+CORDA, POSTE = "#7a6a5a", "#3c3a48"
+#: Por cenario, uma lista de placas, e de cada uma as versoes da maior pra menor: nome, x e y do canto de cima (onde ela gosta de ficar, e de onde
+#: ate onde pode ir) e os fios (a que distancia do canto, a cor e ate que altura vao: acima dela e corda, abaixo e poste).
+PLACAS = {
+    "feira": [[("placa_moca", meio(160), 80)], [("placa_3por5", (43, 11, 74), 114)], [("placa_prova", (248, 221, 275), 111)]],
+    "boteco": [[("placa_bar", meio(160), (8, 8, 12))], [("placa_tv", (42, 4, 62), (20, 12, 68))], [("placa_fiado", (128, 114, 142), (36, 30, 68), (1, 62), CORDA, 10)]],
+    "academia": [[("placa_dor", meio(160), (24, 16, 50), (4, 105), CORDA, 12), ("placa_dor_p", (110, 98, 122), (62, 30, 84), (4, 95), CORDA, 12)]],
+    "estudio": [[("placa_panela", meio(160), 72)], [("placa_ao_vivo", (42, 4, 104), (28, 24, 70), (5, 36), "#14102c", 11)]],
+    "agro": [[("placa_infinita", meio(160), 85)]],
+    "fritopolis": [[("placa_frito", (124, 118, 130), (22, 14, 39), (28, 29, 30, 46, 47, 48), POSTE, 78), ("placa_frito_p", (131, 120, 142), (40, 14, 57), (21, 22, 23, 39, 40, 41), POSTE, 78)], [("placa_combo", meio(160), 79)]],
+    "cupula": [[("placa_nacoes", meio(160), 88)]],
+}
+
+
+def placas():
+    return {n: f() for n, f in DESENHOS.items()}
+
+
+def onde_ficam(desenhos):
+    """A tabela que o palco le: tudo em numero, com o x de quem fica no meio ja calculado."""
+    tres = lambda v: list(v) if isinstance(v, tuple) else [v, v, v]
+    saida = {}
+    for cen, todas in PLACAS.items():
+        saida[cen] = []
+        for versoes in todas:
+            saida[cen].append([])
+            for nome, x, y, *fios in versoes:
+                v = {"desenho": nome, "x": tres(x(desenhos[nome]) if callable(x) else x), "y": tres(y)}
+                if fios:
+                    v["fios"] = [list(fios[0]), fios[1], fios[2]]
+                saida[cen][-1].append(v)
+    return saida
 
 
 CENARIOS = {

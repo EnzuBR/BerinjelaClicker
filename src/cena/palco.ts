@@ -15,6 +15,7 @@ import { Fazenda, type Toque } from './fazenda'
 import { filtrar, skinAtual } from './heroi'
 import { ALTURA_CENA, emPe, fundoDaHorta, medirTela, mirar, montarFundo } from './janela'
 import { Particulas } from './particulas'
+import { Placas, type Caixa } from './placas'
 import type { Visao } from './visao'
 
 /** em pixels de CSS, numa tela pequena (palco.css) */
@@ -47,6 +48,7 @@ export class Palco {
   readonly fazenda = new Fazenda()
   readonly batalha = new Batalha()
   readonly part = new Particulas()
+  private placas = new Placas()
   /** qual fala do diálogo está na tela, e quantas letras dela já saíram (a interface avança) */
   passoFala = 0
   letras = 0
@@ -56,6 +58,9 @@ export class Palco {
   /** até onde descem as barras da briga e o cartão da missão, em pixels de CSS */
   barras = 0
   cartao = 0
+  /** a largura das barras, e quanto o "Pular" da conversa toma do canto de cima: pro lado e pra baixo */
+  larguraBarras = 0
+  canto: [number, number] = [0, 0]
   /** quanto do palco a faixa do fim da briga tapa, em pixels de CSS */
   faixa = 0
   private g: Pincel
@@ -125,7 +130,10 @@ export class Palco {
     this.px = m.px
     this.placar = largo ? 0 : Math.ceil(ALTURA_PLACAR / m.px)
     this.folga = folga
-    if (mudou) this.fundo = null
+    if (mudou) {
+      this.fundo = null
+      this.placas.soltar()
+    }
     this.g.imageSmoothingEnabled = false
     return mudou
   }
@@ -142,6 +150,14 @@ export class Palco {
     // missão de três linhas desce mais do que o placar
     const livre = this.jogo.luta ? topo + Math.ceil(this.barras / this.px) : this.placar ? Math.max(topo + this.placar, cartao) : topo
     return { g: this.g, hw, topo, livre, cartao, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
+  }
+
+  /** O que a interface põe por cima da cena: as barras da briga ou o "Pular" da conversa. */
+  private tapado({ hw, topo, livre }: Visao): Caixa[] {
+    const { jogo, px } = this
+    if (!jogo.luta) return [{ x0: hw - Math.ceil(this.canto[0] / px), x1: hw + 1, y0: topo, y1: topo + Math.ceil(this.canto[1] / px) }]
+    const meia = Math.ceil(this.larguraBarras / 2 / px)
+    return jogo.resultado?.venceu ? [] : [{ x0: -meia, x1: meia, y0: topo, y1: livre }]
   }
 
   /** Quantas linhas a cena está acima do pé da tela. */
@@ -427,6 +443,9 @@ export class Palco {
     if (dx || dy) g.drawImage(this.fundo, dx, dy - sobe)
     mirar(g, w, h, dx, dy - this.erguida)
     const v = this.visao(dt)
+    // enquanto a cortina abre, a interface ainda está se arrumando: vale a primeira escolha feita depois dela
+    if (this.iris < 0.45) this.placas.soltar()
+    this.placas.pintar(g, nome, { x0: -v.hw, x1: w - v.hw, y0: v.topo, y1: ALTURA_CENA }, this.tapado(v))
     this.part.passar(dt)
     const c = jogo.cena
     const filtro = skinAtual(jogo.e.skin).filtro

@@ -1,0 +1,9 @@
+{
+  "feira": [[{"desenho":"placa_moca","x":[117,117,117],"y":[80,80,80]}],[{"desenho":"placa_3por5","x":[43,11,74],"y":[114,114,114]}],[{"desenho":"placa_prova","x":[248,221,275],"y":[111,111,111]}]],
+  "boteco": [[{"desenho":"placa_bar","x":[132,132,132],"y":[8,8,12]}],[{"desenho":"placa_tv","x":[42,4,62],"y":[20,12,68]}],[{"desenho":"placa_fiado","x":[128,114,142],"y":[36,30,68],"fios":[[1,62],"#7a6a5a",10]}]],
+  "academia": [[{"desenho":"placa_dor","x":[105,105,105],"y":[24,16,50],"fios":[[4,105],"#7a6a5a",12]},{"desenho":"placa_dor_p","x":[110,98,122],"y":[62,30,84],"fios":[[4,95],"#7a6a5a",12]}]],
+  "estudio": [[{"desenho":"placa_panela","x":[140,140,140],"y":[72,72,72]}],[{"desenho":"placa_ao_vivo","x":[42,4,104],"y":[28,24,70],"fios":[[5,36],"#14102c",11]}]],
+  "agro": [[{"desenho":"placa_infinita","x":[127,127,127],"y":[85,85,85]}]],
+  "fritopolis": [[{"desenho":"placa_frito","x":[124,118,130],"y":[22,14,39],"fios":[[28,29,30,46,47,48],"#3c3a48",78]},{"desenho":"placa_frito_p","x":[131,120,142],"y":[40,14,57],"fios":[[21,22,23,39,40,41],"#3c3a48",78]}],[{"desenho":"placa_combo","x":[129,129,129],"y":[79,79,79]}]],
+  "cupula": [[{"desenho":"placa_nacoes","x":[126,126,126],"y":[88,88,88]}]]
+}

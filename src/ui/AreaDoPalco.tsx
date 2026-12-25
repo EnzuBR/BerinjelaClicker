@@ -147,7 +147,9 @@ function LutaTopo() {
   // o palco escreve por baixo daqui e precisa saber onde as barras acabam
   useLayoutEffect(() => {
     const el = ref.current
-    if (el && app.palco) app.palco.barras = el.offsetTop + el.offsetHeight
+    if (!el || !app.palco) return
+    app.palco.barras = el.offsetTop + el.offsetHeight
+    app.palco.larguraBarras = el.offsetWidth
   }, [!l, innerWidth, innerHeight])
   // venceu: não sobrou ninguém pra ter barra. Perdeu: a barra parada mostra quanto faltava
   if (!l || calou(l) || jogo.resultado?.venceu) return null

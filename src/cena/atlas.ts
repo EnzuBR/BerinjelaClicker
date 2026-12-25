@@ -128,7 +128,7 @@ export const rampaDoPoder = (): [number, number, number][] =>
   RAMPA[legumeDoCiclo(Math.max(1, cicloPintado)).id].map((c) => [hex(c) >> 16, (hex(c) >> 8) & 255, hex(c) & 255])
 
 const GENTE = /^(inimigo|neide|osvaldo|jair|gaston|kleber|jurado|agro|deputado|combo|nonna|fouet|visita)_/
-const DO_PODER = /^(c_|celeiro_|toldo_3|pe_|praga_|projetil_|i_berinjela|i_semente|p_petala|pino_conquistada|skin_cachecol|cadeira_cachecol|p_novelo)/
+const DO_PODER = /^(c_|celeiro_|toldo_3|placa_|pe_|praga_|projetil_|i_berinjela|i_semente|p_petala|pino_conquistada|skin_cachecol|cadeira_cachecol|p_novelo)/
 /** a casca que virou adubo e a farda que o espantalho herdou */
 const DE_QUEM_CAIU = /^c_(composteira|espantalho)/
 

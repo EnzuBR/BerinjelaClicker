@@ -1,6 +1,6 @@
 // Tudo que para o jogo pra contar história: abertura, conversas, conquista, jornal, placa, final e replantio.
 import type { ComponentChildren, RefObject } from 'preact'
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { montarCapa } from '../cena/capa'
 import { mandar } from '../cena/imagem'
 import { digitoDaRegiao } from '../cena/mapa'
@@ -177,7 +177,15 @@ function useFalas(falas: Fala[], altura: (f: Fala) => number) {
   return { f, d, ir }
 }
 
-const Pular = () => <button type="button" class="pular" onClick={(ev) => { ev.stopPropagation(); avancar() }}>Pular</button>
+function Pular() {
+  const ref = useRef<HTMLButtonElement>(null)
+  // o palco não pendura placa atrás dele
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && app.palco) app.palco.canto = [el.offsetWidth + 16, el.offsetTop + el.offsetHeight]
+  }, [innerWidth, innerHeight])
+  return <button type="button" class="pular" ref={ref} onClick={(ev) => { ev.stopPropagation(); avancar() }}>Pular</button>
+}
 
 function Dialogo({ cena }: { cena: Extract<Cena, { tipo: 'dialogo' }> }) {
   const { f, d, ir } = useFalas(cena.falas, (x) => VOZ[x.quem])

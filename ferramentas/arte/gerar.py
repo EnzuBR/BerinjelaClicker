@@ -176,7 +176,8 @@ def main():
     (SAIDA / "mapas").mkdir(parents=True, exist_ok=True)
 
     q = beri.quadros()
-    quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **visitas.visitas(), **coisas.coisas()}
+    placas = cenarios.placas()
+    quadros = {**q, **gente.chefoes(), **inimigos.inimigos(), **visitas.visitas(), **coisas.coisas(), **placas}
     conferir_bordas(quadros)
     folha, tabela = empacotar(quadros)
     folha.save(SAIDA / "atlas.png", optimize=True)
@@ -184,6 +185,8 @@ def main():
     (SAIDA / "atlas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
     linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in bordas(quadros).items())
     (SAIDA / "bordas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
+    linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in cenarios.onde_ficam(placas).items())
+    (SAIDA / "placas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
     print(f"atlas: {len(tabela)} quadros, {folha.width}x{folha.height}, {(SAIDA / 'atlas.png').stat().st_size / 1024:.0f} KB")
 
     total = 0

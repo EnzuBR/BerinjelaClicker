@@ -88,13 +88,8 @@ function anoitecer(t: Tela, g: Pincel, y: number): void {
   }
 }
 
-/** O que tem coisa escrita perto da beirada, no desenho original: x, y, largura e altura. */
-const ESCRITOS: Record<string, [number, number, number, number][]> = {
-  feira: [[38, 108, 37, 16], [248, 108, 37, 16]],
-  boteco: [[41, 23, 38, 22], [246, 18, 30, 40]],
-  estudio: [[244, 26, 40, 12]],
-  fazenda_3b: [[157, 52, 13, 13]],
-}
+/** O que tem coisa escrita no desenho original: x, y, largura e altura. Nas brigas isso é das placas (placas.ts), e elas não se repetem. */
+const ESCRITOS: Record<string, [number, number, number, number][]> = { fazenda_3b: [[157, 52, 13, 13]] }
 
 /** O fundo da horta no ponto da história em que a pessoa está. Do Brasil em diante, a segunda revolução tem os dela. */
 export function fundoDaHorta({ ciclo, regioes }: Estado): string {
