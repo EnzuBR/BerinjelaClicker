@@ -40,7 +40,7 @@ function Lojas() {
 }
 
 /** `chega`: a peça que já está no provador quando a pessoa entra. `verbo`: o que se faz com o que é seu, e como fica depois. */
-function Loja({ araras, chega, verbo: [usar, emUso], nota }: { araras: { nome: string; pecas: Peca[] }[]; chega: () => string; verbo: [string, string]; nota?: string }) {
+function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { araras: { nome: string; pecas: Peca[] }[]; chega: () => string; verbo: [string, string]; nota?: string; obra?: boolean }) {
   const { e } = app.jogo
   const [id, setId] = useState(chega)
   const pecas = araras.flatMap((a) => a.pecas)
@@ -48,7 +48,7 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota }: { araras: { nome: s
   const falta = !p.tem && p.preco ? p.preco - e.gemas : 0
   return (
     <div class="skins">
-      <section class="provador" aria-label="Provador">
+      <section class={obra ? 'provador provador-obra' : 'provador'} aria-label="Provador">
         <div class="provador-palco">{p.desenho(4)}</div>
         <div class="provador-texto">
           <h3>{p.nome}</h3>
@@ -113,6 +113,8 @@ export function Skins() {
   )
 }
 
+/** Cinco listras de toldo: ele começa e acaba na mesma cor, e nenhuma sai pela metade. */
+const PANO = 40
 /** A obra do jeito que vai ficar. Na da banca vão os dois panos que trocam juntos: o de cima da loja e o da barraca lá da horta. */
 function amostra(g: Pincel, obra: Obra, id: string | null, ato: number): void {
   const tinta = { [obra]: id }
@@ -120,7 +122,13 @@ function amostra(g: Pincel, obra: Obra, id: string | null, ato: number): void {
   else if (obra === 'celeiro') noChao(g, comTinta(`celeiro_${ato}`, tinta), LADO / 2, LADO)
   else {
     noChao(g, comTinta('c_barraca', tinta), LADO / 2, LADO)
-    for (let x = 0; x < LADO; x += 16) desenhar(g, toldo(ato, tinta), x, 0)
+    const beira = (LADO - PANO + 1) / 2
+    g.save()
+    g.beginPath()
+    g.rect(beira, 0, PANO, 16)
+    g.clip()
+    for (let x = 0; x < PANO; x += 16) desenhar(g, toldo(ato, tinta), beira + x, 0)
+    g.restore()
   }
 }
 
@@ -145,6 +153,7 @@ export function Reformas() {
       }))}
       chega={() => reformaPraLevar(jogo.e)?.id ?? tinta.kombi ?? 'kombi'}
       verbo={['Usar', 'Em uso']}
+      obra
     />
   )
 }

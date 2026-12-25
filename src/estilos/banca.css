@@ -155,8 +155,11 @@
 /* a conta fica do lado do nome, e quando não cabe na linha ela desce e some */
 .lojas ~ section .faixa { justify-content: start; gap: 0 12px; }
 .lojas + section .faixa { --linha: 36px; flex-wrap: wrap; row-gap: 8px; height: var(--linha); padding-right: 176px; overflow: hidden; line-height: var(--linha); }
-.provador { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 188px 1fr; gap: 12px; align-items: center; padding: 8px 12px 8px 0; background: var(--parede); border-bottom: 4px solid var(--tabua); }
-.provador-palco { height: 188px; overflow: hidden; }
+.provador { --lado: 188px; position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: var(--lado) minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px 8px 0; background: var(--parede); border-bottom: 4px solid var(--tabua); }
+.provador-palco { height: var(--lado); overflow: hidden; }
+.provador-palco .retrato { width: var(--lado) !important; height: var(--lado) !important; }
+/* a skin tem folga dos lados no próprio desenho. A obra enche ele inteiro, então a folga é daqui */
+.provador-obra { --lado: 141px; padding-left: 12px; }
 .provador h3 { font-size: 40px; line-height: 36px; margin-bottom: 4px; }
 .provador .botao { margin-top: 12px; }
 .provador-como { margin-top: 8px; color: var(--letra-fraca); }
@@ -358,18 +361,14 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   }
   /* gruda por baixo do toldo, que tem 24px, e não atrás dele */
   .folha-topo { top: -24px; margin-top: -32px; padding-top: 32px; }
-  .provador { top: -24px; margin-top: -24px; padding-top: 32px; grid-template-columns: 141px 1fr; }
-  .provador-palco { height: 141px; }
-  .provador-palco .retrato { width: 141px !important; height: 141px !important; }
+  .provador { --lado: 141px; top: -24px; margin-top: -24px; padding-top: 32px; }
   .provador h3 { font-size: 30px; line-height: 30px; }
   .provador .botao { --folga: 12px; }
 }
 /* em pé e baixo: sem a piada os cartazes perdem uma linha, e quem ganha é a primeira prateleira. O provador encolhe pelo mesmo motivo */
 @media (max-height: 619px) and (orientation: portrait) {
   .cartaz-piada { display: none; }
-  .provador { grid-template-columns: 94px minmax(0, 1fr); }
-  .provador-palco { height: 94px; }
-  .provador-palco .retrato { width: 94px !important; height: 94px !important; }
+  .provador { --lado: 94px; }
   .provador p { line-height: 20px; }
   .provador .botao { min-height: 40px; margin-top: 8px; }
   .provador .botao + .provador-como { display: none; }
@@ -401,9 +400,7 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
 @media (max-height: 520px) {
   .proxima-dados, .veredito { order: 1; }
   .provador-nota { order: 1; }
-  .provador { grid-template-columns: 94px minmax(0, 1fr); padding-bottom: 4px; }
-  .provador-palco { height: 94px; }
-  .provador-palco .retrato { width: 94px !important; height: 94px !important; }
+  .provador { --lado: 94px; padding-bottom: 4px; }
   .provador h3 { margin: 0; font-size: 20px; line-height: 22px; }
   .provador p { line-height: 20px; }
   .provador .botao { min-height: 36px; margin-top: 4px; padding: 0 12px 4px; }
