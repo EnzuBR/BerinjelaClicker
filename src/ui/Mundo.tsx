@@ -65,7 +65,7 @@ function Proxima({ e }: { e: Estado }) {
         </ol>
       </div>
       <dl class="proxima-dados">
-        <div><dt>Resistência</dt><dd>{curto(vidaInimigo(e, e.regioes, e.etapa))}{cansou > 0 && <small aria-label={`, ${cansou}% a menos com o cerco`}> -{cansou}%</small>}</dd></div>
+        <div><dt>Resistência</dt><dd>{curto(vidaInimigo(e, e.regioes, e.etapa))}{cansou > 0 && <small>Cerco -{cansou}%</small>}</dd></div>
         <div><dt>Tempo</dt><dd>{(chefe ? g.tempo : TEMPO_ESCARAMUCA) + forca(e).tempoLuta}s</dd></div>
         {chefe && e.desafio?.regiao === e.regioes && <div class="desafio"><dt>Desafio</dt><dd>{e.desafio.segundos}s</dd></div>}
         <div><dt>Prêmio</dt><dd>{curto(premio.berinjelas)} <Sprite nome="i_berinjela" escala={1} /></dd></div>

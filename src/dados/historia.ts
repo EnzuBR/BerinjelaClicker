@@ -281,7 +281,7 @@ export const RECADOS: { id: string; texto: string; letreiro?: boolean; quando: (
   { id: 'mudinha', letreiro: true, texto: 'Uma mudinha. Toda horta começa com um copo roubado da cozinha.', quando: (e) => e.construcoes[0] >= 1 && e.contadores.cliques >= 60 },
   { id: 'trezentos', letreiro: true, texto: 'Trezentos cliques. Ninguém está contando. Só eu.', quando: (e) => e.contadores.cliques >= 300 },
   { id: 'perdeu', letreiro: true, texto: 'Perder faz parte. Contratar mais fazendeiro também.', quando: (e) => e.contadores.derrotas >= 1 },
-  { id: 'cerco', letreiro: true, texto: 'Cercamos a casa. Cada minuto tira 1% da resistência de quem está lá dentro.', quando: (e) => e.regioes < 12 && e.cerco >= 240 },
+  { id: 'cerco', letreiro: true, texto: 'Cercamos a casa. Cada minuto tira 1% da resistência de quem está lá dentro.', quando: (e) => e.regioes < 12 && e.contadores.batalhas > 0 && e.cerco >= 60 },
   { id: 'escapou', letreiro: true, texto: '{Aquela|Aquele} {dourada} era pra clicar.', quando: (e) => e.contadores.douradasPerdidas >= 1 },
   { id: 'vinte', letreiro: true, texto: 'Vinte minutos de jogo. Dava pra ter lavado a louça.', quando: (e) => e.contadores.tempo >= 1200 },
   { id: 'reformas', letreiro: true, texto: 'Contrataram um pintor. Ele aceita gema, reclama do preço da tinta e mora na aba Skins.', quando: reformasAbertas },

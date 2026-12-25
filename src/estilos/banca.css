@@ -118,6 +118,7 @@
 .proxima-dados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .proxima-dados dt { color: color-mix(in srgb, var(--cartaz-letra) 68%, var(--cartaz)); }
 .proxima-dados .desafio dd, .proxima-dados small { color: var(--cartaz-titulo); }
+.proxima-dados small { display: block; }
 .veredito { grid-column: 1 / -1; padding: 4px 12px 8px; background: #231c35; color: #fff6dc; }
 .veredito strong { margin-right: 8px; }
 .veredito-moleza strong { color: #7fe89a; }
