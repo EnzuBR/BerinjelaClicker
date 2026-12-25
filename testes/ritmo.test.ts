@@ -60,6 +60,11 @@ describe('ritmo da campanha', () => {
     // e nenhuma região vira parede
     lento.regioes.forEach((m, i) => expect(m.tempo - (i ? lento.regioes[i - 1].tempo : 0)).toBeLessThan(3.5 * HORA))
   })
+  it('quem nunca reparou que o cartaz chega com 75 e com 100 demora mais, e não o dobro', () => {
+    const distraido = simularCampanha({ semente: 7, repara: false }).estado
+    expect(distraido.regioes).toBe(12)
+    expect(distraido.tempoCiclo).toBeLessThan(partidas[0].estado.tempoCiclo * 1.6)
+  })
   it('quem é fera não passa voando', () => {
     const fera = simularCampanha({ semente: 7, naHorta: 7, perfil: FERA })
     expect(fera.regioes[0].tempo).toBeGreaterThan(6 * 60)

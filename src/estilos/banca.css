@@ -74,7 +74,7 @@
 .lotes > .lotes-saldo { display: flex; align-items: center; gap: 4px; margin: 0 auto 0 8px; color: var(--letra); }
 :is(.lotes, .lojas) button { position: relative; min-width: 44px; min-height: 36px; padding: 0 4px 4px; text-align: center; background: var(--tabua); color: #fff6dc; }
 .lotes button { flex: 0 1 60px; }
-.lotes .compradas { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 4px; background: var(--papel); color: #231c35; }
+:root .lotes .compradas { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 4px; background: var(--papel); color: #231c35; }
 [data-ato='3'] :is(.lotes, .lojas) button { background: #150c26; }
 :root :is(.lotes button[aria-pressed='true'], .lojas button[aria-current]) { background: var(--marca); color: #fff; box-shadow: inset 0 -4px var(--marca-escura); }
 
@@ -82,8 +82,8 @@
 .prateleiras { padding-bottom: 24px; }
 .item {
   display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 0 12px; width: 100%; min-height: 104px; padding: 12px 12px 24px;
-  /* a tábua da prateleira: brilho, madeira, sombra e o vão escuro */
-  background: linear-gradient(var(--tabua-luz) 0 4px, var(--tabua) 4px 12px, var(--tabua-sombra) 12px 16px) 0 100% / 100% 16px no-repeat, var(--parede);
+  /* a tábua da prateleira: brilho, madeira, sombra e o vão escuro. A quina dela acende até chegar o próximo cartaz da construção */
+  background: linear-gradient(var(--quina), var(--quina)) 0 calc(100% - 12px) / calc(var(--d, 0) * 100%) 4px no-repeat, linear-gradient(var(--tabua-luz) 0 4px, var(--tabua) 4px 12px, var(--tabua-sombra) 12px 16px) 0 100% / 100% 16px no-repeat, var(--parede);
   color: var(--letra);
 }
 .item-arte { grid-row: 1 / 3; align-self: end; justify-self: center; display: grid; place-items: end center; height: 80px; margin-bottom: -8px; }

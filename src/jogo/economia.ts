@@ -53,7 +53,10 @@ export function forca(e: Estado): Forca {
     const ef = MELHORIA.get(id)?.efeito
     if (!ef) continue
     switch (ef.tipo) {
-      case 'construcao': f.construcao[ef.qual] *= ef.vezes; break
+      case 'construcao':
+        f.construcao[ef.qual] *= ef.vezes
+        f.tudo *= ef.horta
+        break
       case 'sinergia': f.sinergia.push(ef); break
       case 'tudo': f.tudo *= ef.vezes; break
       case 'clique': f.clique *= ef.vezes; break

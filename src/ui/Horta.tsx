@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'preact'
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { CONSTRUCOES, fraseDa, regiaoPraLiberar } from '../dados/construcoes'
 import { chefeNaFrase } from '../dados/historia'
-import type { Melhoria } from '../dados/melhorias'
+import { subida, type Melhoria } from '../dados/melhorias'
 import { missaoAtual } from '../dados/missoes'
 import { comTinta } from '../dados/reformas'
 import * as eco from '../jogo/economia'
@@ -195,16 +195,17 @@ export function Horta() {
           const pode = !lotou && e.berinjelas >= custo
           const tem = e.construcoes[i]
           const fatia = soma > 0 ? partes[i] / soma : 0
+          const degrau = tem ? subida(i, tem) : null
           return (
             <li key={c.id}>
-              <button type="button" class={['item', c.volta && 'item-volta', tinha[i] && 'item-tinha'].filter(Boolean).join(' ')} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
+              <button type="button" class={['item', c.volta && 'item-volta', tinha[i] && 'item-tinha'].filter(Boolean).join(' ')} style={{ '--d': degrau?.quanto ?? 0 }} data-item={c.id} aria-disabled={!pode} title={lotou ? undefined : falta(custo, e.berinjelas, porSegundo)} onClick={(ev) => { soltar(ev); jogo.comprarConstrucao(i, ui.qtd) }}>
                 <span class="item-arte"><Sprite nome={comTinta(c.sprite, e.tinta)} escala={c.sprite === 'c_predio' ? 1.5 : 2} /></span>
                 <span class="item-texto">
                   <span class="item-nome">{fala(c.nome)}</span>
                   <span class="item-faz">{c.volta ? fala(c.volta.faz(Math.max(1, tem), f)) : tem ? <Rende n={partes[i]} fatia={fatia >= 0.01 && soma > partes[i] ? fatia : 0} /> : <>Rende <Rende n={c.producao * f.construcao[i] * f.tudo * eco.heranca(e)} /></>}</span>
                   <span class="item-frase">{fala(fraseDa(c, e))}</span>
                 </span>
-                <span class="item-qtd" aria-label={`Você tem ${tem}`}>{tem || ''}</span>
+                <span class="item-qtd" aria-label={`Você tem ${tem}${degrau ? `. Com ${degrau.ate} chega um cartaz novo` : ''}`}>{tem || ''}</span>
                 {lotou ? <span class="preco">Lotou</span> : <Preco custo={custo} tem={e.berinjelas} qtd={qtd} />}
               </button>
             </li>

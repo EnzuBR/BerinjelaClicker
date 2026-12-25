@@ -151,7 +151,7 @@ export interface Estado {
 }
 
 /** Sobe quando os preços mudam tanto que a colheita de antes não se compara com a de agora (salvar.ts, `pediaAntes`). */
-export const TABELA = 2
+export const TABELA = 3
 /** De quem ainda não brigou. */
 export const RITMO = 6
 /** Segundos até a dourada: a primeira da partida, e depois o intervalo entre uma e outra. */

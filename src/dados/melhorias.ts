@@ -3,7 +3,8 @@ import { CONSTRUCOES, CRESCIMENTO, indiceDa, NIVEIS } from './construcoes'
 import { bonito } from '../jogo/numeros'
 
 export type Efeito =
-  | { tipo: 'construcao'; qual: number; vezes: number }
+  /** `horta`: por quanto o nível alto multiplica o resto também */
+  | { tipo: 'construcao'; qual: number; vezes: number; horta: number }
   | { tipo: 'clique'; vezes: number }
   | { tipo: 'cliquePct'; soma: number }
   | { tipo: 'tudo'; vezes: number }
@@ -49,15 +50,15 @@ export const precoDoNivel = (custo: number, unidades: number): number => bonito(
 
 const deConstrucao: Melhoria[] = CONSTRUCOES.flatMap((c, i) =>
   c.niveis.map(([nome, piada], n): Melhoria => {
-    const { unidades, vezes, daHorta } = NIVEIS[n]
+    const { unidades, vezes, horta = 1 } = NIVEIS[n]
     return {
       id: `${c.id}_${n + 1}`,
       nome,
-      faz: daHorta ? aumenta(vezes) : `${c.plural} produzem ${vezes === 2 ? 'o dobro' : `${vezes} vezes mais`}`,
+      faz: vezes === 1 ? aumenta(horta) : `${c.plural} rendem ${vezes === 2 ? 'o dobro' : `${vezes}x mais`}${horta > 1 ? `, e a horta inteira, +${Math.round((horta - 1) * 100)}%` : ''}`,
       piada,
       icone: c.sprite,
       custo: precoDoNivel(c.custo, unidades),
-      efeito: daHorta ? { tipo: 'tudo', vezes } : { tipo: 'construcao', qual: i, vezes },
+      efeito: { tipo: 'construcao', qual: i, vezes, horta },
       exige: { construcao: [i, unidades] },
     }
   }),
@@ -77,14 +78,14 @@ const deClique: Melhoria[] = [
   clique('click_2', 'Click de Novo', 'Igual ao outro, com mais convicção.', 400, dobro, { melhoria: 'click_1', cliques: 100 }),
   clique('super_1', 'Super Click', 'O dedo sentiu o chamado.', 5400, pct(0.02), { regioes: 1 }),
   clique('click_3', 'Dedo Calejado', 'Aposentou o hidratante.', 8000, dobro, { melhoria: 'click_2', cliques: 400 }),
-  clique('super_2', 'Super Click Turbo', 'Vem com adesivo de chama.', 95000, pct(0.02), { regioes: 2, melhoria: 'super_1' }),
-  clique('click_4', 'Click com Dois Dedos', 'Tecnicamente permitido.', 6.4e5, pct(0.02), { melhoria: 'click_3', regioes: 3 }),
-  clique('super_3', 'Mouse Gamer', 'Tem luzinha. Clica igual.', 6.2e6, pct(0.02), { regioes: 4, melhoria: 'super_2' }),
-  clique('super_4', 'Super Click Mega Blaster', 'O nome custou mais que o clique.', 1.8e8, pct(0.02), { regioes: 5, melhoria: 'super_3' }),
-  clique('super_5', 'Tendinite Estratégica', 'O corpo avisa. A gente ignora.', 3.3e9, pct(0.02), { regioes: 6, melhoria: 'super_4' }),
-  clique('super_6', 'Click Constitucional', 'Direito de todos, dever do indicador.', 6.6e12, pct(0.02), { regioes: 8, melhoria: 'super_5' }),
-  clique('super_7', 'Click Global', 'Um dedo, sete fusos.', 3.7e14, pct(0.02), { regioes: 9, melhoria: 'super_6' }),
-  clique('super_8', 'Click Existencial', 'Você clica ou é clicado?', 4.8e18, pct(0.03), { regioes: 11, melhoria: 'super_7' }),
+  clique('super_2', 'Super Click Turbo', 'Vem com adesivo de chama.', 1e5, pct(0.02), { regioes: 2, melhoria: 'super_1' }),
+  clique('click_4', 'Click com Dois Dedos', 'Tecnicamente permitido.', 1.1e6, pct(0.02), { melhoria: 'click_3', regioes: 3 }),
+  clique('super_3', 'Mouse Gamer', 'Tem luzinha. Clica igual.', 1.1e7, pct(0.02), { regioes: 4, melhoria: 'super_2' }),
+  clique('super_4', 'Super Click Mega Blaster', 'O nome custou mais que o clique.', 2.8e8, pct(0.02), { regioes: 5, melhoria: 'super_3' }),
+  clique('super_5', 'Tendinite Estratégica', 'O corpo avisa. A gente ignora.', 6.8e9, pct(0.02), { regioes: 6, melhoria: 'super_4' }),
+  clique('super_6', 'Click Constitucional', 'Direito de todos, dever do indicador.', 7.5e13, pct(0.02), { regioes: 8, melhoria: 'super_5' }),
+  clique('super_7', 'Click Global', 'Um dedo, sete fusos.', 2.3e16, pct(0.02), { regioes: 9, melhoria: 'super_6' }),
+  clique('super_8', 'Click Existencial', 'Você clica ou é clicado?', 4e21, pct(0.03), { regioes: 11, melhoria: 'super_7' }),
 ]
 
 const pesticida = (n: number, piada: string, custo: number, regioes: number): Melhoria => ({
@@ -107,28 +108,28 @@ const turno = (n: number, nome: string, piada: string, icone: string, horas: num
 const daRaposa: Melhoria[] = [
   { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, vigia por 30min', piada: 'De cada quatro {ls}, três ficam com ela e uma com você.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia', horas: 0.5 }, exige: { construcao: [1, 1] } },
   turno(1, 'Marmita', 'Arroz, feijão e ovo. Ela chorou no ovo.', 'i_marmita', 1, 7300, 1),
-  turno(2, 'Garrafa Térmica', 'O café é de ontem. Ela também.', 'i_garrafa', 2, 9.6e5, 3),
-  turno(3, 'Lanterna', 'Ela ilumina o próprio rosto por baixo e se assusta.', 'i_lanterna', 4, 2.4e8, 5),
-  turno(4, 'Radinho de Pilha', 'Passa a noite discordando do comentarista.', 'i_radinho', 8, 1e13, 8),
+  turno(2, 'Garrafa Térmica', 'O café é de ontem. Ela também.', 'i_garrafa', 2, 1.6e6, 3),
+  turno(3, 'Lanterna', 'Ela ilumina o próprio rosto por baixo e se assusta.', 'i_lanterna', 4, 3.7e8, 5),
+  turno(4, 'Radinho de Pilha', 'Passa a noite discordando do comentarista.', 'i_radinho', 8, 1.2e14, 8),
 ]
 
 const gerais: Melhoria[] = [
   pesticida(1, 'Agora funciona de verdade.', 9700, 1),
-  pesticida(2, 'Os bichos escreveram uma carta.', 1.1e7, 4),
-  pesticida(3, 'A carta tinha pontos válidos.', 5.3e9, 6),
-  pesticida(4, 'Paramos de ler as cartas.', 1e13, 8),
+  pesticida(2, 'Os bichos escreveram uma carta.', 1.8e7, 4),
+  pesticida(3, 'A carta tinha pontos válidos.', 1.1e10, 6),
+  pesticida(4, 'Paramos de ler as cartas.', 1.2e14, 8),
 
-  { id: 'olho_clinico', nome: 'Olho Clínico', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Viu amarelo, clicou.', icone: 'dourada', custo: 1.4e5, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 2 } },
-  { id: 'adubo_de_ouro', nome: 'Adubo de Ouro', faz: 'Efeitos dourados duram 50% mais', piada: 'É glitter. Mas não conta pra ninguém.', icone: 'dourada', custo: 2.4e8, efeito: { tipo: 'douradaDuracao', vezes: 1.5 }, exige: { regioes: 5 } },
-  { id: 'sorte_de_feirante', nome: 'Sorte de Feirante', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Achou uma nota de dez no bolso do avental.', icone: 'dourada', custo: 2.1e11, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 7 } },
+  { id: 'olho_clinico', nome: 'Olho Clínico', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Viu amarelo, clicou.', icone: 'dourada', custo: 1.5e5, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 2 } },
+  { id: 'adubo_de_ouro', nome: 'Adubo de Ouro', faz: 'Efeitos dourados duram 50% mais', piada: 'É glitter. Mas não conta pra ninguém.', icone: 'dourada', custo: 3.7e8, efeito: { tipo: 'douradaDuracao', vezes: 1.5 }, exige: { regioes: 5 } },
+  { id: 'sorte_de_feirante', nome: 'Sorte de Feirante', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Achou uma nota de dez no bolso do avental.', icone: 'dourada', custo: 6.2e11, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 7 } },
 
-  { id: 'golpe_baixo', nome: 'Golpe Baixo', faz: '6% de chance de clique crítico, que vale por 7', piada: 'Mirou no joelho. Acertou na história.', icone: 'i_espada', custo: 79000, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 2 } },
-  { id: 'grito_de_guerra', nome: 'Grito de Guerra', faz: 'A fazenda ataca 25% mais forte', piada: 'É só "AAAAA". Funciona.', icone: 'i_espada', custo: 8.5e5, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 3 } },
-  { id: 'casca_grossa', nome: 'Casca Grossa', faz: 'Tontura e fazenda parada duram metade', piada: 'Já ouviu coisa pior no recreio.', icone: 'i_coracao', custo: 7.9e6, efeito: { tipo: 'cascaGrossa' }, exige: { regioes: 4 } },
-  { id: 'acrescimos', nome: 'Acréscimos', faz: 'Mais 5 segundos em toda batalha', piada: 'O juiz é nosso primo.', icone: 'i_ampulheta', custo: 3.6e9, efeito: { tipo: 'tempoLuta', soma: 5 }, exige: { regioes: 6 } },
-  { id: 'golpe_mais_baixo', nome: 'Golpe Mais Baixo', faz: 'Mais 6% de chance de crítico', piada: 'Fomos advertidos. Aplaudimos a advertência.', icone: 'i_espada', custo: 1.6e11, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 7, melhoria: 'golpe_baixo' } },
-  { id: 'fogos', nome: 'Fogos de Ano Novo', faz: 'A fazenda ataca 25% mais forte', piada: 'Os cachorros do bairro votaram contra.', icone: 'i_espada', custo: 3.7e14, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 9 } },
-  { id: 'decreto_final', nome: 'Decreto Final', faz: 'Toda a produção dobra', piada: 'Artigo único: tudo.', icone: 'c_ministerio', custo: 1.5e19, efeito: { tipo: 'tudo', vezes: 2 }, exige: { regioes: 11 } },
+  { id: 'golpe_baixo', nome: 'Golpe Baixo', faz: '6% de chance de clique crítico, que vale por 7', piada: 'Mirou no joelho. Acertou na história.', icone: 'i_espada', custo: 83000, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 2 } },
+  { id: 'grito_de_guerra', nome: 'Grito de Guerra', faz: 'A fazenda ataca 25% mais forte', piada: 'É só "AAAAA". Funciona.', icone: 'i_espada', custo: 1.4e6, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 3 } },
+  { id: 'casca_grossa', nome: 'Casca Grossa', faz: 'Tontura e fazenda parada duram metade', piada: 'Já ouviu coisa pior no recreio.', icone: 'i_coracao', custo: 1.4e7, efeito: { tipo: 'cascaGrossa' }, exige: { regioes: 4 } },
+  { id: 'acrescimos', nome: 'Acréscimos', faz: 'Mais 5 segundos em toda batalha', piada: 'O juiz é nosso primo.', icone: 'i_ampulheta', custo: 7.5e9, efeito: { tipo: 'tempoLuta', soma: 5 }, exige: { regioes: 6 } },
+  { id: 'golpe_mais_baixo', nome: 'Golpe Mais Baixo', faz: 'Mais 6% de chance de crítico', piada: 'Fomos advertidos. Aplaudimos a advertência.', icone: 'i_espada', custo: 4.7e11, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 7, melhoria: 'golpe_baixo' } },
+  { id: 'fogos', nome: 'Fogos de Ano Novo', faz: 'A fazenda ataca 25% mais forte', piada: 'Os cachorros do bairro votaram contra.', icone: 'i_espada', custo: 2.3e16, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 9 } },
+  { id: 'decreto_final', nome: 'Decreto Final', faz: 'Toda a produção dobra', piada: 'Artigo único: tudo.', icone: 'c_ministerio', custo: 1.3e22, efeito: { tipo: 'tudo', vezes: 2 }, exige: { regioes: 11 } },
 ]
 
 const sinergia = (id: string, nome: string, piada: string, ganha: number, por: number, soma: number, regioes: number, custo: number): Melhoria => ({
@@ -141,12 +142,12 @@ const sinergia = (id: string, nome: string, piada: string, ganha: number, por: n
 
 // As construções velhas empurram as novas: sempre tem motivo pra comprar mais uma mudinha.
 const deSinergia: Melhoria[] = [
-  sinergia('sin_kombi', 'Kombi na feira', 'Para em cima da calçada e chama de logística.', 3, 2, 0.02, 3, 1.6e6),
-  sinergia('sin_remoto', 'Fazendeiro remoto', 'Acorda às 4h pra reunião.', 6, 1, 0.015, 6, 8.6e9),
-  sinergia('sin_tv', 'Boteco com TV', 'Tá passando o jogo. O {da} {l}.', 7, 4, 0.02, 7, 4e11),
-  sinergia('sin_andar', 'Estufa no andar 12', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 1.7e13),
-  sinergia('sin_nota', 'Nota Fiscal {Roxa}', 'A barraca agora tem CNPJ e saudade.', 9, 2, 0.015, 9, 8.8e14),
-  sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 5e16),
+  sinergia('sin_kombi', 'Kombi na feira', 'Para em cima da calçada e chama de logística.', 3, 2, 0.02, 3, 2.7e6),
+  sinergia('sin_remoto', 'Fazendeiro remoto', 'Acorda às 4h pra reunião.', 6, 1, 0.015, 6, 1.8e10),
+  sinergia('sin_tv', 'Boteco com TV', 'Tá passando o jogo. O {da} {l}.', 7, 4, 0.02, 7, 1.2e12),
+  sinergia('sin_andar', 'Estufa no andar 12', 'Cheiro de adubo no elevador social.', 8, 5, 0.02, 8, 2e14),
+  sinergia('sin_nota', 'Nota Fiscal {Roxa}', 'A barraca agora tem CNPJ e saudade.', 9, 2, 0.015, 9, 5.4e16),
+  sinergia('sin_espaco', 'Mudinha espacial', 'Cresce pra qualquer lado.', 10, 0, 0.015, 10, 1.9e19),
 ]
 
 /** As da segunda horta. Quase todas pedem uma construção que só existe nela. */
@@ -169,3 +170,12 @@ const deVolta: Melhoria[] = [
 
 export const MELHORIAS: Melhoria[] = [...deClique, ...daRaposa, ...gerais, ...deSinergia, ...deVolta, ...deConstrucao]
 export const MELHORIA: ReadonlyMap<string, Melhoria> = new Map(MELHORIAS.map((m) => [m.id, m]))
+
+/** Com quantas de cada construção chega um cartaz dela. O que aparece logo na primeira não é degrau de nada. */
+const DEGRAUS: number[][] = CONSTRUCOES.map((_, i) => MELHORIAS.flatMap(({ exige: { construcao } }) => (construcao?.[0] === i && construcao[1] > 1 ? [construcao[1]] : [])).sort((a, b) => a - b))
+/** Quanto do caminho até o próximo cartaz quem tem `n` da construção `i` já andou, de 0 a 1, e com quantas ele chega. Nada se já vieram todos. */
+export function subida(i: number, n: number): { quanto: number; ate: number } | null {
+  const ate = DEGRAUS[i].find((d) => d > n)
+  const de = DEGRAUS[i].findLast((d) => d <= n) ?? 0
+  return ate === undefined ? null : { quanto: (n - de) / (ate - de), ate }
+}

@@ -68,6 +68,8 @@ interface Opcoes {
   perfil?: Perfil
   /** cliques por segundo cuidando da horta */
   naHorta?: number
+  /** compra velha de nível em nível, como faz quem reparou que o cartaz aparece com 75 e com 100 */
+  repara?: boolean
   estado?: Estado
   /** segundos máximos */
   limite?: number
@@ -96,7 +98,7 @@ function rendaMedia(e: Estado, t: number, cps: number, f = eco.forca(e)): number
 }
 
 /** Uma campanha inteira, comprando pelo retorno mais rápido. */
-export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORTA, estado, limite = 20 * 3600, ate = REGIOES.length, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
+export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORTA, repara = true, estado, limite = 20 * 3600, ate = REGIOES.length, arbitro, aoCair, contar }: Opcoes = {}): Resultado {
   const e = estado ?? novoEstado()
   const r = sorteador(semente)
   const marcos: Marco[] = []
@@ -142,6 +144,19 @@ export function simularCampanha({ semente = 1, perfil = COMUM, naHorta = NA_HORT
       const ganho = rendaMedia(e, t, naHorta) - agora || agora * 0.06
       e.construcoes[i]--
       avaliar(eco.custoConstrucao(e, i), ganho, { tipo: 'c', i })
+      // ou inteira logo a conta do próximo nível dela, que é o que faz alguém levar mudinha de dez em dez
+      const nivel = !repara || CONSTRUCOES[i].volta ? -1 : NIVEIS.findIndex((n) => n.unidades > e.construcoes[i])
+      if (nivel < 0) continue
+      const m = MELHORIA.get(`${CONSTRUCOES[i].id}_${nivel + 1}`)!
+      const faltam = NIVEIS[nivel].unidades - e.construcoes[i]
+      const custo = eco.custoConstrucao(e, i, faltam) + eco.custoMelhoria(e, m)
+      if (custo > e.berinjelas + agora * paciencia) continue
+      e.construcoes[i] += faltam
+      e.melhorias.push(m.id)
+      const junto = rendaMedia(e, t, naHorta) - agora
+      e.melhorias.pop()
+      e.construcoes[i] -= faltam
+      avaliar(custo, junto, { tipo: 'c', i })
     }
     MELHORIAS.forEach((m, i) => {
       if (!eco.melhoriaVisivel(e, m)) return

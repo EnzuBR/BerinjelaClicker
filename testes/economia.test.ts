@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CONSTRUCOES, CRESCIMENTO, NIVEIS } from '../src/dados/construcoes'
+import { CONSTRUCOES, CRESCIMENTO, indiceDa, NIVEIS, QTD_DE_SEMPRE } from '../src/dados/construcoes'
+import { MELHORIA, subida } from '../src/dados/melhorias'
 import * as eco from '../src/jogo/economia'
 import { novoEstado, type Estado } from '../src/jogo/estado'
 import { curto, duracao, longo } from '../src/jogo/numeros'
@@ -109,6 +110,35 @@ describe('fazenda', () => {
     // o caso de quem reclamou: cem mudinhas na quinta região rendiam um milésimo da horta
     const { estado: e } = simularCampanha({ semente: 7, ate: 5 })
     expect(insistir(e, 0)).toBeGreaterThan(0.01)
+  })
+
+  it('o nível alto de uma construção velha mexe na horta inteira, em qualquer altura do jogo', () => {
+    for (const ate of [6, 8, 10]) {
+      const { estado: e } = simularCampanha({ semente: 7, ate })
+      const x = { ...e, construcoes: [...e.construcoes], melhorias: e.melhorias.filter((id) => !id.startsWith('mudinha_')), berinjelas: 1e30 }
+      x.construcoes[0] = 150
+      NIVEIS.forEach(({ horta }, k) => {
+        const antes = eco.producaoBase(x)
+        expect(eco.comprarMelhoria(x, `mudinha_${k + 1}`)).toBe(true)
+        if (horta) expect(eco.producaoBase(x) / antes).toBeGreaterThanOrEqual(horta - 1e-9)
+      })
+    }
+    // e o cartaz diz as duas coisas
+    expect(MELHORIA.get('mudinha_1')!.faz).toBe('Mudinhas rendem o dobro')
+    expect(MELHORIA.get('mudinha_5')!.faz).toBe('Mudinhas rendem 10x mais, e a horta inteira, +3%')
+    expect(MELHORIA.get('mudinha_7')!.faz).toBe('Toda a produção aumenta 5%')
+  })
+
+  it('a quina da prateleira enche até o próximo cartaz da construção, e apaga quando não vem mais nenhum', () => {
+    for (let i = 0; i < QTD_DE_SEMPRE; i++) {
+      expect(subida(i, 0)).toEqual({ quanto: 0, ate: 5 })
+      expect(subida(i, 5)).toEqual({ quanto: 0, ate: 20 })
+      expect(subida(i, 60)).toEqual({ quanto: 0.5, ate: 75 })
+      expect(subida(i, 149)!.quanto).toBeCloseTo(0.96)
+      expect(subida(i, 150)).toBeNull()
+    }
+    expect(subida(indiceDa('espantalho'), 1)).toEqual({ quanto: 0.5, ate: 2 })
+    expect(subida(indiceDa('maozinha'), 2)).toBeNull()
   })
 
   it('o que a dourada deu só vale na horta: a força da briga é a mesma com ela ou sem ela', () => {

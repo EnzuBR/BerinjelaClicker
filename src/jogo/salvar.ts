@@ -34,8 +34,10 @@ function historiaPendente(v: unknown, regioes: number): Historia | null {
 
 /** Quanto cada tabela de preços que já existiu pedia pelo pacote básico de sementes. */
 function pediaAntes(bruto: Record<string, unknown>, ciclo: number): number {
+  const i = Math.min(ciclo, 6) - 1
+  if (bruto.tabela === 2) return 4.5e20 * [1, 1.3e6, 1.4e6, 1.5e6, 8.6e6, 1.5e7][i]
   if (!('apanhou' in bruto)) return 1e19
-  return 1.5e20 * ('deGraca' in bruto ? [1, 1200, 1000, 1000, 10000, 19000][Math.min(ciclo, 6) - 1] : 1)
+  return 1.5e20 * ('deGraca' in bruto ? [1, 1200, 1000, 1000, 10000, 19000][i] : 1)
 }
 
 /** Transforma qualquer coisa num Estado válido, ou devolve null se não for um save nosso. */

@@ -108,7 +108,7 @@ export function vencerRevanche(e: Estado, regiao: number, tempo: number): { gema
 }
 
 /** Quanto precisa ter colhido pra receber o pacote básico de sementes. A horta da volta colhe mil vezes mais: sem contar isso, o segundo replantio pagava o Banco Genético inteiro. */
-export const colheitaReferencia = (e: Pick<Estado, 'ciclo'>): number => 4.5e20 * doCiclo(e)[QTD_REGIOES - 1]
+export const colheitaReferencia = (e: Pick<Estado, 'ciclo'>): number => 1.2e24 * doCiclo(e)[QTD_REGIOES - 1]
 
 /** Doze no primeiro ciclo, e o pacote cresce duas por ciclo: quem segue replantando fecha o Banco Genético lá pelo sexto. */
 export function sementesDoReplantio(e: Estado): number {
