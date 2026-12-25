@@ -1,5 +1,6 @@
 // As batalhas. Lógica pura: posições em pixels lógicos do palco (x a partir do meio, y de 0 a 180,
 // chão dos personagens em 156). Quem desenha e quem faz barulho só escuta os eventos.
+import bordas from '../arte/bordas.json'
 import { PROPOSTAS, REGIOES, TEMPO_ESCARAMUCA, type TipoTruque } from '../dados/regioes'
 import { CRITICO_VEZES } from './economia'
 import { entre, type Sorteio } from './numeros'
@@ -215,6 +216,8 @@ function noPonto(l: Luta, p: Alvo, a: Ajuda): void {
   a.emitir({ tipo: 'golpeEspecial', valor: v, x: p.x, y: p.y, seguidos: l.seguidos })
 }
 
+const BORDAS = bordas as Record<string, number[][]>
+
 /** segundos até o primeiro ponto fraco: dá tempo de ler o que o inimigo tem a dizer */
 export const APRESENTA = 2.8
 
@@ -222,7 +225,7 @@ export const APRESENTA = 2.8
 const ESCARAMUCA: Truque = {
   comecar: (l) => { l.relogio = APRESENTA },
   passo(l, dt, a) {
-    const { ato } = REGIOES[l.regiao]
+    const { ato, inimigos } = REGIOES[l.regiao]
     const [p] = doTipo(l, 'ponto')
     if (p) {
       // no bairro ele fica parado, no Brasil balança, e no mundo balança mais
@@ -234,9 +237,11 @@ const ESCARAMUCA: Truque = {
     }
     l.relogio -= dt
     if (l.relogio > 0) return
+    // a beirada de cada um foi medida no desenho, a partir deste ponto
+    const beirada = BORDAS[inimigos[l.etapa].id]
     const [x, y] = longeDaMao(l, 24, () => {
-      const volta = a.r() * Math.PI * 2
-      return [LUGAR.chefe + Math.cos(volta) * 20, 134 + Math.sin(volta) * 17]
+      const [dx, dy] = beirada[Math.floor(a.r() * beirada.length)]
+      return [LUGAR.chefe + dx, 134 + dy]
     })
     novoAlvo(l, 'ponto', x, y, PONTO.raio, 1, 1.25 - l.regiao * 0.03)
     l.relogio = entre(0.8, 1.5, a.r)

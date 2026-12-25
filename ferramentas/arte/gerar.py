@@ -38,6 +38,36 @@ def conferir_bordas(quadros):
         raise SystemExit("desenho cortado na borda do quadro: " + ", ".join(cortados))
 
 
+def bordas(quadros, voltas=16, dentro=2, longe=17):
+    """Onde pode nascer o ponto fraco de cada capanga: na beirada do corpo, um pouco pra dentro, mas nunca perto do meio.
+    Em quem e magrinho ele encosta do lado de fora.
+
+    Sai em pixels a partir do (24, 134) do palco, que e o (19, 17) do quadro. Cabo, antena e perna fina nao contam como corpo.
+    """
+    saida = {}
+    for n, t in quadros.items():
+        if not n.startswith("inimigo_"):
+            continue
+        m = t.a
+        for junta in (np.logical_and, np.logical_or):  # come tres pixels de cada lado e devolve: o que era fino sumiu
+            for _ in range(3):
+                p = np.pad(m, 1)
+                m = junta.reduce([p[1:-1, 1:-1], p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]])
+        ys, xs = np.where(m)
+        cx, cy = xs.mean(), ys.mean()
+        pontos = []
+        for i in range(voltas):
+            a = i / voltas * 2 * np.pi
+            r = max((r for r in np.arange(0, 32, 0.5) if 0 <= round(cy + np.sin(a) * r) < m.shape[0] and 0 <= round(cx + np.cos(a) * r) < m.shape[1]
+                     and m[round(cy + np.sin(a) * r), round(cx + np.cos(a) * r)]), default=0)
+            r = max(r - dentro, longe)
+            x, y = cx + np.cos(a) * r, min(cy + np.sin(a) * r, t.folga + 34)  # nem embaixo do chao
+            if np.hypot(x - cx, y - cy) >= longe - 2:
+                pontos.append([round(x) - t.folga - 19, round(y) - t.folga - 17])
+        saida[n.removeprefix("inimigo_")] = pontos
+    return saida
+
+
 def aparar(im):
     """Corta a sobra transparente e guarda onde o recorte ficava."""
     caixa = im.getbbox()
@@ -152,6 +182,8 @@ def main():
     folha.save(SAIDA / "atlas.png", optimize=True)
     linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in tabela.items())
     (SAIDA / "atlas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
+    linhas = ",\n".join(f'  "{n}": {json.dumps(v, separators=(",", ":"))}' for n, v in bordas(quadros).items())
+    (SAIDA / "bordas.json").write_text("{\n" + linhas + "\n}\n", encoding="utf-8", newline="\n")
     print(f"atlas: {len(tabela)} quadros, {folha.width}x{folha.height}, {(SAIDA / 'atlas.png').stat().st_size / 1024:.0f} KB")
 
     total = 0

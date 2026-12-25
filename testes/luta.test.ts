@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import bordas from '../src/arte/bordas.json'
 import { PROPOSTAS, REGIOES } from '../src/dados/regioes'
 import { alvoEm, alvoUrgente, APRESENTA, cliqueLuta, ferir, FIADO, forcaDaFazenda, LUGAR, novaLuta, PAPEIS, passoLuta, valorDoPonto, VOTO, type Ajuda, type Alvo, type EventoLuta, type Jeito, type Luta, type TipoAlvo } from '../src/jogo/luta'
 import { sorteador } from '../src/jogo/numeros'
@@ -82,15 +83,23 @@ describe('batalha', () => {
     }
   })
 
-  it('escaramuça: o ponto fraco nasce na beirada, longe do meio do corpo, e em um segundo e pouco some', () => {
+  it('escaramuça: o ponto fraco nasce em volta do corpo, e quem martela no meio não acerta nenhum', () => {
+    for (const { id } of REGIOES.flatMap((g) => g.inimigos)) {
+      const volta = (bordas as Record<string, number[][]>)[id]
+      expect(volta.length, id).toBeGreaterThan(8)
+      const [x, y] = [0, 1].map((k) => (Math.min(...volta.map((q) => q[k])) + Math.max(...volta.map((q) => q[k]))) / 2)
+      // o raio do ponto mais a folga do dedo
+      for (const q of volta) expect(Math.hypot(q[0] - x, q[1] - y), id).toBeGreaterThan(8 + 3)
+    }
+  })
+
+  it('escaramuça: em um segundo e pouco o ponto fraco some', () => {
     const { a } = montar('frigideira')
     for (let regiao = 0; regiao < REGIOES.length; regiao++) {
       const l = novaLuta(regiao, 1, 1e6)
       for (let i = 0; i < 15; i++) {
         l.tempo = l.tempoMax
-        noCorpo(l, a)
-        const p = ponto(l, a)
-        expect(Math.hypot(p.x - LUGAR.chefe, p.y - 134)).toBeGreaterThan(16)
+        ponto(l, a)
         let durou = 0
         for (; l.alvos.length; durou += 0.05) passoLuta(l, 0.05, a)
         expect(durou).toBeGreaterThan(0.8)
