@@ -83,6 +83,8 @@ export class Palco {
   /** último número da contagem regressiva do ano */
   private contado = 0
   private iris = 9
+  /** quem está relendo já passou pra conversa de depois da briga */
+  private virou = false
   /** cliques até ela puxar assunto de novo, e o instante antes do qual ela fica quieta: quem clica depressa ouviria uma fala atrás da outra */
   private proximaFala = 60
   private quieta = 0
@@ -463,6 +465,10 @@ export class Palco {
       const { falas, regiao, viraNa } = c
       const virou = viraNa === undefined ? jogo.e.regioes > regiao : this.passoFala >= viraNa
       const de = virou && viraNa ? viraNa : 0
+      if (viraNa !== undefined && virou !== this.virou) {
+        this.virou = virou
+        if (virou) this.iris = 0
+      }
       this.batalha.conversar(v, regiao, falas.slice(de), this.passoFala - de, virou)
     }
     else if (jogo.luta) this.batalha.pintar(v)

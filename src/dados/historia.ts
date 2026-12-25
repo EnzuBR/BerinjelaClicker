@@ -238,6 +238,9 @@ export function dialogo(regiao: number, parte: 'antes' | 'depois', ciclo: number
   return [{ quem: 'chefe', texto: DE_NOVO[regiao], ...(jurados ? { sprite: 'jurado_berro', nome: 'Berro' } : {}) }, ...falas]
 }
 
+/** Quem relê vê a conversa de antes e a de depois da briga numa cena só, com isto no meio. */
+export const ENTRE_AS_DUAS: Fala = { quem: 'narrador', texto: 'Muitos cliques depois.' }
+
 /** Nome do chefe. Depois do primeiro ciclo quem ocupa o cargo é o legume anterior, e dá pra ver na cara. */
 export function nomeDoChefe(regiao: number, ciclo: number): string {
   const { nome, truque } = REGIOES[regiao].chefe

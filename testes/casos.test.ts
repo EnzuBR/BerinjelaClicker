@@ -324,7 +324,7 @@ describe('prosa', () => {
   })
 
   it('do arquivo do jornal dá pra ver de novo, sem mexer em quem está na horta', () => {
-    const { j } = horta({ regioes: 3, tempos: [20, 30, 40], vistos: conhecidos })
+    const { j } = horta({ regioes: 3, capas: [20, 30, 40].map((tempo) => ({ skin: 'beri', tempo })), vistos: conhecidos })
     const c = novoCaso(j.e, 'vendedor', j.r)
     j.caso = c
     j.abrirEdicao(1)

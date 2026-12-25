@@ -156,8 +156,8 @@ function Jornais() {
       {revolucao(e.ciclo).capas.slice(0, edicoes(e)).map((capa, r) => (
         <li key={r}>
           <button type="button" class="edicao" onClick={(ev) => { soltar(ev); jogo.abrirEdicao(r) }}>
-            <Foto regiao={r} largura={100} altura={72} />
-            <span><strong>{fala(capa.manchete)}</strong><small>Edição {r + 1}. {nomeDoChefe(r, e.ciclo)}{e.tempos[r] !== null && ` em ${e.tempos[r]}s`}</small></span>
+            <Foto regiao={r} largura={120} altura={72} />
+            <span><strong>{fala(capa.manchete)}</strong><small>Edição {r + 1}. {nomeDoChefe(r, e.ciclo)}{e.capas[r].tempo !== null && ` em\u00a0${e.capas[r].tempo}s`}</small></span>
           </button>
         </li>
       )).reverse()}

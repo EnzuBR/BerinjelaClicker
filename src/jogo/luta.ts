@@ -44,7 +44,7 @@ export type EventoLuta =
         | 'finta' | 'caiuNaFinta' | 'barraMeio' | 'falhou' | 'outroPao' | 'fiado'
       x?: number
       y?: number
-      /** qual papel do Jair chegou ou foi pago (a conta, os 10% ou o couvert), ou o enésimo item que ele pendurou */
+      /** qual papel do Jair chegou (a conta, os 10% ou o couvert), quantos segundos o papel pago devolveu, ou o enésimo item que ele pendurou */
       parte?: number
     }
 
@@ -487,8 +487,9 @@ const TRUQUES: Record<TipoTruque, Truque> = {
         return a.emitir({ tipo: 'plop', x: c.x, y: c.y })
       }
       tirar(l, c)
+      const tinha = l.tempo
       l.tempo = Math.min(l.tempoMax, l.tempo + PAPEIS[c.dado])
-      a.emitir({ tipo: 'contaPaga', x: c.x, y: c.y, parte: c.dado })
+      a.emitir({ tipo: 'contaPaga', x: c.x, y: c.y, parte: Math.round(l.tempo - tinha) })
       if (c.dado + 1 < COBRA[l.jeito]) porNaMesa(l, a, c.dado + 1)
     },
   },

@@ -150,6 +150,7 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 
 O jogo não tem servidor nem ranking. Quem espalha é a pessoa, com uma imagem e um link.
 
+- A edição guardada fica como saiu: com a skin e o tempo daquele dia, mesmo depois de trocar de roupa ou de ganhar a revanche em menos.
 - Cada região que cai vira uma edição da Folha, e a capa sai como imagem de 1080 por 1350, com a foto da briga e o tempo do chefe na legenda. O cartão da revolução é a outra imagem, com os números da partida.
 - O link leva o desafio: `?gaston=31` quer dizer que alguém derrubou o Gaston em 31 segundos. Quem abre é provocado na capa, vê o tempo na ficha da briga e no relógio da luta, e o jornal responde por ele. O tempo só para de valer quando é batido, e atravessa o replantio. A regra e as frases moram em `src/dados/desafio.ts`.
 - Só vão no link o nome do chefe e os segundos. A última cozinha fica de fora, porque contaria o fim pra quem nem começou.

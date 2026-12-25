@@ -48,6 +48,12 @@ export interface Desafio {
   segundos: number
 }
 
+/** Como saiu a edição de uma região. `tempo`: em quantos segundos o chefe caiu, quando já se contava. */
+export interface Capa {
+  skin: string
+  tempo: number | null
+}
+
 /** O que contar da última região tomada. Fica salvo até a pessoa ver tudo: quem fecha no meio continua de onde parou. */
 export interface Historia {
   regiao: number
@@ -105,6 +111,8 @@ export interface Estado {
   /** a briga na tela: valendo região, já decidida e contando como foi, ou uma revanche, que ninguém cobra de quem largou no meio */
   briga: 'valendo' | 'decidida' | 'revanche' | null
   historia: Historia | null
+  /** uma pra cada região tomada neste ciclo */
+  capas: Capa[]
   ciclo: number
   sementes: number
   sementesTotais: number
@@ -180,7 +188,7 @@ export function novoEstado(agora = 0): Estado {
     deGraca: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     mel: 0,
     melhorias: [], pagos: {},
-    regioes: 0, etapa: 0, apanhou: 0, cerco: 0, briga: null, historia: null, ciclo: 1,
+    regioes: 0, etapa: 0, apanhou: 0, cerco: 0, briga: null, historia: null, capas: [], ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
     missao: 0, missaoBase: 0, proposito: 0, propositoBase: 0,
     conquistas: [], trofeusVistos: 0,

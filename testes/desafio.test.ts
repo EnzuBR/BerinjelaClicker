@@ -1,7 +1,7 @@
 // O link que leva o tempo de uma pessoa pra outra, e o que o jogo escreve com ele.
 import { describe, expect, it } from 'vitest'
 import { ENDERECO, enderecoCom, lerDesafio, provocacao, textoDaCapa, textoDoCartao, ultimoFeito } from '../src/dados/desafio'
-import { dialogo, legendaDaFoto } from '../src/dados/historia'
+import { dialogo, ENTRE_AS_DUAS, legendaDaFoto } from '../src/dados/historia'
 import { REGIOES } from '../src/dados/regioes'
 import { cronometrar, replantar } from '../src/jogo/campanha'
 import { novoEstado, type Estado } from '../src/jogo/estado'
@@ -100,14 +100,37 @@ describe('o tempo de cada chefe', () => {
 })
 
 describe('o álbum da Folha', () => {
-  it('reabre a edição com o melhor tempo, e a conversa inteira no lugar dela', () => {
-    const e = { ...novoEstado(), regioes: 4 }
-    e.tempos[3] = 28
+  it('a edição fica como saiu: a skin de hoje e o tempo da revanche não mexem nela, e o ciclo novo começa sem nenhuma', () => {
+    const e = novoEstado()
+    Object.assign(e, { regioes: 1, etapa: 3, skin: 'junina', skins: ['beri', 'junina'], construcoes: e.construcoes.map(() => 5000) })
+    e.vistos.push('ciclo:antes:1')
+    const j = jogo(e)
+    j.lutar()
+    j.luta!.decorrido = 20
+    for (let t = 0; t < 60 && !j.luta?.fim; t += 0.05) j.tick(0.05)
+    j.encerrarChefe()
+    const tempo = e.tempos[1]!
+    e.skin = 'beri'
+    cronometrar(e, 1, tempo - 1)
+    expect(e.tempos[1]).toBe(tempo - 1)
+    const volta = decodificar(codificar(e))!
+    expect(volta.capas[1]).toEqual({ skin: 'junina', tempo })
+    expect(replantar({ ...volta, regioes: 12 }).capas).toEqual([])
+  })
+  it('salvamento de antes disso fica com a skin que a pessoa está usando e o melhor tempo, e o torto não derruba a página', () => {
+    const { capas: _, ...velho } = { ...novoEstado(), regioes: 2, skin: 'junina', skins: ['beri', 'junina'], tempos: [22] }
+    expect(higienizar(velho)!.capas).toEqual([{ skin: 'junina', tempo: 22 }, { skin: 'junina', tempo: null }])
+    const capas = [{ skin: 'inexistente', tempo: 'x' }, { skin: 'junina', tempo: 31 }, { skin: 'junina', tempo: 40 }]
+    expect(higienizar({ ...velho, capas })!.capas).toEqual([{ skin: 'beri', tempo: null }, { skin: 'junina', tempo: 31 }])
+    expect(higienizar({ ...velho, capas: [7, null] })!.capas).toHaveLength(2)
+  })
+  it('reabre a edição, e a conversa inteira no lugar dela', () => {
+    const e = { ...novoEstado(), regioes: 4, capas: [20, 30, null, 28].map((tempo) => ({ skin: 'beri', tempo })) }
     const j = jogo(e)
     j.abrirEdicao(3)
     expect(j.cena).toEqual({ tipo: 'jornal', regiao: 3, tempo: 28, desafio: null, arquivo: true })
     j.reverConversa(3)
-    const antes = dialogo(3, 'antes', 1)
+    const antes = [...dialogo(3, 'antes', 1), ENTRE_AS_DUAS]
     expect(j.cena).toMatchObject({ tipo: 'dialogo', regiao: 3, viraNa: antes.length, falas: [...antes, ...dialogo(3, 'depois', 1)] })
     j.avancarCena()
     expect(j.cena).toBeUndefined()

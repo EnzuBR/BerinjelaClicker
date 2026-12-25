@@ -6,7 +6,7 @@ import { quantas } from '../dados/construcoes'
 import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
-import { chaveDaPlaca, chaveDaProsa, dialogo, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
+import { chaveDaPlaca, chaveDaProsa, dialogo, ENTRE_AS_DUAS, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
 import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { REFORMA, reformaPraLevar, type Obra } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
@@ -711,7 +711,11 @@ export class Jogo {
       e.contadores.finais++
       if (paz) e.contadores.pazes++
     }
-    if (a.regiao !== null) e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, antes: a.antes, ...campanha.cronometrar(e, a.regiao, l.decorrido), paz, vistas: 0 }
+    if (a.regiao !== null) {
+      const relogio = campanha.cronometrar(e, a.regiao, l.decorrido)
+      e.capas[a.regiao] = { skin: e.skin, tempo: relogio.tempo }
+      e.historia = { regiao: a.regiao, skin: a.skin, ...a.premio, antes: a.antes, ...relogio, paz, vistas: 0 }
+    }
     this.avisar({ tipo: 'lutaFechou' })
     if (a.regiao === null) return
     if (l.correndo && l.tempo > l.tempoMax / 2) this.conceder('sem_suar')
@@ -968,14 +972,14 @@ export class Jogo {
     if ((this.e.tempos[d.regiao] ?? Infinity) >= d.segundos) this.e.desafio = d
   }
 
-  /** Abre de novo uma edição da Folha que já saiu. */
+  /** Abre de novo uma edição da Folha, do jeito que ela saiu. */
   abrirEdicao(regiao: number): void {
-    this.mostrar({ tipo: 'jornal', regiao, tempo: this.e.tempos[regiao], desafio: null, arquivo: true })
+    this.mostrar({ tipo: 'jornal', regiao, tempo: this.e.capas[regiao].tempo, desafio: null, arquivo: true })
   }
 
   /** A conversa inteira com um chefe que já caiu, no lugar do que estiver aberto. */
   reverConversa(regiao: number): void {
-    const antes = dialogo(regiao, 'antes', this.e.ciclo)
+    const antes = [...dialogo(regiao, 'antes', this.e.ciclo), ENTRE_AS_DUAS]
     this.fila.push({ tipo: 'dialogo', falas: [...antes, ...dialogo(regiao, 'depois', this.e.ciclo)], regiao, viraNa: antes.length })
     this.avancarCena()
   }

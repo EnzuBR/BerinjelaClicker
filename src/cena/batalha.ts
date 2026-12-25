@@ -3,7 +3,7 @@ import { ULTIMA } from '../dados/historia'
 import { falar, legumeDoCiclo } from '../dados/legumes'
 import { naCasaDela, PROPOSTAS, REGIOES, type Fala, type Rosto, type TipoTruque } from '../dados/regioes'
 import { danoFazenda, forca } from '../jogo/economia'
-import { alvoUrgente, APRESENTA, FIADO, forcaDaFazenda, LUGAR, PAPEIS, TEMPO_REFRI, valorDoPonto, VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
+import { alvoUrgente, APRESENTA, FIADO, forcaDaFazenda, LUGAR, TEMPO_REFRI, valorDoPonto, VOTO, type Alvo, type EventoLuta, type Luta } from '../jogo/luta'
 import { curto } from '../jogo/numeros'
 import { chapado, desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, type Pincel } from './atlas'
 import { balao } from './balao'
@@ -191,7 +191,7 @@ export class Batalha {
         this.gritar(v, COBRANCA[ev.parte ?? 0], 0, 90, '#ff7a8a')
         return 0.3
       case 'contaPaga':
-        this.gritar(v, `PAGO +${PAPEIS[ev.parte ?? 0]}s`, ev.x!, ev.y! - 16, '#7dffb0')
+        this.gritar(v, ev.parte ? `PAGO +${ev.parte}s` : 'PAGO', ev.x!, ev.y! - 16, '#7dffb0')
         part.soltar('p_moeda', ev.x!, ev.y!, 6)
         return 0
       case 'fiado':

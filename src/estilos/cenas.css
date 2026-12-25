@@ -80,12 +80,14 @@
 .jornal header p span:last-child { white-space: nowrap; }
 .jornal h3 { margin-top: 16px; font-size: 50px; line-height: 44px; text-wrap: balance; }
 .jornal-linha { margin-top: 8px; font-size: 20px; line-height: 22px; color: #5a4d50; }
-.jornal-corpo { display: grid; grid-template-columns: 300px 1fr; gap: 12px 20px; margin-top: 16px; }
+/* o classificado mora embaixo da notícia, do lado da foto: numa linha só dele, a página não cabia no notebook */
+.jornal-corpo { display: grid; grid-template: auto 1fr / 300px 1fr; gap: 12px 20px; margin-top: 16px; }
+.jornal-corpo figure { grid-row: span 2; }
 .jornal-corpo canvas { display: block; width: 300px; height: 184px; }
 .jornal figcaption { margin-top: 4px; line-height: 20px; color: #5a4d50; }
 .jornal-rever { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 8px; }
 .jornal-rever button { min-height: 44px; text-decoration: underline 2px; }
-.jornal aside { grid-column: 1 / -1; padding: 8px 12px 12px; border: 4px solid #231c28; }
+.jornal aside { align-self: end; padding: 8px 12px 12px; border: 4px solid #231c28; }
 .jornal aside strong { display: block; color: #5a4d50; }
 .jornal .pe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; border-top-style: double; }
 .jornal-2 h3 { color: #a01528; }
@@ -98,6 +100,8 @@
 .jornal-moderno header h2 { font: 70px/60px 'Jersey 10', sans-serif; text-align: left; color: #fff; }
 .jornal-moderno h3 { color: var(--marca); }
 [data-ato='3'] .banca-de-jornal { background: #1d1033; }
+/* cor de papel, ela parecia uma tira solta da página */
+.banca-de-jornal + .rolagem.rolagem-cena i { background: var(--marca-clara); }
 
 /* ------------------------------------------------ placa, bilhetes, banco e replantio */
 .placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 20px; place-items: center; padding: var(--borda) 16px; background: rgb(18 11 32 / 0.86); }
@@ -151,7 +155,8 @@
   .jornal header h2 { font-size: 48px; line-height: 44px; }
   .jornal-moderno header h2 { font-size: 40px; line-height: 40px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }
-  .jornal-corpo { grid-template-columns: 1fr; }
+  .jornal-corpo { grid-template: none / 1fr; }
+  .jornal-corpo figure { grid-row: auto; }
   .jornal-corpo canvas { width: 100%; height: auto; }
   .placa ol { font-size: 20px; line-height: 24px; }
   .placa { --lado: 16px; padding-top: 20px; }
@@ -164,7 +169,8 @@
   .jornal header h2 { font-size: 60px; line-height: 48px; }
   .jornal-moderno header h2 { font-size: 50px; }
   .jornal h3 { font-size: 40px; line-height: 36px; }
-  .jornal-corpo { grid-template-columns: 300px 1fr; }
+  .jornal-corpo { grid-template: auto 1fr / 300px 1fr; }
+  .jornal-corpo figure { grid-row: span 2; }
   .jornal-corpo canvas { width: 300px; height: 184px; }
 }
 @media (max-width: 899px) and (orientation: portrait), (max-width: 799px), (max-height: 640px) {
@@ -225,7 +231,7 @@
   .conquista .ganhos li { font-size: 20px; line-height: 24px; }
   .conquista, .banca-de-jornal, .placa-fundo, .ausencia, .replantio, .banco-fundo { --borda: 12px; }
   /* nome e edição numa linha, a foto de um lado e a notícia inteira do outro */
-  .jornal { display: grid; grid-template: auto auto auto 1fr / 240px minmax(0, 1fr); align-items: start; column-gap: 20px; width: min(760px, 100%); padding-top: 8px; }
+  .jornal { display: grid; grid-template: auto auto auto auto 1fr / 240px minmax(0, 1fr); align-items: start; column-gap: 20px; width: min(760px, 100%); padding-top: 8px; }
   .jornal header, .jornal .pe { grid-column: 1 / -1; }
   .jornal header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0 16px; padding-bottom: 4px; }
   .jornal header h2 { font-size: 36px; line-height: 32px; }
@@ -234,11 +240,11 @@
   .jornal h3 { grid-column: 2; margin-top: 8px; font-size: 30px; line-height: 28px; }
   .jornal-linha { grid-column: 2; margin-top: 4px; }
   .jornal-corpo { display: contents; }
-  .jornal-corpo figure { grid-area: 2 / 1 / span 3; margin-top: 12px; }
+  .jornal-corpo figure { grid-area: 2 / 1 / span 4; margin-top: 12px; }
   .jornal-corpo canvas { width: 240px; height: auto; }
   .jornal-rever { grid-column: 1 / -1; justify-self: start; margin: 0; }
   .jornal-corpo p { grid-column: 2; margin-top: 8px; }
-  .jornal aside { margin-top: 12px; }
+  .jornal aside { grid-column: 2; align-self: start; margin-top: 12px; }
   .jornal .pe { margin-top: 12px; }
   .placa { gap: 12px; padding-top: 12px; }
   .placa ol { gap: 8px; font-size: 20px; line-height: 24px; }

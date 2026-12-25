@@ -258,7 +258,7 @@ describe('batalha', () => {
   })
 
   it('3. com a conta na mesa o tempo corre triplicado, e quem paga recebe troco', () => {
-    const { l, a, ate } = montar('conta')
+    const { l, a, ev, ate } = montar('conta')
     ate(() => l.alvos.length > 0)
     const t = l.tempo
     passoLuta(l, 1, a)
@@ -268,6 +268,12 @@ describe('batalha', () => {
     for (let i = 0; i < 3; i++) cliqueLuta(l, c.x, c.y, a)
     expect(l.alvos).toHaveLength(0)
     expect(l.tempo - antes).toBeCloseTo(PAPEIS[0])
+    // com o relógio quase cheio volta menos, e é isso que ele grita
+    ate(() => l.alvos.length > 0)
+    l.tempo = l.tempoMax - 1
+    for (let i = 0; i < 3; i++) cliqueLuta(l, l.alvos[0].x, l.alvos[0].y, a)
+    expect(l.tempo).toBe(l.tempoMax)
+    expect(ev.flatMap((x) => (x.tipo === 'contaPaga' ? [x.parte] : []))).toEqual([PAPEIS[0], 1])
   })
 
   it('3. bater nele com a conta na mesa faz a conta crescer. Quem parou pra pagar não paga a mais', () => {

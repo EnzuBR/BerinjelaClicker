@@ -62,8 +62,9 @@ export function Retrato({ skin, escala = 2, rosto, apagado = false }: { skin: st
 /** A foto da capa de uma edição da Folha. */
 export function Foto({ regiao, largura = LARGURA_FOTO, altura = ALTURA_FOTO, rotulo }: { regiao: number; largura?: number; altura?: number; rotulo?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const e = app.jogo.e
-  useEffect(() => { ref.current!.getContext('2d')!.drawImage(fotoDoJornal(regiao, e, largura, altura), 0, 0) }, [regiao, e.skin, e.ciclo])
+  const { capas, ciclo } = app.jogo.e
+  const { skin } = capas[regiao]
+  useEffect(() => { ref.current!.getContext('2d')!.drawImage(fotoDoJornal(regiao, { skin, ciclo }, largura, altura), 0, 0) }, [regiao, skin, ciclo])
   return <canvas ref={ref} width={largura} height={altura} role="img" aria-label={rotulo} aria-hidden={rotulo ? undefined : true} />
 }
 

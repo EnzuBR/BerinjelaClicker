@@ -9,7 +9,7 @@ import { MELHORIA } from '../dados/melhorias'
 import { OBRAS, REFORMA } from '../dados/reformas'
 import { SKIN } from '../dados/skins'
 import { colheitaReferencia } from './campanha'
-import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, TABELA, type Bonus, type Estado, type Historia } from './estado'
+import { BONUS_MAXIMO, CASO_VEM, DOURADA_VEM, novoEstado, novosContadores, OPCOES_PADRAO, RITMO, TABELA, type Bonus, type Capa, type Estado, type Historia } from './estado'
 
 export const CHAVE = 'berinjela-clicker-v2'
 
@@ -22,11 +22,22 @@ const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 /** Um número por região, ou nada. */
 const marcas = (v: unknown): (number | null)[] => Array.from({ length: 12 }, (_, i) => (Array.isArray(v) && numero(v[i])) || null)
 
+const skinQueExiste = (v: unknown): string | null => (typeof v === 'string' && SKIN.has(v) ? v : null)
+
+/** Save de antes de a edição guardar isso: fica com a skin de agora e o melhor tempo, que era o que a pessoa via. */
+function capasDe(v: unknown, e: Estado): Capa[] {
+  const guardadas = lista(v)
+  return Array.from({ length: e.regioes }, (_, i) => {
+    const c = guardadas[i]
+    return ehObjeto(c) ? { skin: skinQueExiste(c.skin) ?? 'beri', tempo: inteiro(c.tempo) || null } : { skin: e.skin, tempo: e.tempos[i] }
+  })
+}
+
 /** Só a última região tomada pode ter história por contar. */
 function historiaPendente(v: unknown, regioes: number): Historia | null {
   if (!ehObjeto(v) || !regioes || v.regiao !== regioes - 1) return null
   return {
-    regiao: v.regiao, skin: typeof v.skin === 'string' && SKIN.has(v.skin) ? v.skin : null,
+    regiao: v.regiao, skin: skinQueExiste(v.skin),
     berinjelas: numero(v.berinjelas), gemas: numero(v.gemas), antes: numero(v.antes) || null,
     tempo: inteiro(v.tempo) || null, desafio: inteiro(v.desafio) || null, paz: v.paz === true, vistas: inteiro(v.vistas),
   }
@@ -106,6 +117,7 @@ export function higienizar(bruto: unknown): Estado | null {
   e.tempoCiclo = numero(bruto.tempoCiclo)
   e.recordes = marcas(bruto.recordes)
   e.tempos = marcas(bruto.tempos)
+  e.capas = capasDe(bruto.capas, e)
   e.bravas = marcas(bruto.bravas)
   const { regiao, segundos } = ehObjeto(bruto.desafio) ? bruto.desafio : {}
   if (valeDesafio(regiao, segundos)) e.desafio = { regiao: Number(regiao), segundos: Number(segundos) }
