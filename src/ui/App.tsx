@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { quadroSolto } from '../cena/atlas'
 import { GENES } from '../dados/genetica'
-import { paginaNova } from '../dados/historia'
+import { paginasNovas } from '../dados/historia'
 import { missaoAtual, PORTAS, type Porta } from '../dados/missoes'
 import { reformasAbertas, toldo } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
@@ -69,7 +69,7 @@ function quantos(aba: Aba): number {
     case 'horta': return eco.melhoriasVisiveis(e).filter((m) => e.berinjelas >= eco.custoMelhoria(e, m)).length
     case 'skins': return Number(reformasAbertas(e) && !viu(e, 'reformas'))
     case 'trofeus': return e.conquistas.length - e.trofeusVistos
-    case 'mais': return Number(paginaNova(e)) + (e.ciclo > 1 ? GENES.filter((g) => !e.genes.includes(g.id) && e.sementes >= g.custo).length : 0)
+    case 'mais': return Number(paginasNovas(e) > 0) + (e.ciclo > 1 ? GENES.filter((g) => !e.genes.includes(g.id) && e.sementes >= g.custo).length : 0)
     default: return 0
   }
 }

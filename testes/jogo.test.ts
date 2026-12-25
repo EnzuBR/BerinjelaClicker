@@ -675,9 +675,9 @@ describe('motor', () => {
       j.voltar()
       return j
     }
-    expect(voltarDepoisDe(0.25).cena).toMatchObject({ tipo: 'ausencia', segundos: 900, dormiu: false, longe: false })
+    expect(voltarDepoisDe(0.25).cena).toMatchObject({ tipo: 'ausencia', segundos: 900, dormiu: false, onde: '' })
     const j = voltarDepoisDe(9)
-    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 1800, dormiu: true, longe: true })
+    expect(j.cena).toMatchObject({ tipo: 'ausencia', segundos: 1800, dormiu: true, onde: expect.stringContaining('Ela leu o seu diário') })
     expect(j.e.conquistas).toContain('voltou')
   })
 

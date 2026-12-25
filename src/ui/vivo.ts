@@ -24,6 +24,8 @@ export interface Aviso {
   nomes?: string[]
   /** recado do narrador que entrou no lugar do antigo */
   oficial?: boolean
+  /** uma briga já tinha tirado ele da tela antes de dar pra ler. Só volta uma vez */
+  voltou?: boolean
   /** quando apareceu, no relógio do navegador */
   nasceu: number
 }
@@ -176,11 +178,11 @@ const espera: Recado[] = []
 let vaga = 0
 const ocupado = (): boolean => Boolean(ui.planilha || app.jogo.luta || app.jogo.cena || app.jogo.caso?.aberto)
 
-/** Limpa a tela. O que não deu tempo de ler volta pro começo da fila. */
+/** Limpa a tela. O que não deu tempo de ler volta pro começo da fila, uma vez só. */
 function recolher(agora: number): void {
   const a = ui.aviso
   if (!a) return
-  if (agora - a.nasceu < leitura(a)) espera.unshift(a)
+  if (!a.voltou && agora - a.nasceu < leitura(a)) espera.unshift({ ...a, voltou: true })
   mudar({ aviso: null })
 }
 

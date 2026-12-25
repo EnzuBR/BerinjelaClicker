@@ -6,7 +6,7 @@ import { montarCartao } from '../cena/cartao'
 import { mandar } from '../cena/imagem'
 import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CREDITOS, DIARIO, EQUIPE, revolucao, lerDiario, nomeDoChefe, paginaDoDiario, paginaNova, paginasDoDiario, rabiscos, tituloDoDiario } from '../dados/historia'
+import { CREDITOS, DIARIO, EQUIPE, revolucao, lerPagina, nomeDoChefe, paginaDaVez, paginaDoDiario, paginasDoDiario, paginasNovas, rabiscos, tituloDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
@@ -48,8 +48,9 @@ function Folha({ titulo, children }: { titulo: ComponentChildren; children: Comp
 function Menu() {
   const e = app.jogo.e
   const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
+  const novas = paginasNovas(e)
   const itens: [Pagina, string, string, string][] = [
-    ['diario', 'i_folha', fala('Diário {da} {n}'), paginaNova(e) ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
+    ['diario', 'i_folha', fala('Diário {da} {n}'), novas > 1 ? `${novas} páginas novas` : novas ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
     ['cartao', 'i_foto', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
     ['opcoes', 'i_controles', 'Opções', 'Som, tela e salvamento'],
@@ -122,9 +123,8 @@ const Rabiscado = ({ texto }: { texto: string }) => <>{rabiscos(texto).map(({ je
 function Diario() {
   const e = app.jogo.e
   const ultima = paginasDoDiario(e) - 1
-  useEffect(() => lerDiario(e), [ultima])
-  const [p, setP] = useState(ultima)
-  const pagina = Math.min(p, ultima)
+  const [pagina, setP] = useState(() => paginaDaVez(e))
+  useEffect(() => lerPagina(e, pagina), [pagina])
   const { texto, nota, pe, tinta } = paginaDoDiario(pagina, e.ciclo)
   return (
     <div class="diario">

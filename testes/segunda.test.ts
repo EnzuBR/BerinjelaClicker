@@ -100,10 +100,20 @@ describe('o diário', () => {
     expect([1, 2, 3, 4].map(historia.tituloDoDiario)).toEqual(['Diário da Beri', 'Diário ~da Beri~ da Brinha', 'Diário ~da Brinha~ da Beta', 'Diário ~da Beta~ do Chu'])
   })
   it('avisa de página nova enquanto tem o que ler', () => {
-    const tem = (regioes: number) => (ciclo: number): boolean => historia.paginaNova({ ...novoEstado(), ciclo, regioes })
-    expect([1, 2, 3, 4].map(tem(4))).toEqual([true, true, false, false])
+    const tem = (regioes: number) => (ciclo: number): number => historia.paginasNovas({ ...novoEstado(), ciclo, regioes })
+    expect([1, 2, 3, 4].map(tem(4))).toEqual([4, 5, 0, 0])
     // no começo do segundo ela já é outra: é onde a segunda história começa
-    expect([1, 2, 3, 4].map(tem(0))).toEqual([false, true, false, false])
+    expect([1, 2, 3, 4].map(tem(0))).toEqual([0, 1, 0, 0])
+  })
+  it('abre na primeira que ninguém leu, e na última quando não falta nenhuma', () => {
+    const e = { ...novoEstado(), ciclo: 2, regioes: 1 }
+    expect(historia.paginaDaVez(e)).toBe(0)
+    historia.lerPagina(e, 0)
+    expect([historia.paginaDaVez(e), historia.paginasNovas(e)]).toEqual([1, 1])
+    historia.lerPagina(e, 1)
+    expect([historia.paginaDaVez(e), historia.paginasNovas(e)]).toEqual([1, 0])
+    e.regioes = 11
+    expect([historia.paginaDaVez(e), historia.paginasNovas(e)]).toEqual([2, 11])
   })
 })
 

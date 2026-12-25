@@ -4,6 +4,7 @@ import { marcarVisto, viu, type Estado } from '../jogo/estado'
 import { PROSAS, VISITANTES, type Visitante } from './acontecimentos'
 import { quantas } from './construcoes'
 import { corNoPlural, falar, legumeAnterior, legumeDoCiclo } from './legumes'
+import { missaoAtual } from './missoes'
 import { reformasAbertas } from './reformas'
 import { atoDaRegiao, REGIOES, type Fala } from './regioes'
 import { CANETA, DUAS_LETRAS, ehSegunda, SEGUNDA } from './segunda'
@@ -159,10 +160,18 @@ export const DIARIO: string[] = [
 ]
 /** Quantas páginas dá pra ler. A que fala da última cozinha chega antes dela, e a do jantar, depois. */
 export const paginasDoDiario = (e: Estado): number => e.regioes + 1 + (e.regioes >= 11 ? 1 : 0)
-const lida = (e: Estado): string => `ciclo:diario:${paginasDoDiario(e)}`
-export const lerDiario = (e: Estado): void => { marcarVisto(e, lida(e)) }
-/** Tem página que a pessoa ainda não abriu? A primeira de todas já estava lá, e a do segundo ciclo é de outra letra. Do terceiro em diante o diário chega pronto. */
-export const paginaNova = (e: Estado): boolean => (e.ciclo === 2 || (e.ciclo < 2 && e.regioes > 0)) && !viu(e, lida(e))
+const lida = (pagina: number): string => `ciclo:diario:${pagina}`
+export const lerPagina = (e: Estado, i: number): void => { marcarVisto(e, lida(i + 1)) }
+/** Até onde a pessoa já leu neste ciclo. */
+function lidas(e: Estado): number {
+  let n = paginasDoDiario(e)
+  while (n > 0 && !viu(e, lida(n))) n--
+  return n
+}
+/** Onde o diário abre: na primeira página que ela ainda não leu. */
+export const paginaDaVez = (e: Estado): number => Math.min(lidas(e), paginasDoDiario(e) - 1)
+/** Quantas chegaram sem ela ler. A primeira de todas já estava lá, e a do segundo ciclo é de outra letra. Do terceiro em diante o diário chega pronto. */
+export const paginasNovas = (e: Estado): number => (e.ciclo > 2 ? 0 : paginasDoDiario(e) - Math.max(lidas(e), e.ciclo < 2 ? 1 : 0))
 
 /**
  * A página `i` como está no papel neste ciclo. O diário é um só: a primeira escreveu, a segunda corrigiu a caneta (~riscado~ e _por cima_),
@@ -180,17 +189,26 @@ export const tituloDoDiario = (ciclo: number): string => `Diário ${ciclo > 1 ? 
 export const rabiscos = (texto: string): { jeito: '~' | '_' | ''; texto: string }[] =>
   texto.split(/(~[^~]+~|_[^_]+_)/).filter(Boolean).map((t) => (t.startsWith('~') ? { jeito: '~', texto: t.slice(1, -1) } : t.startsWith('_') ? { jeito: '_', texto: t.slice(1, -1) } : { jeito: '', texto: t }))
 
+/** Como uma página do diário começa, sem o que foi riscado. */
+function comecoDaPagina(i: number, ciclo: number): string {
+  const limpo = rabiscos(paginaDoDiario(i, ciclo).texto).map((r) => (r.jeito === '~' ? '' : r.texto)).join('').replace(/ +/g, ' ').trim()
+  // "Festa." sozinho não lembra ninguém de nada
+  return limpo.match(/^.{12,}?[.?!]/)?.[0] ?? limpo
+}
 /**
- * No bilhete da raposa, pra quem ficou horas fora: o placar de quem está apanhando, ou onde a última página do diário começa.
- * Do terceiro ciclo em diante o diário já veio escrito, e não sabe de nada disso.
+ * No bilhete da raposa, pra quem ficou horas fora: o placar de quem está apanhando, onde a última página do diário começa ou o que estava por fazer.
+ * Cada coisa ela conta uma vez só. Do terceiro ciclo em diante o diário já veio escrito, e não sabe de nada disso.
  */
 export function ondeParou(e: Estado): string {
-  if (e.apanhou && REGIOES[e.regioes]) return `O placar ela deixou como estava: ${nomeDoInimigo(e.regioes, e.etapa, e.ciclo)} ${e.apanhou}, você 0.`
-  if (e.ciclo > 2) return ''
-  const { texto } = paginaDoDiario(paginasDoDiario(e) - 1, e.ciclo)
-  const limpo = rabiscos(texto).map((r) => (r.jeito === '~' ? '' : r.texto)).join('').replace(/ +/g, ' ').trim()
-  // "Festa." sozinho não lembra ninguém de nada
-  return `Ela leu o seu diário. Parou em "${limpo.match(/^.{12,}?[.?!]/)?.[0]}"`
+  const { regioes, etapa, apanhou, ciclo } = e
+  const paginas = paginasDoDiario(e)
+  const missao = missaoAtual(e)
+  const assuntos: { tem: boolean; chave: string; texto: () => string }[] = [
+    { tem: apanhou > 0 && regioes < REGIOES.length, chave: `placar:${regioes}:${etapa}:${apanhou}`, texto: () => `O placar ela deixou como estava: ${nomeDoInimigo(regioes, etapa, ciclo)} ${apanhou}, você 0.` },
+    { tem: ciclo < 3, chave: `pagina:${paginas}`, texto: () => `Ela leu o seu diário. Parou em "${comecoDaPagina(paginas - 1, ciclo)}"` },
+    { tem: missao.feito < missao.alvo, chave: `missao:${missao.nome}`, texto: () => `A sua lista dizia "${falar(missao.texto, ciclo)}". Ela achou melhor esperar por você.` },
+  ]
+  return assuntos.find((a) => a.tem && marcarVisto(e, `ciclo:raposa:${a.chave}`))?.texto() ?? ''
 }
 
 // ------------------------------------------------------------------ a placa do celeiro muda quieta

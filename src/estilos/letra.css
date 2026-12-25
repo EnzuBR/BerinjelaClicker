@@ -183,6 +183,7 @@
     /* e o enfeite dá lugar a ela também, junto com um pouco da fazenda. O toldo sai como em banca.css, onde a tela é mais baixa ainda */
     .app { --palco-altura: max(min(280px, 44dvh), 38dvh); }
     .toldo, .fila-pontos:not([hidden]) { display: none; }
+    .folheando .avisos { margin: 0; }
     .conteudo { padding-top: 0; }
     .rolagem { margin-top: 4px; }
     .provador { top: 0; margin-top: 0; padding-top: 8px; }

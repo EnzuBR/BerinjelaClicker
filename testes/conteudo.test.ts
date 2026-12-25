@@ -201,13 +201,22 @@ describe('textos', () => {
     for (const _ of GRAFIAS) vistas.push(sortearGrafia('berinjela', vistas[vistas.length - 1], r, vistas))
     expect(new Set(vistas).size).toBe(GRAFIAS.length)
   })
-  it('quem volta de longe lê o placar, se está perdendo, ou o começo da última página do diário', () => {
-    const onde = (ciclo: number, regioes: number, apanhou = 0): string => historia.ondeParou({ ...novoEstado(), ciclo, regioes, apanhou, etapa: 3 })
-    expect(onde(1, 3, 2)).toBe('O placar ela deixou como estava: Chef Gaston 2, você 0.')
-    expect(onde(1, 3)).toBe('Ela leu o seu diário. Parou em "Festa. Fiz um discurso em cima da mesa bamba."')
+  it('quem volta de longe lê o placar, se está perdendo, o começo da última página do diário ou o que tinha pra fazer', () => {
+    const onde = (ciclo: number, regioes: number): string => historia.ondeParou({ ...novoEstado(), ciclo, regioes })
     expect(onde(1, 5)).toBe('Ela leu o seu diário. Parou em "Contratei um assessor."')
     expect(onde(2, 5)).toBe('Ela leu o seu diário. Parou em "Contratei uma consultora."')
-    expect(onde(3, 5)).toBe('')
+    expect(onde(3, 5)).toBe('A sua lista dizia "Clique na Beta 10 vezes". Ela achou melhor esperar por você.')
+    // a mesma pessoa, saindo e voltando sem mexer em nada: ela não repete assunto
+    const e = { ...novoEstado(), regioes: 3, etapa: 3, apanhou: 2, missao: 24 }
+    expect(Array.from({ length: 4 }, () => historia.ondeParou(e))).toEqual([
+      'O placar ela deixou como estava: Chef Gaston 2, você 0.',
+      'Ela leu o seu diário. Parou em "Festa. Fiz um discurso em cima da mesa bamba."',
+      'A sua lista dizia "Derrote o Kléber Fit". Ela achou melhor esperar por você.',
+      '',
+    ])
+    // apanhou de novo: o placar é outro
+    e.apanhou++
+    expect(historia.ondeParou(e)).toContain('Chef Gaston 3')
     for (const ciclo of [1, 2]) {
       const paginas = REGIOES.map((_, r) => onde(ciclo, r))
       expect(new Set(paginas).size).toBe(REGIOES.length)

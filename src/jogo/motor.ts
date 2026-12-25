@@ -6,7 +6,7 @@ import { quantas } from '../dados/construcoes'
 import { diaDe, ehAnoNovo, ehNatal, FATIAS } from '../dados/datas'
 import { GENES } from '../dados/genetica'
 import { MELHORIA } from '../dados/melhorias'
-import { chaveDaPlaca, chaveDaProsa, dialogo, ENTRE_AS_DUAS, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
+import { chaveDaPlaca, chaveDaProsa, dialogo, ENTRE_AS_DUAS, ondeParou, revolucao, placaMudou, quemNarra, recadoDaVez, ULTIMA } from '../dados/historia'
 import { andarFila, LEU_NA_MISSAO, missaoAtual, MISSAO_GUERRA, pedeAPlaca, PORTAS, type MissaoAtual } from '../dados/missoes'
 import { REFORMA, reformaPraLevar, type Obra } from '../dados/reformas'
 import { atoDaRegiao, QTD_REGIOES, REGIOES, type Fala } from '../dados/regioes'
@@ -54,8 +54,8 @@ export type Cena =
   /** `arquivo`: saiu do álbum, pra reler */
   | { tipo: 'jornal'; regiao: number; tempo: number | null; desafio: number | null; arquivo?: boolean }
   | { tipo: 'placa' }
-  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso. `mel`: quantas douradas as abelhas guardaram. `longe`: já dá pra ter esquecido onde parou */
-  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number; mel: number; longe: boolean }
+  /** `segundos`: quanto a raposa vigiou. `dormiu`: a pessoa demorou mais do que isso. `mel`: quantas douradas as abelhas guardaram. `onde`: pra quem já pode ter esquecido onde parou */
+  | { tipo: 'ausencia'; segundos: number; dormiu: boolean; ganho: number; mel: number; onde: string }
   | { tipo: 'semVigia' }
   | { tipo: 'final'; paz: boolean }
   | { tipo: 'replantio' }
@@ -1021,7 +1021,7 @@ export class Jogo {
     const mel = eco.forca(e).abelhas ? Math.min(quantas(e, 'colmeia') - e.mel, Math.floor(fora / 3600)) : 0
     e.mel += mel
     if (fora < AUSENCIA) return
-    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho, mel, longe: fora >= MUITO_FORA })
+    if (ganho >= 1) this.mostrar({ tipo: 'ausencia', segundos, dormiu: segundos < fora, ganho, mel, onde: fora >= MUITO_FORA ? ondeParou(e) : '' })
     // a fazenda ficou parada: uma vez só, conta quem resolve isso
     else if (eco.melhoriaVisivel(e, MELHORIA.get('raposa')!) && marcarVisto(e, 'semVigia')) this.mostrar({ tipo: 'semVigia' })
   }
