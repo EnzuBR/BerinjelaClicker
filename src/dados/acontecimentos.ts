@@ -4,11 +4,11 @@ import type { Fala, Rosto } from './regioes'
 
 type PorAto<T> = Record<1 | 2 | 3, T>
 
-/** `fala`: o que a protagonista grita na primeira de cada ato. `grito`: a manchete de quem não deixou passar nenhum */
-export const PRAGAS: PorAto<{ fala: string; grito: string }> = {
-  1: { fala: 'Formiga na horta! Espanta que ela larga.', grito: 'Limpou!' },
-  2: { fala: 'Gafanhoto! Veio pelo agro e ficou pela comida.', grito: 'Limpou!' },
-  3: { fala: 'Boato na rua. Desmente antes que vire verdade.', grito: 'Desmentido!' },
+/** `fala`: o que a protagonista grita na primeira de cada ato. `limpo`: a manchete de quem não deixou passar nenhum. `levaram`: a de quem deixou, com quantos do lado, e o que vem embaixo */
+export const PRAGAS: PorAto<{ fala: string; limpo: string; levaram: [string, string] }> = {
+  1: { fala: 'Formiga na horta! Espanta que ela larga.', limpo: 'Limpou!', levaram: ['Levaram', 'Vai fazer falta.'] },
+  2: { fala: 'Gafanhoto! Veio pelo agro e ficou pela comida.', limpo: 'Limpou!', levaram: ['Exportaram', 'Sem nota fiscal.'] },
+  3: { fala: 'Boato na rua. Desmente antes que vire verdade.', limpo: 'Desmentido!', levaram: ['Espalharam', 'Já virou verdade.'] },
 }
 
 // ------------------------------------------------------------------ o vendedor

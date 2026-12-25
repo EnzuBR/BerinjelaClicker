@@ -60,8 +60,14 @@ const APAGADAS = ['#7c2a44', '#8a6c2c', '#38703e', '#34588a']
 const TELHADO = [[-19, -26], [-16, -32], [-13, -37], [-7, -41], [0, -44], [7, -41], [13, -37], [16, -32], [19, -26]]
 /** de um mourão da cerca ao outro */
 const VAO = 14
-/** a linha em que as Kombis passam */
+/** as linhas em que as Kombis passam: lá atrás e no meio da horta */
 const ESTRADA = 121
+const CORREDOR = 152
+/** pixels por segundo, e o tanto que elas ficam fora da tela entre uma volta e outra */
+const KOMBI = { anda: 24, some: 150 }
+/** em cima de quem está plantado; dali pra frente, o que passa voando ou carregando alguma coisa */
+const NA_FRENTE = 181
+const PRAGA_NA_FRENTE = 990
 /** quanto as abelhas levam pra trazer a dourada que ia se perder */
 const CARGA = 0.9
 /** e de quanto em quanto tempo se conta o que o Espantalho deu: com muitos deles é um atrás do outro */
@@ -110,6 +116,8 @@ export class Fazenda {
   private maos = { desde: 9, quantas: 1 }
   /** há quanto tempo o Espantalho deu alguma coisa */
   private deu = PRESENTES
+  /** quando a primeira Kombi começou a volta pelo meio da horta */
+  private partida = 0
 
   constructor() {
     quandoPintar(() => this.nuvens.clear())
@@ -169,17 +177,23 @@ export class Fazenda {
 
   // ---------------------------------------------------------------- onde fica cada coisa
   lugar(id: string, hw: number): [number, number] {
-    // a visita para entre a barraca e a Beri; se a tela é estreita demais, só tem lugar na frente da barraca
-    const larga = hw >= 88
-    // o que é da segunda horta fica do lado dela, sem encostar e sem ir parar longe
+    // o que é da segunda horta e quem vem de fora fica do lado dela, sem encostar e sem ir parar longe
     const perto = (fx: number, de: number, ate: number): number => Math.max(de, Math.min(ate, fx * hw)) / hw
     const f: Record<string, [number, number]> = {
-      predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.76, 147], barraca: [-0.72, 163], estufa: [0.66, 171],
-      espantalho: [-perto(0.46, 32, 78), 150], composteira: [-perto(0.36, 36, 52), 159], colmeia: [perto(0.5, 40, 80), 149], maozinha: [perto(0.36, 36, 46), 163],
-      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.3, 179], visita: [larga ? -0.5 : -0.64, 167], caso: [larga ? 0.5 : 0.64, 173],
+      predio: [-0.82, 114], ministerio: [-0.42, 114], tv: [0.02, 114], celeiro: [0.68, 114], boteco: [-0.68, 131], robo: [0.82, 147], barraca: [-0.77, 163], estufa: [0.66, 171],
+      espantalho: [-perto(0.5, 34, 80), 149], composteira: [-perto(0.42, 34, 54), 176], colmeia: [perto(0.48, 40, 80), 149], maozinha: [perto(0.36, 36, 46), 163],
+      planeta: [0.42, 0], raposa: [0.3, 178], panetone: [-0.2, 179],
+      // quem vem de fora para na beira do palco, onde nada passa na frente: um de cada lado dela
+      visita: [-perto(0.46, 44, 60), 177], caso: [perto(0.64, 46, 72), 177],
     }
     const [fx, y] = f[id]
     return [Math.round(fx * hw), y]
+  }
+
+  /** Em pé, o cartão da missão tapa o telhado: o celeiro chega mais perto. */
+  private celeiro({ hw, topo, livre }: Visao): [number, number] {
+    const [x, y] = this.lugar('celeiro', hw)
+    return [x, livre > topo ? y + 8 : y]
   }
 
   /**
@@ -205,15 +219,20 @@ export class Fazenda {
     return Math.abs(x) < 17 && y > CHAO - 46 && y < CHAO + 5
   }
 
-  /** O que tem debaixo do dedo. */
+  /** O que tem debaixo do dedo, do que está na frente pro que está no fundo. */
   tocar(x: number, y: number, v: Visao): Toque {
     const { jogo, hw } = v
     const pingo = jogo.pingos.find((p) => Math.hypot(p.x * hw - x, p.y - y) < 15)
     if (pingo) return { pingo: pingo.id }
     const { praga } = jogo
-    for (const b of praga?.bichos ?? []) {
-      const o = this.ondeBicho(praga!, b, v)
-      if (caminho(praga!, b) > 0 && Math.hypot(o.x - x, o.y - y) < 16) return { bicho: b.id }
+    if (praga) {
+      // quem corre atrás de bicho não quer saber de briga nem de placa: errou, colheu
+      this.toques = { visita: v.t, caso: v.t, placa: v.t, colmeia: v.t }
+      const perto = praga.bichos.filter((b) => caminho(praga, b) > 0).map((b) => {
+        const o = this.ondeBicho(praga, b, v)
+        return [Math.hypot(o.x - x, o.y - y), b.id]
+      }).sort((a, b) => a[0] - b[0])[0]
+      return perto?.[0] < 18 ? { bicho: perto[1] } : 'heroi'
     }
     const d = jogo.dourada
     if (d) {
@@ -223,6 +242,11 @@ export class Fazenda {
         return 'dourada'
       }
     }
+    const [vx, vy] = this.lugar('visita', hw)
+    if (Math.abs(x - vx) < 23 && y > vy - 64 && this.deProposito('visita', v.t) && jogo.visita && jogo.visita.idade > CHEGOU) return 'visita'
+    const { caso } = jogo
+    const [kx, ky] = caso ? this.ondeCaso(caso.sprite, hw) : this.lugar('caso', hw)
+    if (Math.abs(x - kx) < 22 && y > ky - 13 - (caso ? peDe(caso.sprite) : 39) && this.deProposito('caso', v.t) && caso && !caso.aberto && caso.idade > CHEGOU) return 'caso'
     const [px, py] = this.lugar('panetone', hw)
     if (jogo.panetone !== null && Math.abs(x - px) < 12 && y > py - 20) {
       // quem está martelando ali não engole tudo de uma vez, e no papel vazio continua colhendo
@@ -230,25 +254,21 @@ export class Fazenda {
       this.mordida = v.t
       return 'panetone'
     }
-    const [vx, vy] = this.lugar('visita', hw)
-    if (Math.abs(x - vx) < 23 && y > vy - 60 && this.deProposito('visita', v.t) && jogo.visita && jogo.visita.idade > CHEGOU) return 'visita'
     const [rx, ry] = this.lugar('raposa', hw)
     if (temRaposa(jogo.e) && Math.abs(x - rx) < 14 && y > ry - 17) return 'raposa'
-    const [kx, ky] = this.lugar('caso', hw)
-    const { caso } = jogo
-    if (Math.abs(x - kx) < 22 && y > ky - 13 - (caso ? peDe(caso.sprite) : 39) && this.deProposito('caso', v.t) && caso && !caso.aberto && caso.idade > CHEGOU) return 'caso'
     const [mx, my] = this.lugar('colmeia', hw)
     if (jogo.e.mel && Math.abs(x) > 17 && Math.abs(x - mx) < 20 && y > Math.max(v.cartao, my - 48) && y < my + 3 && this.deProposito('colmeia', v.t)) return 'colmeia'
-    const [cx, cy] = this.lugar('celeiro', hw)
+    const { amigo, papo } = this
+    if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3) {
+      // ele responde, e o toque continua valendo a colheita
+      const falas = FIGURANTES[amigo.quem]
+      if (papo.espera <= 0 && !this.falando(jogo)) this.papo = { resta: PAPO.dura, espera: PAPO.espera, vez: papo.vez + 1, fala: falas[papo.vez % falas.length] }
+      return 'heroi'
+    }
+    const [cx, cy] = this.celeiro(v)
     // no celular o cartão da missão cobre o celeiro: aí é no aviso que se toca
     const pe = this.placaChama(jogo) ? Math.max(cy + 3, v.cartao + 20) : cy + 3
     if (Math.abs(x - cx) < 21 && y > cy - 44 && y < pe && Math.abs(x) > 17 && this.deProposito('placa', v.t)) return 'placa'
-    const { amigo, papo } = this
-    if (amigo && Math.abs(x - amigo.x) < 11 && y > amigo.y - 32 && y < amigo.y + 3 && papo.espera <= 0 && !this.falando(jogo)) {
-      // ele responde, e o toque continua valendo a colheita
-      const falas = FIGURANTES[amigo.quem]
-      this.papo = { resta: PAPO.dura, espera: PAPO.espera, vez: papo.vez + 1, fala: falas[papo.vez % falas.length] }
-    }
     return 'heroi'
   }
 
@@ -332,8 +352,8 @@ export class Fazenda {
       })
     }
     if (tem('maozinha')) por(this.lugar('maozinha', hw)[1], () => this.maozinha(v))
-    const [cx, cy] = this.lugar('celeiro', hw)
-    por(cy, () => {
+    const [cx, cy] = this.celeiro(v)
+    por(this.lugar('celeiro', hw)[1], () => {
       sombra(g, cx, cy, 40)
       noChao(g, comTinta(`celeiro_${ato}`, e.tinta), cx, cy)
       if (natal) TELHADO.forEach(([dx, dy], i) => this.lampada(v, ato, i, cx + dx, cy + dy))
@@ -346,6 +366,8 @@ export class Fazenda {
     for (let i = 0; i < pes; i++) {
       const x = Math.round((acaso(i) * 2 - 1) * (hw - 6))
       const y = 124 + Math.floor(acaso(i + 50) * 5) * 6
+      // na frente da porta do celeiro ninguém planta, senão some a placa
+      if (Math.abs(x - cx) < 26 && y < cy + 14) continue
       por(y, () => noChao(g, `pe_${i % 3}`, x + (!v.calmo && Math.sin(t * 1.3 + i) > 0.92 ? 1 : 0), y))
     }
     this.gente(v, tem('fazendeiro'), por)
@@ -356,10 +378,14 @@ export class Fazenda {
     const lanche = temRaposa(e) ? LANCHE.findLast(([id]) => e.melhorias.includes(id))?.[1] : undefined
     const mudinhas = tem('mudinha')
     const vasos = Math.min(Math.floor(hw / 10), Math.max(Math.min(3, mudinhas), mudinhas ? 1 + Math.floor(mudinhas / 7) : 0))
+    const ocupado: [number, number][] = []
+    if (lanche) ocupado.push([rx + 22, 14])
+    if (panetone !== null) ocupado.push([px, 15])
+    if (tem('composteira')) ocupado.push([this.lugar('composteira', hw)[0], 22])
     for (let i = 0; i < vasos; i++) {
       const lado = i % 2 ? 1 : -1
       const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
-      if (Math.abs(x) > hw + 6 || (lanche && Math.abs(x - rx - 22) < 14) || (panetone !== null && Math.abs(x - px) < 15)) continue
+      if (Math.abs(x) > hw + 6 || ocupado.some(([meio, vao]) => Math.abs(x - meio) < vao)) continue
       const y = 178 + (i % 3 === 2 ? 1 : 0)
       por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
     }
@@ -379,8 +405,8 @@ export class Fazenda {
     })
     por(CHAO, () => this.protagonista(v, ato))
     const { visita, praga, caso } = jogo
-    if (visita) por(this.lugar('visita', hw)[1], () => this.quemVeio(v, visita))
-    if (this.ator) por(this.lugar('caso', hw)[1], () => this.quemApareceu(v))
+    if (visita) por(NA_FRENTE, () => this.quemVeio(v, visita))
+    if (this.ator) por(NA_FRENTE, () => this.quemApareceu(v))
     if (praga) this.praga(v, praga, por)
 
     fila.sort((a, b) => a[0] - b[0])
@@ -397,7 +423,8 @@ export class Fazenda {
     }
     if (prosa) this.conversa(v, prosa)
     else {
-      if (visita) this.convite(v, visita)
+      // com bicho solto ninguém toca na plaquinha dele
+      if (visita && !praga) this.convite(v, visita)
       if (caso) this.chamada(v, caso)
       if (this.placaChama(jogo)) this.avisoDaPlaca(v)
     }
@@ -526,8 +553,9 @@ export class Fazenda {
   }
 
   /** Sai de cima da placa, e desce até onde o cartão da missão deixa ver. */
-  private avisoDaPlaca({ g, hw, t, cartao, calmo, tecla: teclado }: Visao): void {
-    const [cx, cy] = this.lugar('celeiro', hw)
+  private avisoDaPlaca(v: Visao): void {
+    const [cx, cy] = this.celeiro(v)
+    const { g, hw, t, cartao, calmo, tecla: teclado } = v
     const pulo = calmo ? 0 : Math.floor(t * 3) % 2
     balao(g, '!', cx + 9, cy - 22 - pulo, hw, cartao + 1 - pulo, 104, { aviso: true })
     if (teclado) tecla(g, 'X', Math.min(cx + 23, hw - 7), Math.max(cartao + 9, cy - 33))
@@ -555,11 +583,12 @@ export class Fazenda {
     for (const b of p.bichos) {
       if (caminho(p, b) <= 0) continue
       const { nome, x, y, chao } = this.ondeBicho(p, b, v)
-      // papel voa na frente de todo mundo; o resto passa entre os canteiros
-      por(p.ato === 3 ? 999 : chao, () => {
+      por(PRAGA_NA_FRENTE + b.faixa, () => {
         if (p.ato < 3) sombra(v.g, x, chao, 16)
-        comBorda(v.g, nome, x, y, p.lado < 0)
-        if (v.tecla && b === primeiro) tecla(v.g, 'X', x, y - 18)
+        comBorda(v.g, nome, x, y, p.ato < 3 && p.lado < 0) // o boato tem letra
+        if (b !== primeiro) return
+        if (v.tecla) tecla(v.g, 'X', x, y - 18)
+        else if (!v.jogo.e.contadores.bichos) noMeio(v.g, 'i_clique', x + 6, y + 9 + (v.calmo ? 0 : (Math.floor(v.t * 3) % 2) * 2))
       })
     }
   }
@@ -636,30 +665,37 @@ export class Fazenda {
     }
   }
 
-  /** Por onde as Kombis estão passando agora. */
-  private kombis({ hw, t, jogo: { e } }: Visao): number[] {
+  /** Por onde as Kombis estão passando agora. Só a primeira corta pelo meio da horta, uma volta sim, outra não: na estrada quase tudo fica na frente delas. */
+  private kombis({ hw, t, jogo: { e } }: Visao): [number, number][] {
     const n = quantas(e, 'kombi')
     const quantos = n ? Math.min(3, 1 + Math.floor(n / 18)) : 0
-    const volta = hw * 2 + 150
-    return Array.from({ length: quantos }, (_, i) => Math.round(((t * 24 + (i * volta) / quantos) % volta) - hw - 75))
+    const volta = hw * 2 + KOMBI.some
+    return Array.from({ length: quantos }, (_, i) => {
+      const andou = (t - this.partida) * KOMBI.anda + (i * volta) / quantos
+      return [Math.round((andou % volta) - hw - KOMBI.some / 2), !i && Math.floor(andou / volta) % 2 === 0 ? CORREDOR : ESTRADA]
+    })
+  }
+  /** Comprou ou pintou: ela já aparece no meio da horta, a `dentro` da beirada esquerda. */
+  chamarKombi(t: number, dentro: number): void {
+    this.partida = t - (KOMBI.some / 2 + dentro) / KOMBI.anda
   }
 
   private frota(v: Visao, por: (y: number, f: () => void) => void): void {
     const { g, hw, t, calmo, part, jogo: { e: { tinta } } } = v
     const nome = comTinta('c_kombi', tinta)
     const rebaixada = tinta.kombi === 'rebaixada'
-    this.kombis(v).forEach((x, i) => por(ESTRADA, () => {
-      sombra(g, x, ESTRADA, 36)
-      noChao(g, nome, x, ESTRADA - (calmo ? 0 : rebaixada ? suspensao(t + i * 0.7) : Math.floor(t * 8 + i) % 5 === 0 ? 1 : 0))
-      if (!calmo && Math.random() < 0.08 && Math.abs(x) < hw) part.soltar(rebaixada ? 'p_nota' : 'p_fumaca', x - 20, ESTRADA - 5, 1, 'sobe', { vx: -8, vy: -10, total: rebaixada ? 0.9 : 0.6 })
+    this.kombis(v).forEach(([x, y], i) => por(y, () => {
+      sombra(g, x, y, 36)
+      noChao(g, nome, x, y - (calmo ? 0 : rebaixada ? suspensao(t + i * 0.7) : Math.floor(t * 8 + i) % 5 === 0 ? 1 : 0))
+      if (!calmo && Math.random() < 0.08 && Math.abs(x) < hw) part.soltar(rebaixada ? 'p_nota' : 'p_fumaca', x - 20, y - 5, 1, 'sobe', { vx: -8, vy: -10, total: rebaixada ? 0.9 : 0.6 })
     }))
   }
 
   /** Onde o pintor mexeu. Sem barraca na horta, o que mudou foi só o toldo da loja. */
   ondeObra(obra: Obra, v: Visao): [number, number][] {
-    if (obra === 'kombi') return this.kombis(v).map((x) => [x, ESTRADA])
+    if (obra === 'kombi') return this.kombis(v)
     if (obra === 'banca') return quantas(v.jogo.e, 'barraca') ? [this.lugar('barraca', v.hw)] : []
-    return [this.lugar('celeiro', v.hw)]
+    return [this.celeiro(v)]
   }
 
   /** Em volta da Colmeia, cada uma no seu caminho. */

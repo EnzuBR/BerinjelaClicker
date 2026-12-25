@@ -289,7 +289,11 @@ export class Palco {
           fazenda.acordarRaposa(2)
           fazenda.dizer('Ela dorme enquanto você joga e vigia quando você sai.', 5)
         } else if (ev.oque === 'reforma') { if (!fazenda.falando(jogo)) fazenda.dizer(TINTA_FRESCA) } else if (ev.oque !== 'construcao') part.soltar('p_brilho', 0, 124, 8, 'sobe')
-        else for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })
+        else {
+          for (let i = 0; i < 5; i++) part.soltar('p_poeira', (Math.random() * 2 - 1) * v.hw * 0.8, 150, 1, 'sobe', { total: 0.5 })
+          // a primeira entra na hora: senão a pessoa compra e fica esperando a volta dela
+          if (CONSTRUCOES[Number(ev.id)].id === 'kombi' && quantas(e, 'kombi') === ev.qtd) fazenda.chamarKombi(v.t, -20)
+        }
         break
       case 'skin': {
         const s = skinAtual(ev.id)
@@ -300,6 +304,8 @@ export class Palco {
         break
       }
       case 'pintou':
+        // ela já sai da fumaça pintada, no meio da horta, onde dá pra ver a tinta
+        if (ev.obra === 'kombi') fazenda.chamarKombi(v.t, v.hw * 0.4)
         for (const [x, y] of fazenda.ondeObra(ev.obra, v)) {
           part.soltar('p_fumaca', x, y - 14, 10, 'sobe')
           part.soltar('p_brilho', x, y - 22, 8, 'sobe', { total: 0.7 })
@@ -345,9 +351,12 @@ export class Palco {
         }
         break
       }
-      case 'pragaFim':
-        if (ev.limpou) gritar(PRAGAS[ev.ato].grito, `+${curto(ev.valor)}`)
+      case 'pragaFim': {
+        const { limpo, levaram: [levaram, quanto] } = PRAGAS[ev.ato]
+        if (ev.fugiram) gritar(`${levaram} ${ev.fugiram}`, quanto)
+        else gritar(limpo, `+${curto(ev.valor)}`)
         break
+      }
       case 'casoFim': {
         const [x, y] = fazenda.lugar('caso', v.hw)
         const { valor, bom, safra } = ev.saldo

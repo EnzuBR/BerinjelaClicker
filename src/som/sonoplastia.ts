@@ -82,7 +82,7 @@ export function sonorizar(jogo: Jogo, som: Som): void {
       case 'casoFim': som.efeito(ev.saldo.bom === null ? 'fechar' : !ev.saldo.bom ? 'erro' : ev.saldo.safra ? 'carimbo' : 'contaPaga'); break
       case 'praga': som.efeito('praga'); break
       case 'bicho': som.efeito('plop'); break
-      case 'pragaFim': if (ev.limpou) som.efeito('limpo'); break
+      case 'pragaFim': if (!ev.fugiram) som.efeito('limpo'); break
       case 'panetone': som.efeito(ev.ganhou ? 'skin' : ev.valor ? 'garfada' : 'mole'); break
       // a vinheta fica por conta do troféu que vem junto
       case 'zerouLoja': rojoes(); break

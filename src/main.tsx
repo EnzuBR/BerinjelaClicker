@@ -68,7 +68,11 @@ function anunciar(jogo: Jogo): void {
       case 'visita': ui.dito = `${nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo)} está te chamando pra briga.`; break
       case 'caso': ui.dito = `${nomeDeQuemVeio(ev.caso, jogo.e.ciclo)} apareceu na horta. Aperte X pra atender.`; break
       case 'praga': ui.dito = `${PRAGAS[ev.ato].fala} Aperte X pra espantar.`; break
-      case 'pragaFim': if (ev.limpou) ui.dito = `${PRAGAS[ev.ato].grito} Mais ${curto(ev.valor)}.`; break
+      case 'pragaFim': {
+        const { limpo, levaram } = PRAGAS[ev.ato]
+        ui.dito = ev.fugiram ? `${levaram[0]} ${ev.fugiram}. ${levaram[1]}` : `${limpo} Mais ${curto(ev.valor)}.`
+        break
+      }
       case 'largou': avisar({ tipo: 'sistema', titulo: nomeDoInimigo(ev.regiao, ev.etapa, jogo.e.ciclo), texto: 'Você saiu no meio da briga, e ela recomeça do zero.', icone: 'i_espada' }); break
       case 'regiaoCaiu':
         // já tem o que perder: o navegador fica sabendo que não é pra jogar fora quando o aparelho encher. O Firefox perguntaria pra pessoa, então a ele não se pede

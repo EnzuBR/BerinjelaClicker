@@ -119,17 +119,18 @@ describe('praga', () => {
     }
     expect(j.e.berinjelas).toBe(1000 + quantos * um + todos)
     expect(j.e.contadores).toMatchObject({ bichos: quantos, pragas: 1 })
-    expect(ev.findLast((x) => x.tipo === 'pragaFim')).toMatchObject({ limpou: true, valor: todos })
+    expect(ev.findLast((x) => x.tipo === 'pragaFim')).toMatchObject({ fugiram: 0, valor: todos })
   })
 
   it('deixar passar não custa nada: só fica sem o prêmio', () => {
     const { j, ev } = horta()
     chamar(j)
+    const quantos = j.praga!.bichos.length
     passar(j, 16)
     expect(j.praga).toBeNull()
     expect(j.e.berinjelas).toBe(1000)
     expect(j.e.contadores).toMatchObject({ bichos: 0, pragas: 0 })
-    expect(ev.findLast((x) => x.tipo === 'pragaFim')).toMatchObject({ limpou: false, valor: 0 })
+    expect(ev.findLast((x) => x.tipo === 'pragaFim')).toMatchObject({ fugiram: quantos, valor: 0 })
   })
 
   it('bicho que ainda não entrou na tela não se espanta', () => {

@@ -125,7 +125,7 @@ export type EventoJogo =
   /** `primeira`: ninguém tinha visto essa ainda */
   | { tipo: 'praga'; ato: 1 | 2 | 3; primeira: boolean }
   | { tipo: 'bicho'; bicho: Bicho; praga: Praga; valor: number }
-  | { tipo: 'pragaFim'; ato: 1 | 2 | 3; limpou: boolean; valor: number }
+  | { tipo: 'pragaFim'; ato: 1 | 2 | 3; fugiram: number; valor: number }
   /** chegou alguém; a pessoa foi ver; respondeu; e foi embora */
   | { tipo: 'caso'; caso: Caso }
   | { tipo: 'casoAbriu' }
@@ -826,15 +826,14 @@ export class Jogo {
   }
 
   private acabarPraga({ ato, fugiram }: Praga): void {
-    const limpou = !fugiram
-    const valor = limpou ? rende(this.e, LIMPOU) : 0
-    if (limpou) {
+    const valor = fugiram ? 0 : rende(this.e, LIMPOU)
+    if (!fugiram) {
       eco.colher(this.e, valor)
       this.e.contadores.pragas++
     }
     this.praga = null
     this.sossego = Math.max(this.sossego, SOSSEGO.caso)
-    this.avisar({ tipo: 'pragaFim', ato, limpou, valor })
+    this.avisar({ tipo: 'pragaFim', ato, fugiram, valor })
   }
 
   // ---------------------------------------------------------------- berinjela dourada
