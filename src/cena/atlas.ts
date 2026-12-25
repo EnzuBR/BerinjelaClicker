@@ -24,6 +24,8 @@ export function novaTela(w: number, h: number): [Tela, Pincel] {
 
 const originais = new Map<string, HTMLImageElement>()
 let atlasOriginal: HTMLImageElement
+/** a folha baixada, de onde saem o palco e os ícones do painel: um pedido só, pra não chegar um sem o outro */
+let atlasBaixado: string
 export const larguraDoAtlas = (): number => atlasOriginal.width
 export const alturaDoAtlas = (): number => atlasOriginal.height
 /** folha em uso, já com as cores do ciclo */
@@ -44,7 +46,13 @@ function carregarImagem(url: string): Promise<HTMLImageElement> {
 
 export async function carregarArte(): Promise<void> {
   const nomes = Object.entries(urlsCenarios)
-  const [atlas, ...resto] = await Promise.all([carregarImagem(urlAtlas), ...nomes.map(([, u]) => carregarImagem(u))])
+  const baixar = async (): Promise<HTMLImageElement> => {
+    const r = await fetch(urlAtlas)
+    if (!r.ok) throw new Error(`não carregou ${urlAtlas}`)
+    atlasBaixado = URL.createObjectURL(await r.blob())
+    return carregarImagem(atlasBaixado)
+  }
+  const [atlas, ...resto] = await Promise.all([baixar(), ...nomes.map(([, u]) => carregarImagem(u))])
   atlasOriginal = atlas
   nomes.forEach(([caminho], i) => originais.set(caminho.split('/').pop()!.replace('.png', ''), resto[i]))
   // textos do palco usam essas fontes; sem elas o canvas cairia na letra do sistema
@@ -183,7 +191,7 @@ export function pintarMundo(ciclo: number): void {
     })
   } else {
     folha = atlasOriginal
-    raiz.setProperty('--atlas', `url("${urlAtlas}")`)
+    raiz.setProperty('--atlas', `url("${atlasBaixado}")`)
   }
   raiz.setProperty('--legume', poder.hex)
   const [escuro, forte, claro] = marca()
