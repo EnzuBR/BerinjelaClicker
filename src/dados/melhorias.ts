@@ -124,11 +124,11 @@ const gerais: Melhoria[] = [
   { id: 'sorte_de_feirante', nome: 'Sorte de Feirante', faz: '{Ls} {douradas} aparecem 30% mais', piada: 'Achou uma nota de dez no bolso do avental.', icone: 'dourada', custo: 6.2e11, efeito: { tipo: 'douradaFrequencia', vezes: 1.3 }, exige: { regioes: 7 } },
 
   { id: 'golpe_baixo', nome: 'Golpe Baixo', faz: '6% de chance de clique crítico, que vale por 7', piada: 'Mirou no joelho. Acertou na história.', icone: 'i_espada', custo: 83000, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 2 } },
-  { id: 'grito_de_guerra', nome: 'Grito de Guerra', faz: 'A fazenda ataca 25% mais forte', piada: 'É só "AAAAA". Funciona.', icone: 'i_espada', custo: 1.4e6, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 3 } },
-  { id: 'casca_grossa', nome: 'Casca Grossa', faz: 'Tontura e fazenda parada duram metade', piada: 'Já ouviu coisa pior no recreio.', icone: 'i_coracao', custo: 1.4e7, efeito: { tipo: 'cascaGrossa' }, exige: { regioes: 4 } },
+  { id: 'grito_de_guerra', nome: 'Grito de Guerra', faz: 'A horta ataca 25% mais forte', piada: 'É só "AAAAA". Funciona.', icone: 'i_espada', custo: 1.4e6, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 3 } },
+  { id: 'casca_grossa', nome: 'Casca Grossa', faz: 'Tontura e horta parada duram metade', piada: 'Já ouviu coisa pior no recreio.', icone: 'i_coracao', custo: 1.4e7, efeito: { tipo: 'cascaGrossa' }, exige: { regioes: 4 } },
   { id: 'acrescimos', nome: 'Acréscimos', faz: 'Mais 5 segundos em toda batalha', piada: 'O juiz é nosso primo.', icone: 'i_ampulheta', custo: 7.5e9, efeito: { tipo: 'tempoLuta', soma: 5 }, exige: { regioes: 6 } },
   { id: 'golpe_mais_baixo', nome: 'Golpe Mais Baixo', faz: 'Mais 6% de chance de crítico', piada: 'Fomos advertidos. Aplaudimos a advertência.', icone: 'i_espada', custo: 4.7e11, efeito: { tipo: 'critico', soma: 0.06 }, exige: { regioes: 7, melhoria: 'golpe_baixo' } },
-  { id: 'fogos', nome: 'Fogos de Ano Novo', faz: 'A fazenda ataca 25% mais forte', piada: 'Os cachorros do bairro votaram contra.', icone: 'i_espada', custo: 2.3e16, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 9 } },
+  { id: 'fogos', nome: 'Fogos de Ano Novo', faz: 'A horta ataca 25% mais forte', piada: 'Os cachorros do bairro votaram contra.', icone: 'i_espada', custo: 2.3e16, efeito: { tipo: 'ataque', vezes: 1.25 }, exige: { regioes: 9 } },
   { id: 'decreto_final', nome: 'Decreto Final', faz: 'Toda a produção dobra', piada: 'Artigo único: tudo.', icone: 'c_ministerio', custo: 1.3e22, efeito: { tipo: 'tudo', vezes: 2 }, exige: { regioes: 11 } },
 ]
 

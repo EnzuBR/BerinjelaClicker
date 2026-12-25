@@ -193,6 +193,8 @@
 .trofeu-ok { color: var(--letra); }
 .trofeu-icone { display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; }
 .trofeu strong, .trofeu small { display: block; }
+.trofeu-conta { display: grid; grid-template-columns: minmax(0, 120px) auto; align-items: center; justify-content: start; gap: 8px; }
+.trofeu-conta .barra { height: 12px; }
 .novo { display: inline-block; padding: 0 8px 2px; background: var(--selo); color: var(--selo-letra); line-height: 16px; }
 .trofeu-ok strong { color: var(--marca); }
 [data-ato='3'] .trofeu-ok strong { color: var(--marca-clara); }

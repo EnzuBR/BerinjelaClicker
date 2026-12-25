@@ -14,7 +14,7 @@ export const GENES: Gene[] = [
   { id: 'noturna', nome: 'Fotossíntese Noturna', faz: 'A raposa vigia por 8h e racha no meio com você', piada: 'A lua assinou o contrato.', icone: 'i_lua', custo: 3 },
   { id: 'raiz_forte', nome: 'Raiz Forte', faz: 'Cliques rendem o dobro', piada: 'É a raiz que segura o dedo.', icone: 'i_clique', custo: 4 },
   { id: 'enxerto', nome: 'Enxerto', faz: 'Construções custam 10% menos', piada: 'Fita crepe e fé.', icone: 'i_folha', custo: 5 },
-  { id: 'casca_dura', nome: 'Casca Dura', faz: 'A fazenda ataca 50% mais forte', piada: 'Passou pelo grupo da família e sobreviveu.', icone: 'i_coracao', custo: 5 },
+  { id: 'casca_dura', nome: 'Casca Dura', faz: 'A horta ataca 50% mais forte', piada: 'Passou pelo grupo da família e sobreviveu.', icone: 'i_coracao', custo: 5 },
   { id: 'polinizacao', nome: 'Polinização', faz: '{Ls} {douradas} aparecem 2x mais', piada: 'As abelhas trabalham por comissão.', icone: 'dourada', custo: 6 },
   { id: 'pular_novela', nome: 'Pular a Novela', faz: 'Cada região tem só uma escaramuça antes do chefe', piada: 'Você já viu essa parte.', icone: 'i_espada', custo: 6 },
   { id: 'memoria', nome: 'Memória de Planta', faz: 'As melhorias de clique não se perdem no replantio', piada: 'O dedo lembra.', icone: 'i_superclique', custo: 7 },

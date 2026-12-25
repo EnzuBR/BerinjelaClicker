@@ -117,7 +117,7 @@ describe('textos', () => {
     const frases = REGIOES.map((_, r) => historia.chefeNaFrase(r, 1))
     expect(frases[0]).toBe('a Dona Neide')
     expect(frases[2]).toBe('o Garçom Jair')
-    expect(frases[4]).toBe('Kléber Fit')
+    expect(frases[9]).toBe('La Nonna')
     expect(frases[5]).toBe('os Três Jurados')
     expect(historia.chefeNaFrase(5, 2)).toBe('os Três Jurados Roxos')
   })
@@ -173,6 +173,17 @@ describe('textos', () => {
   it('cada fatia do panetone tem o que dizer, em qualquer dia', () => {
     for (let dia = 1; dia <= 25; dia++) for (let f = 1; f <= FATIAS; f++) for (const tem of [true, false]) {
       expect(falaDoPanetone(f, true, false, tem, new Date(2026, 11, dia)), `${dia}/${f}`).toBeTruthy()
+    }
+  })
+  it('troféu de contar abre no número que ele promete', () => {
+    const GRANDES: Record<string, number> = { milhão: 1e6, bilhão: 1e9, trilhão: 1e12, quatrilhão: 1e15, quintilhão: 1e18 }
+    const deContar = CONQUISTAS.filter((c) => c.alvo)
+    expect(deContar.length).toBeGreaterThan(40)
+    for (const c of deContar) {
+      const n = c.descricao.match(/([\d.]+)(?: (\S+lhão))?/)
+      if (n) expect(Number(n[1].replaceAll('.', '')) * (GRANDES[n[2]] ?? 1), c.id).toBe(c.alvo)
+      // quem ainda não fez nada não ganha, e vê que não fez
+      expect(c.conta!(novoEstado()), c.id).toBeLessThan(c.alvo!)
     }
   })
   it('as grafias batem com a conquista e não se repetem em seguida', () => {

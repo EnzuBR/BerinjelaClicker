@@ -100,7 +100,7 @@ export function producaoPorConstrucao(e: Estado, f = forca(e)): number[] {
 
 export const producaoBase = (e: Estado, f = forca(e)): number => producaoPorConstrucao(e, f).reduce((a, b) => a + b, 0)
 
-/** Produção por segundo valendo agora, com Safra Boa e tudo. */
+/** Produção por segundo valendo agora, com Safra de Ouro e tudo. */
 export const producao = (e: Estado, f = forca(e)): number => producaoBase(e, f) * (temBonus(e, 'safra') ? SAFRA_VEZES : 1)
 
 /** Quanto rende um clique (sem crítico). */

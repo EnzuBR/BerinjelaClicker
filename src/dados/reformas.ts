@@ -1,7 +1,7 @@
 // O pintor da horta: cara nova pra Kombi, pra banca e pro celeiro. Paga em gema, fica de um ciclo pro outro e não rende nada.
 // Quando a loja das skins esvazia, é aqui que a gema continua servindo.
 import type { Estado } from '../jogo/estado'
-import { quantas } from './construcoes'
+import { quantas, type Construcao } from './construcoes'
 
 export type Obra = 'kombi' | 'banca' | 'celeiro'
 /** O que está em uso em cada obra. Sem nada, é a de sempre. */
@@ -61,5 +61,8 @@ export function comTinta(desenho: string, tinta: Partial<Tinta>): string {
   const cor = desenho in DA_OBRA && tinta[DA_OBRA[desenho]]
   return cor ? `${desenho}_${cor}` : desenho
 }
+/** O desenho de uma construção agora: com a tinta em uso e, se for Mudinha que ganhou vaso, fora do copo. */
+export const desenhoDa = ({ id, sprite }: Construcao, { tinta, melhorias }: Pick<Estado, 'tinta' | 'melhorias'>): string =>
+  (id === 'mudinha' && melhorias.includes('mudinha_3') ? 'c_mudinha_vaso' : comTinta(sprite, tinta))
 /** O pano em cima da banca: o da casa troca com o ato, os outros ficam. */
 export const toldo = (ato: number, { banca }: Partial<Tinta>): string => `toldo_${banca ?? ato}`

@@ -1,11 +1,11 @@
 // A fazenda: a protagonista no meio e tudo que foi comprado em volta, trabalhando.
 import type { Visitante } from '../dados/acontecimentos'
-import { quantas } from '../dados/construcoes'
+import { CONSTRUCOES, indiceDa, quantas } from '../dados/construcoes'
 import { ehNatal, FATIAS } from '../dados/datas'
 import { FIGURANTES, nomeNaProsa, placaMudou, visitante } from '../dados/historia'
 import { falar } from '../dados/legumes'
 import { pedeAPlaca } from '../dados/missoes'
-import { comTinta, type Obra } from '../dados/reformas'
+import { comTinta, desenhoDa, type Obra } from '../dados/reformas'
 import { atoDaRegiao, type Fala, type Rosto } from '../dados/regioes'
 import { ehSegunda } from '../dados/segunda'
 import { caminho, naFrente, type Bicho, type Caso, type Praga } from '../jogo/casos'
@@ -231,6 +231,13 @@ export class Fazenda {
     return this.vaga
   }
 
+  /** De onde saiu a que a pessoa acabou de pegar: do céu ou da Colmeia. */
+  ondeAbriu(mel: boolean, hw: number): [number, number] {
+    if (!mel && this.vaga) return [this.vaga.x, this.vaga.y]
+    const [x, y] = this.lugar('colmeia', hw)
+    return [x, y - 38]
+  }
+
   /** O dedo caiu em cima dela mesmo? */
   nela(x: number, y: number): boolean {
     return Math.abs(x) < 17 && y > CHAO - 46 && y < CHAO + 5
@@ -398,6 +405,7 @@ export class Fazenda {
     const [px, py] = this.lugar('panetone', hw)
     const lanche = temRaposa(e) ? LANCHE.findLast(([id]) => e.melhorias.includes(id))?.[1] : undefined
     const mudinhas = tem('mudinha')
+    const mudinha = desenhoDa(CONSTRUCOES[indiceDa('mudinha')], e)
     const vasos = Math.min(Math.floor(hw / 10), Math.max(Math.min(3, mudinhas), mudinhas ? 1 + Math.floor(mudinhas / 7) : 0))
     const ocupado: [number, number][] = []
     if (lanche) ocupado.push([rx + 22, 14])
@@ -408,7 +416,7 @@ export class Fazenda {
       const x = lado * (18 + Math.floor(i / 2) * 15) + (lado > 0 ? 24 : 0)
       if (Math.abs(x) > hw + 6 || ocupado.some(([meio, vao]) => Math.abs(x - meio) < vao)) continue
       const y = 178 + (i % 3 === 2 ? 1 : 0)
-      por(y, () => noChao(g, 'c_mudinha', x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
+      por(y, () => noChao(g, mudinha, x, y - (!v.calmo && Math.floor(t * 1.6 + i * 0.37) % 9 === 0 ? 1 : 0)))
     }
     if (lanche) por(ry, () => noChao(g, lanche, rx + 22, ry))
     if (panetone !== null) {

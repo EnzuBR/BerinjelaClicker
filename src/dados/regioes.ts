@@ -140,7 +140,7 @@ export const REGIOES: Regiao[] = [
       { id: 'coach', nome: 'Coach', fala: 'Você já tentou não ser derrotado?' },
     ],
     chefe: {
-      nome: 'Kléber Fit', titulo: '1,2 milhão de seguidores, zero carboidrato', truque: 'halter', sprite: 'kleber_alto',
+      nome: 'Kléber Fit', artigo: 'o', titulo: '1,2 milhão de seguidores, zero carboidrato', truque: 'halter', sprite: 'kleber_alto',
       dica: 'Barra no alto, bata no peito: vale o triplo. Barra embaixo, só as pernas sentem.',
       torcida: 'Se a barra parar no peito, espere: ela pode descer de novo.',
       volta: { motivo: 'Treinei perna. Uma vez. Já dá pra ver.', entrada: 'Hoje tem peso novo na barra.' },
@@ -181,7 +181,7 @@ export const REGIOES: Regiao[] = [
     ],
     chefe: {
       nome: 'Rei do Agro', artigo: 'o', titulo: 'Dono até onde a vista cansa', truque: 'aviao', sprite: 'agro_normal',
-      dica: 'Derrube o avião com 4 cliques. Se ele passar, você fica tont{a} e sua fazenda para de atacar.',
+      dica: 'Derrube o avião com 4 cliques. Se ele passar, você fica tont{a} e sua horta para de atacar.',
       torcida: 'Agora são dois, um de cada lado, e cada um cai com 3.',
       volta: { motivo: 'Vendi a cerca e comprei outro avião.', entrada: 'Um vai. O outro volta.' },
       antes: [c('Sabe quanto rende um hectare de {l}, moç{a}?'), b('Sei. Eu nasci num.', 'neutra'), c('Então sabe que quem manda é quem tem a terra.'), b('Sei. Por isso eu vim.', 'brava')],
@@ -216,12 +216,12 @@ export const REGIOES: Regiao[] = [
     id: 'fritopolis', nome: 'Fritópolis', lugar: 'Estados Unidos', ato: 3, cenario: 'fritopolis',
     inimigos: [
       { id: 'batata', nome: 'Batata Frita', fala: 'Acompanha tudo. Não sente nada.' },
-      { id: 'refri', nome: 'Refri de Dois Litros', fala: 'Refil infinito. Paciência, não.' },
+      { id: 'refri', nome: 'Refri Pequeno', fala: 'Dois litros. É o menor que eles vendem.' },
       { id: 'torcedor', nome: 'Torcedor', fala: 'Eu nem sei que esporte é esse.' },
     ],
     chefe: {
       nome: 'Tio Combo', artigo: 'o', titulo: 'Número 1, sem picles', truque: 'camadas', sprite: 'combo_0',
-      dica: 'Pão: só clique resolve. Salada: só a fazenda, e derrubar o refri dele dói. Carne: vale tudo.',
+      dica: 'Pão: só clique resolve. Salada: só a horta, e derrubar o refri dele dói. Carne: vale tudo.',
       torcida: 'Agora são dois pães e duas saladas antes da carne.',
       volta: { motivo: 'Por mais um real, a revanche vem em dobro.', entrada: 'Hoje eu vim de dois andares!' },
       antes: [c('Welcome! Quer aumentar o combo por mais um país?'), b('Quero.', 'neutra'), c('...Ninguém nunca respondeu só isso.')],

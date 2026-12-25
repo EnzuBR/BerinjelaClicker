@@ -114,7 +114,7 @@ export const SKINS: Skin[] = [
   },
   // ------------------------------------------------ vilã
   {
-    id: 'general', nome: 'General Caule', grupo: 'vila', preco: null, como: 'Derrote Kléber Fit', frase: 'As medalhas são de tampinha.',
+    id: 'general', nome: 'General Caule', grupo: 'vila', preco: null, como: 'Derrote o Kléber Fit', frase: 'As medalhas são de tampinha.',
     fantasia: 'general', rosto: 'brava', particulas: ['p_medalha', 'p_estrela'], voo: 'salto', som: 'caixa', reacao: 'treme',
     falas: [
       'Coluna por um!', 'Quem mandou parar de clicar?', 'Bater continência com o dedo.', 'Sentido!', 'Eu já fui salada, soldado.',
@@ -179,7 +179,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'portatil', nome: '{N} de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas. Pinta a fazenda toda.',
+    id: 'portatil', nome: '{N} de Bolso', grupo: 'nerd', preco: 10000, frase: 'Quatro tons de verde e quatro pilhas. Pinta a horta toda.',
     filtro: 'portatil', particulas: ['p_mais'], voo: 'salto', som: 'portatil', reacao: 'pula',
     falas: [
       'Assopra o cartucho.', 'Cadê a luz de leitura?', '{Uma} {N} selvagem apareceu!', 'Não desligue enquanto salva.', 'Tá sem pilha. Tira do controle.',
@@ -187,7 +187,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. {A} {n} não falava, e a fazenda não tinha cor.',
+    id: 'pretoebranco', nome: 'Cinema Mudo', grupo: 'nerd', preco: 10000, frase: '1923. {A} {n} não falava, e a horta não tinha cor.',
     fantasia: 'mudo', filtro: 'cinema', particulas: ['p_nota', 'p_brilho'], voo: 'sobe', som: 'piano', reacao: 'danca',
     falas: [
       '(gesticula)', '(aponta pra panela, em pânico)', '(cai de propósito)', '(o pianista erra uma nota)', '(FIM? Não.)',

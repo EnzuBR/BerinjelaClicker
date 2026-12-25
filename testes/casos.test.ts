@@ -216,7 +216,7 @@ describe('vendedor', () => {
 })
 
 describe('fiscal', () => {
-  it('o cafezinho compra uma Safra Boa', () => {
+  it('o cafezinho compra uma Safra de Ouro', () => {
     const { j } = horta()
     const c = atender(j, 'fiscal')
     j.responder(true)

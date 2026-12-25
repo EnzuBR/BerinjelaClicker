@@ -59,7 +59,7 @@ export const MISSOES: Missao[] = [
   derrotar(3, 'Derrote o Chef Gaston'),
   comprar('pesticida_2', 300, 'Compre os Pesticidas II'),
   ter('estufa', 5, 300, 'Construa 5 Estufas Gourmet'),
-  derrotar(4, 'Derrote Kléber Fit'),
+  derrotar(4, 'Derrote o Kléber Fit'),
   ter('robo', 5, 400, 'Ligue 5 Plantas Robotizadas'),
   mais('cliques', 1000, 400, 'Dê mais 1.000 cliques'),
   derrotar(5, 'Derrote os Três Jurados'),
@@ -90,10 +90,10 @@ export const PROPOSITOS: Missao[] = [
   ter('espantalho', 1, 300, 'Ponha um Espantalho na liderança'),
   tomar(4, 500, 'Integre o bairro inteiro à equipe'),
   ter('espantalho', 4, 400, 'Monte uma diretoria com 4 Espantalhos'),
-  tomar(5, 500, 'Desligue Kléber Fit com carinho'),
+  tomar(5, 500, 'Desligue o Kléber Fit com carinho'),
   ter('colmeia', 1, 400, 'Contrate uma Colmeia'),
   { texto: 'Dê uma segunda chance a quem já perdeu', premio: 400, alvo: 1, quanto: (e) => Math.min(1, tampinhas(e)), aba: 'batalha' },
-  mais('mel', 3, 400, 'Use 3 {douradas} da Colmeia'),
+  mais('mel', 3, 400, 'Resgate 3 {douradas} tocando na Colmeia'),
   tomar(8, 500, 'Escale a operação pro Brasil inteiro'),
   ter('maozinha', 1, 500, 'Terceirize o clique com uma Mãozinha'),
   tomar(10, 500, 'Compre a receita da Nonna'),
@@ -166,5 +166,7 @@ export function andarFila(e: Estado): void {
   if (temProposito(e)) e.propositoBase = base
   else e.missaoBase = base
 }
+/** Quem cumpre várias de uma vez lê a palavra que estava no cartão: "4 missões", "4 propósitos". */
+export const variasMissoes = ({ quantas, nome }: { quantas: number; nome: string }): string => `${quantas} ${nome.startsWith('Propósito') ? 'propósitos' : 'missões'}`
 /** É a placa do celeiro que ela está pedindo pra ler? */
 export const pedeAPlaca = (e: Estado): boolean => !temProposito(e) && e.missao === MISSAO_PLACA

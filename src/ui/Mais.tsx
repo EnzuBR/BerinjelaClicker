@@ -236,7 +236,7 @@ function Numeros() {
     ...(denovo ? [['Colhidas na vida', longo(e.colhidasSempre)] as [string, string]] : []),
     ['Melhor produção', `${curto(c.melhorProducao)} por segundo`],
     ['Um clique rende', curto(eco.valorClique(e, f))],
-    ['A fazenda ataca com', `${curto(eco.danoFazenda(e, f))} por segundo`],
+    ['A horta ataca com', `${curto(eco.danoFazenda(e, f))} por segundo`],
     ['Cliques', longo(c.cliques)],
     ['Cliques críticos', longo(c.criticos)],
     [fala('{Douradas} que você pegou'), curto(c.douradas)],

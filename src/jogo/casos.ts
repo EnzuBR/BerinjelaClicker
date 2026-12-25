@@ -44,7 +44,7 @@ export function novaPraga(e: Estado, r: Sorteio): Praga {
 }
 
 // ---------------------------------------------------------------- gente
-/** No que deu. `valor`: quanto entrou, ou saiu. `bom` null: nem uma coisa nem outra. `safra`: segundos de Safra Boa */
+/** No que deu. `valor`: quanto entrou, ou saiu. `bom` null: nem uma coisa nem outra. `safra`: segundos de Safra de Ouro */
 export interface Saldo {
   texto: string
   valor: number

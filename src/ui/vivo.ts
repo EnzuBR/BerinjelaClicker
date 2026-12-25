@@ -3,6 +3,7 @@ import { useEffect, useReducer } from 'preact/hooks'
 import { emPe } from '../cena/janela'
 import type { Palco } from '../cena/palco'
 import { falar } from '../dados/legumes'
+import { variasMissoes } from '../dados/missoes'
 import { marcarVisto, type Desafio } from '../jogo/estado'
 import type { Jogo } from '../jogo/motor'
 import { curto } from '../jogo/numeros'
@@ -221,6 +222,6 @@ export function tirarAviso(id: number): void {
 /** A missão cumprida comemora no próprio cartão, e só depois ele mostra a próxima. */
 export function cumprir(m: Cumprida): void {
   const juntas = m.quantas > 1
-  mudar({ cumprida: m, dito: `${juntas ? `${m.quantas} missões cumpridas` : `Missão cumprida: ${m.texto}`}. Mais ${curto(m.premio)} gemas.` })
+  mudar({ cumprida: m, dito: `Feito: ${juntas ? variasMissoes(m) : m.texto}. Mais ${curto(m.premio)} gemas.` })
   window.setTimeout(() => { if (ui.cumprida === m) mudar({ cumprida: null }) }, juntas ? 2700 : 1700)
 }

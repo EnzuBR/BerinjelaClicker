@@ -27,7 +27,7 @@ const CHAO = 20
 
 /** O que a dourada deu, em letra grande no meio do palco, e o que isso muda. */
 export const DOURADA: Record<EfeitoDourado, [string, string]> = {
-  safra: ['Safra Boa', `produção ${SAFRA_VEZES}x`],
+  safra: ['Safra de Ouro', `produção ${SAFRA_VEZES}x`],
   dedo: ['Dedo de Ouro', `clique ${DEDO_VEZES}x`],
   xepa: ['Hora da Xepa', 'tudo 25% mais barato'],
   achado: ['Achado', ''],
@@ -277,12 +277,10 @@ export class Palco {
       }
       case 'douradaPegou': {
         const [titulo, efeito] = DOURADA[ev.efeito]
-        if (ev.mel) {
-          const [x, y] = fazenda.lugar('colmeia', v.hw)
-          part.soltar('p_brilho', x, y - 38, 8, 'sobe', { total: 0.7 })
-        }
-        part.soltar('p_estrela', 0, 110, 14)
-        part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], 0, 110, 22, 1.6)
+        // estoura onde ela estava: o prêmio tem de onde vir
+        const [x, y] = fazenda.ondeAbriu(ev.mel, v.hw)
+        part.soltar('p_estrela', x, y, 14)
+        part.estilhaco(['#ffe36b', '#fff6b8', '#ffffff'], x, y, 22, 1.6)
         gritar(`${titulo}!`, ev.efeito === 'achado' ? `+${curto(ev.valor)}` : efeito)
         this.tremer(0.6)
         break

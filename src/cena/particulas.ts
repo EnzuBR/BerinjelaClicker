@@ -101,7 +101,7 @@ export class Particulas {
     return this.numeros.filter((n) => n.grande).map((n) => ({ ...caixaDe(n), y0: n.y - n.sobe * n.total, y1: n.y + n.h }))
   }
 
-  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
+  /** Manchete no meio do palco: nocaute, Safra de Ouro. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
   manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub, sobe = MANCHETE.sobe }: { cor?: string; total?: number; sub?: string; sobe?: number } = {}): void {
     const w = Math.max(letreiro(s, { cor, ...GRANDE }).width, sub ? letreiro(sub).width : 0)
     this.numeros = this.numeros.filter((n) => !n.grande)

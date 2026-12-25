@@ -5,7 +5,7 @@ import { DOURADA, Palco } from '../cena/palco'
 import { saldoDoDesafio } from '../dados/desafio'
 import { chefeNaFrase, nomeDoChefe, nomeDoInimigo } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { missaoAtual, pedeAPlaca } from '../dados/missoes'
+import { missaoAtual, pedeAPlaca, variasMissoes } from '../dados/missoes'
 import { proximaNoticia } from '../dados/noticias'
 import { naCasaDela, PROPOSTAS, REGIOES } from '../dados/regioes'
 import { caidos } from '../jogo/campanha'
@@ -66,7 +66,7 @@ function Missao() {
   const feita = ui.cumprida
   if (feita) return (
     <div class="missao missao-feita" ref={ref as RefObject<HTMLDivElement>}>
-      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? `${feita.quantas} missões` : feita.nome}</span>
+      <span class="missao-n"><Sprite nome="i_certo" escala={1} /> {feita.quantas > 1 ? variasMissoes(feita) : feita.nome}</span>
       <span class="missao-premio">+{curto(feita.premio)} <Sprite nome="i_gema" escala={1} /></span>
       <span class="missao-texto">{feita.texto}</span>
     </div>
@@ -183,10 +183,12 @@ function LutaBase() {
   useEffect(() => { if (l) document.querySelector<HTMLElement>('.palco')!.focus({ preventScroll: true }) }, [l])
   if (!l) return null
   const { dica, torcida } = REGIOES[l.regiao].chefe
+  const { bonus } = jogo.e
   return (
     <div class={l.fim || calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
       <p class="so-leitor">{!l.chefe ? 'Quando o alvo aparecer, acerte. A cada acerto seguido ele vale mais.' : fala(torcida && l.jeito !== 'comum' ? `${dica} ${torcida}` : dica)}</p>
       <Botao tipo={ui.fugindo ? 'perigo' : 'claro'} aoClicar={() => jogo.fugir()}>{ui.fugindo ? 'Fugir mesmo?' : 'Fugir'}</Botao>
+      {bonus.length > 0 && <p class="luta-espera"><Sprite nome="douradinha" escala={2} /> <span>{bonus.map((b) => `${Math.ceil(b.resta)}s`).join(' e ')} guardados pra horta</span></p>}
     </div>
   )
 }

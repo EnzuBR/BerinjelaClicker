@@ -252,7 +252,7 @@ export function nomeDoChefe(regiao: number, ciclo: number): string {
   return `${nome} ${fim.charAt(0).toUpperCase()}${fim.slice(1)}`
 }
 
-/** O mesmo nome no meio de uma frase: "a Dona Neide", "os Três Jurados", "Kléber Fit". */
+/** O mesmo nome no meio de uma frase: "a Dona Neide", "os Três Jurados", "La Nonna". */
 export function chefeNaFrase(regiao: number, ciclo: number): string {
   const nome = nomeDoChefe(regiao, ciclo)
   const { artigo } = REGIOES[regiao].chefe

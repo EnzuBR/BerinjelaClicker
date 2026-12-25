@@ -7,15 +7,23 @@ from reformas import barraca, berinjelinha, CASCAS, celeiro, kombi, LATARIAS, PA
 
 PALHA = ["#a06a24", "#d9a23c", "#f4cd68", "#ffeaa0"]
 VIDRO = ["#6fa9c9", "#9fd0e6", "#cdeefa", "#f1fcff"]
+BARRO = ["#8a3f24", "#b85c34", "#dc8450", "#f2ad78"]
 
 
 # ------------------------------------------------------------------ construcoes
-def mudinha():
+def mudinha(vaso=False):
+    """Num copo de requeijao ou, depois do amigo secreto, num vaso de barro."""
     t = Tela(18, 24)
-    t.peca(t.poligono([(4, 14), (14, 14), (13, 23), (5, 23)]), VIDRO, volume=0.6)
-    t.ret(5, 17, 8, 5, "#6b3d2e"), t.ret(5, 17, 8, 1, "#8f5a42")
-    t.px(5, 15, "#ffffff"), t.px(5, 16, "#ffffff")
-    t.ret(9, 8, 1, 9, "#2f7a5c")
+    if vaso:
+        t.peca(t.poligono([(4, 16), (14, 16), (12.6, 23), (5.4, 23)]), BARRO)
+        t.peca(t.caixa(3, 13.6, 15, 17, 0.8), BARRO, volume=0.6)
+        t.ret(5, 14, 8, 1, "#6b3d2e")
+        t.ret(9, 8, 1, 6, "#2f7a5c")
+    else:
+        t.peca(t.poligono([(4, 14), (14, 14), (13, 23), (5, 23)]), VIDRO, volume=0.6)
+        t.ret(5, 17, 8, 5, "#6b3d2e"), t.ret(5, 17, 8, 1, "#8f5a42")
+        t.px(5, 15, "#ffffff"), t.px(5, 16, "#ffffff")
+        t.ret(9, 8, 1, 9, "#2f7a5c")
     t.peca(t.elipse(5.2, 8.6, 3.8, 2.4, 28), "verde")
     t.peca(t.elipse(13, 7, 3.8, 2.4, -28), "verde")
     t.peca(t.elipse(9.3, 4, 2.2, 3.2), "verde")
@@ -757,7 +765,7 @@ def pino(tipo):
 
 def coisas():
     q = {
-        "c_mudinha": mudinha(), "c_fazendeiro": fazendeiro(), "c_barraca": barraca(), "c_kombi": kombi(), "c_boteco": boteco(),
+        "c_mudinha": mudinha(), "c_mudinha_vaso": mudinha(True), "c_fazendeiro": fazendeiro(), "c_barraca": barraca(), "c_kombi": kombi(), "c_boteco": boteco(),
         "c_estufa": estufa(), "c_robo": robo(), "c_tv": tv(), "c_predio": predio(), "c_ministerio": ministerio(),
         "c_satelite": satelite(), "c_planeta": planeta(),
         "c_composteira": composteira(), "c_espantalho": espantalho(), "c_colmeia": colmeia(), "c_maozinha": maozinha(),

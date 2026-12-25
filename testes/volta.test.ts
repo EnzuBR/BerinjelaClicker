@@ -4,7 +4,7 @@ import { CONQUISTAS } from '../src/dados/conquistas'
 import { chegamCom, CONSTRUCOES, indiceDa, QTD_DE_SEMPRE, quantas, regiaoPraLiberar } from '../src/dados/construcoes'
 import { GENES } from '../src/dados/genetica'
 import { MELHORIAS } from '../src/dados/melhorias'
-import { missaoAtual, MISSOES, PROPOSITOS } from '../src/dados/missoes'
+import { missaoAtual, MISSOES, PROPOSITOS, variasMissoes } from '../src/dados/missoes'
 import { colheitaReferencia, REVANCHES, sementesDoReplantio } from '../src/jogo/campanha'
 import * as eco from '../src/jogo/economia'
 import { novoEstado, type Estado } from '../src/jogo/estado'
@@ -253,6 +253,9 @@ describe('propósitos', () => {
     expect(missaoAtual(e)).toMatchObject({ nome: 'Propósito 1', texto: PROPOSITOS[0].texto })
     for (const c of [1, 3, 4]) expect(missaoAtual({ ...e, ciclo: c })).toMatchObject({ nome: 'Missão 13', texto: MISSOES[12].texto })
     expect(missaoAtual({ ...e, proposito: PROPOSITOS.length })).toMatchObject({ nome: 'Missão 13' })
+    // cumprindo várias de uma vez, a palavra continua a mesma
+    expect(variasMissoes({ ...missaoAtual(e), quantas: 4 })).toBe('4 propósitos')
+    expect(variasMissoes({ ...missaoAtual({ ...e, ciclo: 1 }), quantas: 4 })).toBe('4 missões')
   })
 
   it('o que já estava feito quando ele pediu sai junto, e o que conta daqui pra frente começa do zero', () => {

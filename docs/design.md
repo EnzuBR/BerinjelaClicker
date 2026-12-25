@@ -105,7 +105,7 @@ Do meio de uma região em diante dava pra ficar quinze minutos sem ver nada novo
 
 - Praga: formiga no bairro, gafanhoto no Brasil, boato no mundo. Cada bicho espantado larga o que estava levando, e quem não deixa passar nenhum ganha um prêmio.
 - Juca do Rolo, que vende terreno na lua. O dinheiro volta quatro vezes maior ou não volta, e o cartão avisa antes. Três de cada cinco golpes ele aplica suando. Isso o jogo não conta pra ninguém.
-- Fiscal. No começo ele quer um cafezinho e dá uma Safra Boa em troca. No terceiro ato é ele que vem pagar.
+- Fiscal. No começo ele quer um cafezinho e dá uma Safra de Ouro em troca. No terceiro ato é ele que vem pagar.
 - Chefe que perdeu e quer revanche. O motivo de cada um está em `src/dados/regioes.ts`, em `volta`.
 
 Só se arrisca quem quer. Ignorar, recusar ou fechar o cartão não custa nada, e quem ficou esperando vai embora sozinho. Também não vem ninguém na primeira cozinha da vida, que já tem novidade de sobra, nem enquanto a dourada está na tela.

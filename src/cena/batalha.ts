@@ -374,8 +374,8 @@ export class Batalha {
     }
     if (l.fazendaParada > 0 && !l.fim) {
       const estilo = { cor: '#ff7a8a' }
-      const meia = Math.ceil(letreiro('Fazenda parada', estilo).width / 2)
-      escrever(g, 'Fazenda parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 70), estilo)
+      const meia = Math.ceil(letreiro('Horta parada', estilo).width / 2)
+      escrever(g, 'Horta parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 70), estilo)
     }
     const vez = v.tecla && !l.fim && !noEscuro(l) ? alvoUrgente(l) : null
     if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)

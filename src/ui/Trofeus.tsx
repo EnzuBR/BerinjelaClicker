@@ -2,8 +2,12 @@
 import { useEffect, useState } from 'preact/hooks'
 import { CONQUISTAS } from '../dados/conquistas'
 import { POR_CONQUISTA } from '../jogo/economia'
+import { curto } from '../jogo/numeros'
 import { Barra, escalaDe, Sprite } from './pecas'
 import { app, fala, useTique } from './vivo'
+
+/** Dali pra baixo a barra ainda parece vazia, e o troféu está longe demais pra ter conta. */
+const COMECOU = 0.01
 
 export function Trofeus() {
   useTique('lento')
@@ -26,10 +30,12 @@ export function Trofeus() {
         {ordem.map((c) => {
           const ok = tem.has(c.id)
           const oculta = !ok && (c.secreta || (c.volta && e.ciclo === 1))
+          const feito = ok || oculta ? 0 : c.conta?.(e) ?? 0
+          const k = feito / (c.alvo ?? 1)
           return (
             <li key={c.id} class={ok ? 'trofeu trofeu-ok' : 'trofeu'}>
               <span class="trofeu-icone"><Sprite nome={oculta ? 'i_cadeado' : c.icone} escala={oculta ? 2 : escalaDe(c.icone)} apagado={!ok && !oculta} /></span>
-              <span><strong>{oculta ? 'Segredo' : fala(c.nome)}{novos.has(c.id) && <> <b class="novo">Novo</b></>}</strong><small>{oculta ? 'Só descobrindo.' : fala(c.descricao)}</small></span>
+              <span><strong>{oculta ? 'Segredo' : fala(c.nome)}{novos.has(c.id) && <> <b class="novo">Novo</b></>}</strong><small>{oculta ? 'Só descobrindo.' : fala(c.descricao)}</small>{k >= COMECOU && <span class="trofeu-conta"><Barra k={k} rotulo="Quanto já foi" /> {curto(feito)}</span>}</span>
             </li>
           )
         })}
