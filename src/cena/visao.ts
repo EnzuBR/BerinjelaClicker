@@ -2,6 +2,7 @@
 import type { Jogo } from '../jogo/motor'
 import type { Pincel } from './atlas'
 import type { Particulas } from './particulas'
+import type { Caixa } from './placas'
 
 export interface Visao {
   /** já transladado: x = 0 é o meio do palco, y vai de 0 a 180 (chão dos personagens em 156) */
@@ -14,6 +15,8 @@ export interface Visao {
   livre: number
   /** até onde desce o cartão da missão, no canto direito */
   cartao: number
+  /** o que tem letra no cenário da briga */
+  placas: Caixa[]
   t: number
   dt: number
   jogo: Jogo

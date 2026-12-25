@@ -92,6 +92,8 @@ export class Fazenda {
   private piscar = 2
   private fala = ''
   private falaResta = 0
+  /** o que ela só diz quando todo mundo terminar, e por quantos segundos */
+  private depois: [string, number] | null = null
   private proximoFruto = 0
   private raposaAcordada = 0
   private halo: Tela | null = null
@@ -135,6 +137,14 @@ export class Fazenda {
     this.fala = s
     this.falaResta = segundos
   }
+  /** Isto a pessoa precisa ler, e não é urgente: espera a vez. */
+  dizerDepois(s: string, segundos: number): void {
+    this.depois = [s, segundos]
+  }
+  /** Vem manchete aí, e ela toma o lugar do balão. Quem estava no fim da frase nem volta a ela. */
+  calar(): void {
+    if (this.falaResta < 1.5) this.falaResta = 0
+  }
   acordarRaposa(segundos: number): void {
     this.raposaAcordada = segundos
   }
@@ -142,14 +152,21 @@ export class Fazenda {
   falando({ visita, caso }: Jogo): boolean {
     return this.falaResta > 0 || this.papo.resta > 0 || (visita !== null && visita.idade < FALOU) || (caso !== null && !caso.aberto && caso.idade < FALOU)
   }
+  /** Quem acabou de chegar espera quem já estava falando, e a manchete. Enquanto isso o tempo de ler o balão não corre. */
+  private espera(q: Visita | Caso, { part, dt }: Visao): boolean {
+    if (this.falaResta <= 0 && this.papo.resta <= 0 && !part.gritando) return false
+    if (q.idade - dt > CHEGOU) q.idade -= dt
+    return true
+  }
   /** O negócio não era nada daquilo, e quem vendeu não está mais aqui. */
   sumir(caso: Caso): void {
     this.fumaca = caso
     this.ator = null
   }
-  /** Começou uma briga: quem estava na horta não fica pra se despedir. */
+  /** Começou uma briga: quem estava na horta não fica pra se despedir, nem termina a frase. */
   esvaziar(): void {
     this.ator = this.carga = null
+    this.falaResta = this.papo.resta = 0
   }
   /** Ela não se perdeu: vai pra Colmeia no colo das abelhas. */
   guardar(): void {
@@ -317,7 +334,7 @@ export class Fazenda {
     const tem = (id: string): number => quantas(e, id)
     this.batida += dt
     this.semClicar += dt
-    this.falaResta -= dt
+    if (!part.gritando) this.falaResta -= dt
     this.raposaAcordada -= dt
     this.papo.resta -= dt
     this.papo.espera -= dt
@@ -325,6 +342,10 @@ export class Fazenda {
     this.deu += dt
     this.prosa = prosa
     if (prosa) this.semClicar = this.falaResta = 0
+    if (this.depois && !prosa && !part.gritando && !this.falando(jogo)) {
+      this.dizer(...this.depois)
+      this.depois = null
+    }
     this.entrarEmCena(v)
     const natal = ehNatal(v.hoje)
     const { panetone } = jogo
@@ -421,6 +442,7 @@ export class Fazenda {
       if (v.tecla) tecla(g, 'ESPAÇO', 0, CHAO + 12 + bate)
       else noMeio(g, 'i_clique', 13, CHAO - 12 + bate)
     }
+    part.baloes = []
     if (prosa) this.conversa(v, prosa)
     else {
       // com bicho solto ninguém toca na plaquinha dele
@@ -428,8 +450,11 @@ export class Fazenda {
       if (caso) this.chamada(v, caso)
       if (this.placaChama(jogo)) this.avisoDaPlaca(v)
     }
-    if (this.falaResta > 0) balao(g, this.fala, 0, CHAO - 45, hw, v.livre)
-    else if (this.papo.resta > 0 && this.amigo) balao(g, falar(this.papo.fala, e.ciclo), this.amigo.x, this.amigo.y - 32, hw, v.livre, 84)
+    // uma voz por vez, e a manchete fala mais alto que todo mundo
+    if (!part.gritando) {
+      if (this.falaResta > 0) part.baloes.push(balao(g, this.fala, 0, CHAO - 45, hw, v.livre))
+      else if (this.papo.resta > 0 && this.amigo) part.baloes.push(balao(g, falar(this.papo.fala, e.ciclo), this.amigo.x, this.amigo.y - 32, hw, v.livre, 84))
+    }
     part.palavras(g)
   }
 
@@ -475,8 +500,7 @@ export class Fazenda {
     const [x, y] = this.lugar('visita', hw)
     const topo = boca(this.quadroDaVisita(e, q), y)
     if (q.idade < FALOU) {
-      // se ela já estava falando, ou a tela está gritando o que a dourada deu, a visita espera a vez
-      if (this.falaResta <= 0 && !v.part.gritando) balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104)
+      if (!this.espera(q, v)) v.part.baloes.push(balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104))
       return
     }
     const { nivel } = jogo.veredito()
@@ -547,7 +571,7 @@ export class Fazenda {
     const topo = boca(c.sprite, y)
     const bate = v.calmo ? 0 : Math.floor(t * 3) % 2
     if (c.idade >= FALOU) balao(g, '!', x, topo - bate, hw, v.livre)
-    else if (this.falaResta <= 0 && !v.part.gritando) balao(g, c.chamada, x, topo, hw, v.livre, 84)
+    else if (!this.espera(c, v)) v.part.baloes.push(balao(g, c.chamada, x, topo, hw, v.livre, 84))
     if (v.tecla) tecla(g, 'X', Math.min(x + 24, hw - 9), y - 16)
     else if (!viu(jogo.e, 'atendeu')) noMeio(g, 'i_clique', x + 15, y - 12 + bate * 2)
   }
@@ -575,7 +599,7 @@ export class Fazenda {
     const seta = letras < texto.length ? undefined : v.calmo ? 0 : Math.floor(t * 2.5) % 2
     const [cx, cy] = this.lugar('caso', hw)
     const [x, y] = f.quem === 'beri' ? [0, CHAO - 45] : f.quem === 'voz' ? [hw + 30, cy - 34] : [cx, boca(`visita_${quem}`, cy)]
-    balao(g, texto, x, y, hw, v.topo, 124, { letras, seta, nome: f.quem === 'beri' ? '' : nomeNaProsa(quem, ciclo, f) })
+    v.part.baloes.push(balao(g, texto, x, y, hw, v.topo, 124, { letras, seta, nome: f.quem === 'beri' ? '' : nomeNaProsa(quem, ciclo, f) }))
   }
 
   private praga(v: Visao, p: Praga, por: (y: number, f: () => void) => void): void {

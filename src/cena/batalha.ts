@@ -9,6 +9,8 @@ import { chapado, desenhar, noChao, noMeio, pratoDe, quadroSolto, QUADROS, type 
 import { balao } from './balao'
 import { sombra } from './fazenda'
 import { heroi, LADO, MEIO, PE, skinAtual } from './heroi'
+import { MANCHETE } from './particulas'
+import { vao } from './placas'
 import { tecla } from './tecla'
 import { escrever, letreiro } from './texto'
 import type { Visao } from './visao'
@@ -26,8 +28,8 @@ const COBRANCA = ['A CONTA!', 'OS 10%!', 'O COUVERT!']
 /** e o que ele pendura nela a cada tantos golpes que leva */
 const ITENS = ['CAFÉ', 'PALITO', 'GELO', 'SORRISO', 'CADEIRA']
 const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a'], ['#f2bd36', '#ffe36b', '#fff6b8']]
-/** até onde desce o balão do chefe */
-const BALAO = 98
+/** até onde desce o balão do chefe, e o do capanga */
+const BALAO = [116, 98]
 /** golpe que quase não entra */
 const FRACO = '#9fb0cc'
 /** o tanto que o número de cada golpe abre pro lado, pra não subir na frente da cara dele */
@@ -116,11 +118,16 @@ export class Batalha {
     this.dizer(s, 1.6)
   }
 
-  /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. Se tem balão aberto ali, sai embaixo dele. */
+  /** Palavra que a pessoa precisa ler: sobe devagar e não passa por baixo das barras. */
   private gritar(v: Visao, s: string, x: number, y: number, cor: string, total = 1): void {
-    const coberto = this.falaResta > 0 && this.fala !== '' && y - 12 * total < BALAO
-    const sobe = coberto ? 3 : 12
-    v.part.numero(s, x, coberto ? BALAO + 2 + sobe * total : Math.max(y, v.livre + 2 + sobe * total), cor, total, sobe)
+    v.part.numero(s, x, Math.max(y, v.livre + 2 + 12 * total), cor, { total, sobe: 12 })
+  }
+
+  /** De que lado dele sai o próximo número: um de cada vez, menos o que está tapado por alguma coisa pra acertar. */
+  private trocarDeLado(l: Luta): number {
+    const tapado = (lado: number): boolean => l.alvos.some((a) => a.tipo !== 'jurado' && a.idade >= 0 && Math.abs(a.x - LUGAR.chefe - lado * DO_LADO) < a.raio + 14 && a.y - a.raio < 112)
+    if (!tapado(-this.lado) || tapado(this.lado)) this.lado = -this.lado
+    return this.lado
   }
 
   /** Reage a tudo que a luta conta. Devolve quanto a tela deve tremer. */
@@ -137,8 +144,8 @@ export class Batalha {
         this.bote = 0
         const forte = ev.critico || (l !== null && guardaAberta(l))
         const fraco = !forte && l !== null && amortecido(l)
-        this.lado = -this.lado
-        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), (l?.truque === 'jurados' ? x : LUGAR.chefe) + this.lado * DO_LADO, y - 14, forte ? '#ffe36b' : fraco ? FRACO : '#ffffff', forte ? 1.1 : 0.8)
+        // todos saem da mesma altura: assim um segue o outro, sem encostar
+        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), (l?.truque === 'jurados' ? x : LUGAR.chefe) + (l ? this.trocarDeLado(l) : 1) * DO_LADO, 104, forte ? '#ffe36b' : fraco ? FRACO : '#ffffff', { total: forte ? 1.1 : 0.8, coluna: true })
         part.estilhaco(cores, x, y, ev.critico ? 9 : 4)
         const s = skinAtual(v.jogo.e.skin)
         if (Math.random() < 0.6) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], x, y, 1, s.voo)
@@ -148,7 +155,7 @@ export class Batalha {
         this.piscar(v, 0.1)
         this.tranco = 1
         if (ev.seguidos) this.acertou = true
-        part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', 1.2)
+        part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', { total: 1.2 })
         part.estilhaco(['#7dffb0', '#ffffff'], ev.x, ev.y + 6, 10)
         return 0.6
       case 'toin':
@@ -165,13 +172,13 @@ export class Batalha {
         return 0
       case 'mole':
         this.bote = 0
-        part.numero('ploc', LUGAR.chefe, 112, FRACO, 0.6)
+        part.numero('ploc', LUGAR.chefe, 112, FRACO, { total: 0.6 })
         return 0
       case 'nada':
         this.bote = 0
         return 0
       case 'cura':
-        part.numero(`+${curto(ev.valor)}`, LUGAR.chefe + 8, 96, '#ff7a8a', 1.1)
+        part.numero(`+${curto(ev.valor)}`, LUGAR.chefe + 8, 96, '#ff7a8a', { total: 1.1 })
         part.soltar('p_coracao', LUGAR.chefe, 112, 4, 'sobe')
         return 0
       case 'splat':
@@ -188,7 +195,7 @@ export class Batalha {
         part.estilhaco(['#ffffff', '#dfe5ee', '#ffd4e6'], ev.x!, ev.y!, 5, 0.7)
         return 0.05
       case 'contaChegou':
-        this.gritar(v, COBRANCA[ev.parte ?? 0], 0, 90, '#ff7a8a')
+        this.gritar(v, COBRANCA[ev.parte ?? 0], LUGAR.chefe + 14, 88, '#ff7a8a')
         return 0.3
       case 'contaPaga':
         this.gritar(v, ev.parte ? `PAGO +${ev.parte}s` : 'PAGO', ev.x!, ev.y! - 16, '#7dffb0')
@@ -302,8 +309,13 @@ export class Batalha {
     this.dizer('', 0)
     part.calar()
     if (!naCasaDela(l.regiao)) {
-      // ganhou do capanga, as barras já saíram da tela
-      part.manchete('Nocaute!', Math.max((l.chefe ? v.livre : v.topo) + 8, 54))
+      // as barras já saíram da tela: ele vai pra um pedaço da parede sem placa, acima da cabeça de quem caiu. No aperto, fica parado
+      const quer = Math.max(v.topo, 46)
+      const cabeca = LUGAR.chao - (!l.chefe ? 39 : l.truque === 'jurados' ? 43 : 57)
+      const cabe = (sobe: number): number | null => vao(v.placas, 33, MANCHETE.alto + sobe, quer, v.topo, cabeca - MANCHETE.alto - sobe)
+      const solto = cabe(MANCHETE.sobe)
+      if (solto !== null) part.manchete('Nocaute!', solto + MANCHETE.sobe)
+      else part.manchete('Nocaute!', cabe(0) ?? quer, { sobe: 0 })
       part.estilhaco(['#ffe36b', '#ffffff', '#ff9cc4', '#8fd4ff'], LUGAR.chefe, 120, 26, 1.6)
       part.soltar('p_estrela', LUGAR.chefe, 116, 8)
     }
@@ -312,11 +324,11 @@ export class Batalha {
     if (r.revanche?.antes === null) part.soltar('i_tampinha', LUGAR.chefe, 112, 3, 'salto')
     if (r.berinjelas) {
       for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
-      part.numero(`+${curto(r.berinjelas)}`, ENTRE_OS_DOIS, 118, '#e3c8ff', 2, 14)
+      part.numero(`+${curto(r.berinjelas)}`, ENTRE_OS_DOIS, 118, '#e3c8ff', { total: 2, sobe: 14 })
     }
     if (r.gemas) {
       part.soltar('i_gema', LUGAR.chefe, 118, 4, 'salto')
-      part.numero(`+${curto(r.gemas)}`, ENTRE_OS_DOIS, 130, '#ff9cf0', 2, 14)
+      part.numero(`+${curto(r.gemas)}`, ENTRE_OS_DOIS, 130, '#ff9cf0', { total: 2, sobe: 14 })
     }
   }
 
@@ -353,8 +365,8 @@ export class Batalha {
     this.protagonista(v, l, this.heroiEntra ? -longe : 0)
     this.fazendaAtaca(v, l)
     v.part.desenhar(g)
-    // o balão tapa os números, e nada tapa o que é pra acertar
-    if (this.falaResta > 0 && this.fala) balao(g, this.fala, LUGAR.chefe, l.chefe ? BALAO : 116, v.hw, v.livre)
+    // nada tapa o que é pra acertar, nem o balão
+    v.part.baloes = this.falaResta > 0 && this.fala ? [balao(g, this.fala, LUGAR.chefe, BALAO[Number(l.chefe)], v.hw, v.livre, 104, { abre: true })] : []
     for (const a of l.alvos) {
       // ainda na mão dele, ou saindo dela: dá pra ver qual vem
       if (a.tipo === 'fruta' && a.lado !== -1) fruta(v, a)
@@ -428,7 +440,7 @@ export class Batalha {
       if (quica) part.soltar(t.nome, x, y, 1, 'salto', { vx: -25 - Math.random() * 35, vy: -40 - Math.random() * 30, total: 0.7 })
       else part.estilhaco(t.cores, x, y, 2, 0.6)
       // na salada o dedo não vale nada: quem mostra número é ela
-      if (l.truque === 'camadas' && l.fase === 1 && entra > 0) part.numero(curto(danoFazenda(e, forca(e)) * entra * cadencia), x, y - 12, '#e3c8ff', 0.8)
+      if (l.truque === 'camadas' && l.fase === 1 && entra > 0) part.numero(curto(danoFazenda(e, forca(e)) * entra * cadencia), x, y - 12, '#e3c8ff', { total: 0.8 })
     }
     this.tiros = this.tiros.filter((t) => t.k < 1)
   }

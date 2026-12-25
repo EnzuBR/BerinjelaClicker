@@ -151,15 +151,16 @@ export class Palco {
     const cartao = topo + Math.ceil(this.cartao / this.px)
     // missão de três linhas desce mais do que o placar
     const livre = this.jogo.luta ? topo + Math.ceil(this.barras / this.px) : this.placar ? Math.max(topo + this.placar, cartao) : topo
-    return { g: this.g, hw, topo, livre, cartao, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
+    return { g: this.g, hw, topo, livre, cartao, placas: this.placas.caixas, t: this.t, dt, jogo: this.jogo, part: this.part, calmo, tecla, hoje: new Date(this.jogo.agora()), escuro: this.escuro }
   }
 
-  /** O que a interface põe por cima da cena: as barras da briga ou o "Pular" da conversa. */
+  /** O que vai por cima da cena: as barras da briga, a manchete de quem venceu ou o "Pular" da conversa. */
   private tapado({ hw, topo, livre }: Visao): Caixa[] {
     const { jogo, px } = this
     if (!jogo.luta) return [{ x0: hw - Math.ceil(this.canto[0] / px), x1: hw + 1, y0: topo, y1: topo + Math.ceil(this.canto[1] / px) }]
     const meia = Math.ceil(this.larguraBarras / 2 / px)
-    return jogo.resultado?.venceu ? [] : [{ x0: -meia, x1: meia, y0: topo, y1: livre }]
+    // venceu: as barras somem, e a placa que estava atrás delas espera o "Nocaute!" sair da frente
+    return jogo.luta.fim === 'vitoria' ? this.part.grito : [{ x0: -meia, x1: meia, y0: topo, y1: livre }]
   }
 
   /** Quantas linhas a cena está acima do pé da tela. */
@@ -224,7 +225,7 @@ export class Palco {
     const falarAqui = (s: string): string => falar(s, e.ciclo)
     // a manchete ocupa o lugar do balão da Beri: ela fica quieta uns segundos
     const gritar = (s: string, sub: string, total = 1.9): void => {
-      fazenda.dizer('', 0)
+      fazenda.calar()
       this.proximaFala = Math.max(this.proximaFala, e.contadores.cliques + 40)
       part.manchete(s, Math.max(v.livre + 5, 78), { total, sub })
     }
@@ -238,7 +239,7 @@ export class Palco {
         if (y < 100 && noiteDaVirada(v.hoje)) fazenda.fogos.lancar(x, y)
         const n = ev.critico ? 6 : Math.random() < 0.5 ? 2 : 1
         for (let i = 0; i < n; i++) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], (Math.random() - 0.5) * 22, 128, 1, s.voo)
-        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
+        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, x, y - 16, ev.critico ? '#ffe36b' : '#ffffff', { total: ev.critico ? 1.2 : 0.85 })
         if (ev.critico) this.tremer(0.5)
         if (e.contadores.cliques >= this.proximaFala && this.t >= this.quieta && !fazenda.falando(jogo)) {
           this.proximaFala = e.contadores.cliques + 130 + Math.floor(Math.random() * 110)
@@ -262,15 +263,16 @@ export class Palco {
         break
       case 'maozinha':
         fazenda.clicaram(quantas(e, 'maozinha'))
-        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, 26, 124, ev.critico ? '#ffe36b' : '#ffffff', ev.critico ? 1.2 : 0.85)
+        if (e.opcoes.numeros) part.numero(`+${curto(ev.valor)}`, 26, 124, ev.critico ? '#ffe36b' : '#ffffff', { total: ev.critico ? 1.2 : 0.85 })
         if (ev.critico) part.soltar('p_estrela', 15, 138, 3)
         break
       case 'presente': {
+        if (ev.primeiro) fazenda.dizerDepois(falarAqui(PRIMEIRO_PRESENTE), 4)
         // na briga e na conversa ele trabalha sem plateia
         if (jogo.luta || jogo.cena || !fazenda.ganhar()) break
         const [x, y] = fazenda.lugar('espantalho', v.hw)
-        if (e.opcoes.numeros) part.numero(`+1 ${falarAqui(CONSTRUCOES[ev.qual].nome)}`, x, y - 16, '#b9e06b', 1.6, 14) // embaixo do balão dela
-        if (ev.primeiro && !fazenda.falando(jogo)) fazenda.dizer(falarAqui(PRIMEIRO_PRESENTE), 4)
+        // quem para na frente dele tapa o que ele deu
+        if (e.opcoes.numeros && !fazenda.falando(jogo)) part.numero(`+1 ${falarAqui(CONSTRUCOES[ev.qual].nome)}`, x, y - 16, '#b9e06b', { total: 1.6, sobe: 14 })
         break
       }
       case 'douradaPegou': {
@@ -331,7 +333,7 @@ export class Palco {
         const [x, y] = fazenda.lugar('panetone', v.hw)
         fazenda.dizer(falarAqui(falaDoPanetone(ev.fatias, ev.valor > 0, ev.ganhou, e.skins.includes('noel'), v.hoje)))
         if (!ev.valor) break
-        part.numero(`+${curto(ev.valor)}`, x, y - 26, '#ffe36b', 1.1)
+        part.numero(`+${curto(ev.valor)}`, x, y - 26, '#ffe36b', { total: 1.1 })
         part.soltar('p_farelo', x, y - 12, 7)
         if (ev.ganhou) for (const p of ['p_presente_0', 'p_presente_1', 'p_estrela']) part.soltar(p, x, y - 10, 4)
         break
@@ -363,7 +365,7 @@ export class Palco {
         const [x, y] = fazenda.lugar('caso', v.hw)
         const { valor, bom, safra } = ev.saldo
         if (valor > 0) {
-          part.numero(`+${curto(valor)}`, x, y - 46, '#ffe36b', 1.2)
+          part.numero(`+${curto(valor)}`, x, y - 46, '#ffe36b', { total: 1.2 })
           part.soltar('p_estrela', x, y - 24, 6)
         }
         if (safra) gritar(`${DOURADA.safra[0]}!`, DOURADA.safra[1])

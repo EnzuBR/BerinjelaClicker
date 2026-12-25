@@ -1,7 +1,7 @@
 // As placas dos cenários de briga: em nenhuma tela medida elas saem pela metade, atrás das barras ou uma por cima da outra.
 import { describe, expect, it } from 'vitest'
 import atlas from '../src/arte/atlas.json'
-import { escolher, PLACAS, type Caixa } from '../src/cena/placas'
+import { escolher, PLACAS, vao, type Caixa } from '../src/cena/placas'
 import { REGIOES } from '../src/dados/regioes'
 
 /**
@@ -71,6 +71,19 @@ describe('placas dos cenários', () => {
 
   it('na briga, toda tela medida mostra pelo menos uma placa de cada cenário', () => {
     for (const cenario of Object.keys(PLACAS)) for (const nome of Object.keys(TELAS)) expect(noLugar(cenario, nome, 'briga').length, `${cenario} no ${nome}`).toBeGreaterThan(0)
+  })
+
+  it('o "Nocaute!" acha um pedaço de parede livre em toda tela, em cima de quem caiu', () => {
+    const [meia, alto] = [33, 17]
+    for (const cenario of Object.keys(PLACAS)) for (const nome of Object.keys(TELAS)) for (const cabeca of [cenario === 'estudio' ? 113 : 99, 117]) {
+      const [ve] = tela(nome, 'briga')
+      const la = noLugar(cenario, nome, 'briga')
+      const y = vao(la, meia, alto, Math.max(ve.y0, 46), ve.y0, cabeca - alto)
+      const onde = `${cenario} no ${nome}, até ${cabeca}`
+      expect(y, onde).not.toBeNull()
+      expect(y! >= ve.y0 && y! + alto <= cabeca, onde).toBe(true)
+      for (const c of la) expect(cruza(c, { x0: -meia, x1: meia, y0: y!, y1: y! + alto }), `${onde}, com ${c.desenho}`).toBe(false)
+    }
   })
 
   it('quando as barras somem, a placa fica onde estava', () => {

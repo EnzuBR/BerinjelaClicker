@@ -1,5 +1,6 @@
 // Balão de fala em pixel, com quebra de linha.
 import { novaTela, type Pincel, type Tela } from './atlas'
+import type { Caixa } from './placas'
 import { ateOnde, letreiro } from './texto'
 
 const prontos = new Map<string, Balao>()
@@ -45,8 +46,10 @@ interface Balao {
 const PLACA = 8
 /** o canto da setinha */
 const SETA = 8
+/** quanto do balão fica pra trás de quem fala, quando ele abre todo pra frente */
+const ATRAS = 14
 
-function montar(s: string, max: number, x: number, hw: number, nome?: string, aviso = false): Balao {
+function montar(s: string, max: number, x: number, hw: number, nome?: string, aviso = false, abre = false): Balao {
   const textos = quebrar(s, max)
   const [papel, tinta] = aviso ? ['#ffe14d', '#b8152f'] : ['#ffffff', '#231c35']
   const linhas = textos.map((l) => letreiro(l, { cor: tinta, contorno: null }))
@@ -55,7 +58,7 @@ function montar(s: string, max: number, x: number, hw: number, nome?: string, av
   const w = texto + (nome === undefined ? 0 : SETA)
   const h = linhas.length * 9 + 6
   const sobe = placa ? PLACA : 0
-  const bx = Math.max(-hw + 2, Math.min(hw - 2 - w, Math.round(x - w / 2)))
+  const bx = Math.max(-hw + 2, Math.min(hw - 2 - w, Math.round(x - (abre ? Math.min(ATRAS, w / 2) : w / 2))))
   const [t, g] = novaTela(w, sobe + h + 4)
   g.translate(0, sobe)
   g.fillStyle = '#231c35'
@@ -92,16 +95,18 @@ interface Conversa {
   seta?: number
   /** ninguém está falando: é o mesmo "!" amarelo das abas */
   aviso?: boolean
+  /** cabendo, ele abre pra direita, e o que está do outro lado de quem fala continua à vista */
+  abre?: boolean
 }
 
-/** Balão com o rabinho apontando pra (x, y), sem sair das bordas. */
-export function balao(g: Pincel, s: string, x: number, y: number, hw: number, topo: number, largura = 104, { letras = Infinity, nome, seta, aviso }: Conversa = {}): void {
+/** Balão com o rabinho apontando pra (x, y), sem sair das bordas. Devolve o lugar que ele tomou. */
+export function balao(g: Pincel, s: string, x: number, y: number, hw: number, topo: number, largura = 104, { letras = Infinity, nome, seta, aviso, abre }: Conversa = {}): Caixa {
   const max = Math.min(largura, hw * 1.55)
-  const chave = `${s}|${max}|${x}|${hw}|${nome}|${aviso}`
+  const chave = `${s}|${max}|${x}|${hw}|${nome}|${aviso}|${abre}`
   let b = prontos.get(chave)
   if (!b) {
     if (prontos.size > 40) prontos.clear()
-    b = montar(s, max, x, hw, nome, aviso)
+    b = montar(s, max, x, hw, nome, aviso, abre)
     prontos.set(chave, b)
   }
   const { tela, linhas } = b
@@ -114,7 +119,9 @@ export function balao(g: Pincel, s: string, x: number, y: number, hw: number, to
     g.drawImage(l.tela, 0, 0, w, l.tela.height, b.x + l.x, by + l.y, w, l.tela.height)
     falta -= l.texto.length + 1
   }
-  if (seta === undefined) return
-  g.fillStyle = '#231c35'
-  for (let i = 0; i < 3; i++) g.fillRect(b.x + tela.width - 9 + i, by + tela.height - 9 + seta + i, 5 - i * 2, 1)
+  if (seta !== undefined) {
+    g.fillStyle = '#231c35'
+    for (let i = 0; i < 3; i++) g.fillRect(b.x + tela.width - 9 + i, by + tela.height - 9 + seta + i, 5 - i * 2, 1)
+  }
+  return { x0: b.x, x1: b.x + tela.width, y0: by, y1: by + tela.height }
 }

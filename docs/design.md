@@ -95,7 +95,7 @@ Ela não vale região nem mexe na campanha. A primeira vitória em cada um paga 
 
 ### Perder
 
-Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida, e ela sai sozinha. Quem trocou de aba no meio da briga volta com a contagem de três antes de ela continuar. E na última cozinha ninguém comemora.
+Perder não custa nada. O fim da briga é uma faixa na própria cena, com o que dá pra fazer em seguida. A da vitória sai sozinha, a da derrota espera a pessoa. Quem trocou de aba no meio da briga volta com a contagem de três antes de ela continuar. E na última cozinha ninguém comemora.
 
 ## Quem aparece na horta
 
@@ -133,7 +133,8 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 - A Beri da capa sente cutucão. Ali clique não colhe, então ela só reclama, cada vez mais.
 - A tecla P é pra quem joga no trabalho. Uma planilha cobre tudo, o som cala, e a aba do navegador troca de nome e de ícone. Os números são os da horta, com nome de firma, e dá pra jogar por ela: célula colhe, preço contrata. Atrás dela a briga para, e na volta conta até três. É a única tela fora do estilo da casa. No celular ela mora em Opções, no botão "O chefe tá vindo". Os textos estão em `src/dados/planilha.ts`.
 - A Beri puxa assunto a cada 130 a 240 cliques, e nunca duas vezes em vinte segundos. Cada skin tem de oito a onze falas, e nenhuma volta antes de saírem todas.
-- Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu.
+- Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu. Manchete passa na frente de balão, e balão na frente de palavra e de número. Quem perde a vez espera calado, com o tempo de leitura parado.
+- O número que ia passar por trás de um balão nasce embaixo dele. Na briga cada um sobe na sua coluna, do lado de quem apanha, e a cara dele fica à vista. O "Nocaute!" procura um pedaço de parede sem placa, e um teste confere isso em catorze telas.
 - Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
 - O espaço é sempre da horta e da briga, e botão em foco se aperta com o Enter. Já foi do botão, como em qualquer site, e a cada compra a colheita parava sem avisar.
 - O X já sai no alvo, então no teclado o que se acerta é a hora. Martelado sem ter o que acertar ele para de valer, e a tecla desenhada some junto, até a pessoa parar um instante.

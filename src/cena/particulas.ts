@@ -1,6 +1,7 @@
 // Partículas e números que voam. Tudo em pixels lógicos do palco.
 import type { Voo } from '../dados/skins'
 import { noMeio, type Pincel } from './atlas'
+import type { Caixa } from './placas'
 import { escrever, GRANDE, letreiro } from './texto'
 
 interface Particula {
@@ -22,11 +23,15 @@ interface Numero {
   s: string
   x: number
   y: number
+  w: number
+  h: number
   vida: number
   total: number
   cor: string
   /** pixels por segundo */
   sobe: number
+  /** é pra ler: vai por cima de tudo, e número nenhum encosta nela */
+  palavra: boolean
   /** palavra que vale a tela inteira, na letra do título */
   grande: boolean
   /** o que vem embaixo dela, em letra miúda */
@@ -36,10 +41,16 @@ interface Numero {
 const LIMITE = 180
 /** número de dano sobe rápido; o que sobe mais devagar do que isto é palavra, pra ler */
 const SOBE = 36
+/** o que tem um balão em cima mal sobe, pra não entrar atrás dele */
+const RENTE = 4
 /** altura de um número com o contorno */
 const LINHA = 9
+/** altura da manchete, e o quanto ela sobe enquanto está na tela */
+export const MANCHETE = { alto: GRANDE.altura + 2, sobe: 8 }
 /** sobe sem frear: freando, a fila de um clique rápido se amontoa lá em cima */
 const alturaDe = (n: Numero): number => n.y - n.sobe * n.vida
+const caixaDe = (n: Numero): Caixa => ({ x0: n.x - n.w / 2, x1: n.x + n.w / 2, y0: alturaDe(n), y1: alturaDe(n) + n.h })
+const cruza = (a: Caixa, b: Caixa): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 const ac = (a: number, b: number): number => a + Math.random() * (b - a)
 
 export class Particulas {
@@ -51,6 +62,8 @@ export class Particulas {
   hw = 160
   /** a skin pinta o mundo de uma cor só: número e palavra vão numa tarja, branco no preto */
   placa = false
+  /** o lugar de cada balão aberto na cena */
+  baloes: Caixa[] = []
 
   soltar(nome: string | null, x: number, y: number, n = 1, voo: Voo = 'salto', extra: Partial<Particula> = {}): void {
     if (this.reduzido) n = Math.min(n, 1)
@@ -83,22 +96,45 @@ export class Particulas {
     return this.numeros.some((n) => n.grande)
   }
 
-  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
-  manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub }: { cor?: string; total?: number; sub?: string } = {}): void {
-    this.numeros = this.numeros.filter((n) => !n.grande)
-    this.numeros.push({ s, x: 0, y, vida: 0, total, cor, sobe: Math.min(6, 8 / total), grande: true, sub })
+  /** O caminho todo da manchete que está na tela. */
+  get grito(): Caixa[] {
+    return this.numeros.filter((n) => n.grande).map((n) => ({ ...caixaDe(n), y0: n.y - n.sobe * n.total, y1: n.y + n.h }))
   }
 
-  numero(s: string, x: number, y: number, cor = '#ffffff', total = 0.9, sobe = SOBE): void {
-    if (this.numeros.length > 14) this.numeros.shift()
-    // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e em cima
+  /** Manchete no meio do palco: nocaute, Safra Boa. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
+  manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub, sobe = MANCHETE.sobe }: { cor?: string; total?: number; sub?: string; sobe?: number } = {}): void {
+    const w = Math.max(letreiro(s, { cor, ...GRANDE }).width, sub ? letreiro(sub).width : 0)
+    this.numeros = this.numeros.filter((n) => !n.grande)
+    this.numeros.push({ s, x: 0, y, w, h: MANCHETE.alto + (sub ? LINHA : 0), vida: 0, total, cor, sobe: Math.min(6, sobe / total), palavra: true, grande: true, sub })
+  }
+
+  /** `coluna`: não sai dela por falta de vaga, que do lado está a cara de quem apanha. */
+  numero(s: string, x: number, y: number, cor = '#ffffff', { total = 0.9, sobe = SOBE, coluna = false }: { total?: number; sobe?: number; coluna?: boolean } = {}): void {
+    const palavra = sobe < SOBE
     const w = letreiro(s, { cor }).width
     const beira = Math.max(0, this.hw - w / 2)
     const cabe = (v: number): number => Math.max(-beira, Math.min(beira, v))
-    const vagas = [0, -LINHA].flatMap((dy) => [0, w, -w].map((dx) => [cabe(x + dx), y + dy]))
-    const livre = vagas.find(([a, b]) => !this.numeros.some((n) => Math.abs(n.x - a) < w && Math.abs(alturaDe(n) - b) < LINHA))
-    const [vx, vy] = livre ?? [cabe(x + ac(-w, w)), y - LINHA]
-    this.numeros.push({ s, x: vx, y: vy, vida: 0, total, cor, sobe, grande: false })
+    x = cabe(x)
+    const caixa = (a: number, b: number): Caixa => ({ x0: a - w / 2, x1: a + w / 2, y0: b, y1: b + LINHA })
+    // com balão ou palavra no caminho ele nasce embaixo, e sobe só até encostar
+    const caminho = { ...caixa(x, y - sobe * total), y1: y + LINHA }
+    const emCima = [...this.baloes, ...this.numeros.filter((n) => n.grande || (n.palavra && !palavra)).map(caixaDe)].filter((c) => cruza(c, caminho))
+    if (emCima.length) {
+      sobe = RENTE
+      y = Math.max(y, Math.max(...emCima.map((c) => c.y1)) + 1 + sobe * total)
+    }
+    // atrás de um que quase não anda, vai no passo dele, pra não subir por cima
+    if (!palavra) for (const n of this.numeros) if (!n.palavra && n.sobe < sobe && cruza(caixaDe(n), caminho)) sobe = n.sobe
+    // a mesma palavra de novo: fica a que acabou de sair
+    if (palavra) this.numeros = this.numeros.filter((n) => n.s !== s || n.cor !== cor)
+    // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e na outra linha. Quando não tem, toma o lugar do mais velho
+    const quem = ([a, b]: number[]): Numero[] => this.numeros.filter((n) => !n.grande && cruza(caixaDe(n), caixa(a, b)))
+    const linhas = coluna ? [0, LINHA, 2 * LINHA] : [0, emCima.length ? LINHA : -LINHA]
+    const vagas = linhas.flatMap((dy) => (coluna ? [0] : [0, w, -w]).map((dx) => [cabe(x + dx), y + dy]))
+    const vaga = vagas.find((v) => !quem(v).length) ?? vagas.find((v) => !quem(v).some((n) => n.palavra)) ?? vagas[0]
+    const sai = quem(vaga).filter((n) => !n.palavra)
+    this.numeros = this.numeros.filter((n) => !sai.includes(n))
+    this.numeros.push({ s, x: vaga[0], y: vaga[1], w, h: LINHA, vida: 0, total, cor, sobe, palavra, grande: false })
   }
 
   passar(dt: number): void {
@@ -134,8 +170,11 @@ export class Particulas {
   }
 
   private escreverNumeros(g: Pincel, palavras: boolean): void {
+    // o que ia aparecer pela metade, atrás de um balão ou de uma palavra, nem aparece
+    const tampas = palavras ? this.baloes : [...this.baloes, ...this.numeros.filter((n) => n.palavra).map(caixaDe)]
     for (const n of this.numeros) {
-      if ((n.sobe < SOBE) !== palavras) continue
+      if (n.palavra !== palavras) continue
+      if (!n.grande && tampas.some((c) => cruza(c, caixaDe(n)))) continue
       if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
       const { placa } = this
       const cor = placa ? '#ffffff' : n.cor
@@ -146,6 +185,7 @@ export class Particulas {
 
   limpar(): void {
     this.lista = []
+    this.baloes = []
     this.calar()
   }
 

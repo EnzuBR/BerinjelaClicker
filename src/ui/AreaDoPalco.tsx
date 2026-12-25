@@ -152,7 +152,7 @@ function LutaTopo() {
     app.palco.larguraBarras = el.offsetWidth
   }, [!l, innerWidth, innerHeight])
   // venceu: não sobrou ninguém pra ter barra. Perdeu: a barra parada mostra quanto faltava
-  if (!l || calou(l) || jogo.resultado?.venceu) return null
+  if (!l || calou(l) || l.fim === 'vitoria') return null
   const nome = nomeDoInimigo(l.regiao, l.etapa, jogo.e.ciclo)
   const veto = l.alvos.find((a) => a.tipo === 'veto')
   const aperto = l.correndo && l.tempo <= 8

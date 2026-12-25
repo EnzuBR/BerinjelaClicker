@@ -23,6 +23,10 @@ const MEIO = 160
 const FOLGA = 2
 
 const tamanho = ({ desenho }: Placa): [number, number] => [QUADROS[desenho][6], QUADROS[desenho][7]]
+const caixaDe = ({ placa, x, y }: Lugar): Caixa => {
+  const [w, h] = tamanho(placa)
+  return { x0: x, x1: x + w, y0: y, y1: y + h }
+}
 
 /** O lugar mais perto de onde ela gosta, ou de onde já estava, em que ela cabe inteira. */
 function lugarDa(placa: Placa, ve: Caixa, cheio: Caixa[], antes?: Lugar): Lugar | null {
@@ -54,12 +58,17 @@ export function escolher(placas: Placa[][], ve: Caixa, tapado: Caixa[], antes: (
     const la = antes[i]
     let l = la ? lugarDa(la.placa, ve, cheio, la) : null
     for (const p of versoes) l ??= lugarDa(p, ve, cheio)
-    if (l) {
-      const [w, h] = tamanho(l.placa)
-      cheio.push({ x0: l.x, x1: l.x + w, y0: l.y, y1: l.y + h })
-    }
+    if (l) cheio.push(caixaDe(l))
     return l
   })
+}
+
+/** Onde uma palavra no meio da cena não tapa placa nenhuma: a linha mais perto de `quer`, entre `de` e `ate`. `meia` é metade da largura dela. */
+export function vao(placas: Caixa[], meia: number, alto: number, quer: number, de: number, ate: number): number | null {
+  const naFrente = placas.filter((c) => c.x0 < meia && c.x1 > -meia)
+  const linhas = [quer, ...naFrente.flatMap((c) => [c.y0 - FOLGA - alto, c.y1 + FOLGA])]
+    .filter((y) => y >= de && y <= ate && !naFrente.some((c) => c.y0 < y + alto + FOLGA && c.y1 + FOLGA > y))
+  return linhas.sort((a, b) => Math.abs(a - quer) - Math.abs(b - quer))[0] ?? null
 }
 
 export class Placas {
@@ -69,6 +78,11 @@ export class Placas {
   /** A tela mudou: cada uma volta a procurar o melhor lugar. */
   soltar(): void {
     this.onde = []
+  }
+
+  /** As que estão à vista. */
+  get caixas(): Caixa[] {
+    return this.onde.flatMap((l) => (l ? [caixaDe(l)] : []))
   }
 
   pintar(g: Pincel, nome: string, ve: Caixa, tapado: Caixa[]): void {
