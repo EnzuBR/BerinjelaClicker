@@ -30,7 +30,7 @@ Nos ciclos pares quem manda achou o diário da primeira no celeiro, leu até o f
 
 Está tudo em `src/dados/segunda.ts`, no mesmo formato da primeira (`Revolucao`, em `src/dados/historia.ts`): os cartões de ato, o jornal, a placa, as conversas, as visitas, os recados do narrador, o final, o letreiro, as frases da banca e os títulos do cartão. Do Brasil em diante a horta também troca de cenário, e o jornal vira newsletter e depois notificação, com foto colorida. Os chefes, as contas e a ordem das coisas são os mesmos.
 
-O diário é um só. No segundo ciclo ele vem com a letra da primeira e a caneta da segunda por cima, riscando. Do terceiro em diante chega com as duas letras, e quem acha só escreve a primeira página. Um teste confere que por baixo dos riscos está a página original, palavra por palavra.
+O diário é um só. No segundo ciclo ele já vem inteiro, com a letra da primeira, e a caneta da segunda risca mais uma página a cada região tomada. Do terceiro em diante chega com as duas letras, e quem acha só escreve a primeira página. Um teste confere que por baixo dos riscos está a página original, palavra por palavra.
 
 ## A economia
 
@@ -87,6 +87,8 @@ O veredito, de "Moleza" a "Nem tenta", não sai de uma conta. O jogo simula seis
 
 Apanhar cresce com a história. Quem joga bem perde uma vez ou nenhuma de cada chefe do bairro, umas duas de cada chefe do mundo, e no Brasil fica no meio. Quem regula é a hora do convite (`CHAMA`, em `src/jogo/palpite.ts`): no bairro o chefe só vem quando o jogo ganhou cinco das seis brigas simuladas, e no mundo basta uma. Depois de apanhar, a pessoa cresce mais um pouco antes de ser chamada de novo. Lutar antes da hora sempre pode.
 
+Chefe derrotado tem pose de derrotado (os desenhos `_ferida`), e é ela que vai pra conversa de depois, pra foto do jornal e pro troféu. Já foi a pose de briga com outra cara, e teve feirante perdendo de braço levantado.
+
 ### Revanche
 
 É pra quem já sabe o chefe de cor: ele entra com a pressa que teria na metade da vida, e com o truque torcido. Quem abre é a Dona Neide, que aparece na horta cobrando a louça depois que o bairro cai. Dali em diante todos os que já perderam ficam à mão na aba Batalha.
@@ -137,6 +139,7 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 - A Beri puxa assunto a cada 130 a 240 cliques, e nunca duas vezes em vinte segundos. Cada skin tem de oito a onze falas, e nenhuma volta antes de saírem todas.
 - Na fazenda também é uma voz por vez: a Beri fica quieta enquanto a dourada anuncia o prêmio ou a visita chama pra briga, e a visita só vem depois que a dourada saiu. Manchete passa na frente de balão, e balão na frente de palavra e de número. Quem perde a vez espera calado, com o tempo de leitura parado.
 - O número que ia passar por trás de um balão nasce embaixo dele. Na briga cada um sobe na sua coluna, do lado de quem apanha, e a cara dele fica à vista. O "Nocaute!" procura um pedaço de parede sem placa, e um teste confere isso em catorze telas.
+- Placa de cenário é um desenho à parte (`src/cena/placas.ts`), com uma faixa por onde pode escorregar e uma versão menor. Se nem a menor couber inteira, ela não aparece. Já foi pintada no fundo, e sumia pela metade atrás das barras da briga.
 - Quem joga no teclado vê a tecla desenhada do lado do que ela alcança, e só nessa hora. Se a pessoa volta pro dedo ou pro mouse, a tecla some.
 - O espaço é sempre da horta e da briga, e botão em foco se aperta com o Enter. Já foi do botão, como em qualquer site, e a cada compra a colheita parava sem avisar.
 - O X já sai no alvo, então no teclado o que se acerta é a hora. Martelado sem ter o que acertar ele para de valer, e a tecla desenhada some junto, até a pessoa parar um instante.
@@ -158,7 +161,7 @@ Quem joga vários ciclos esvazia a loja das skins, e dali em diante a gema não 
 O jogo não tem servidor nem ranking. Quem espalha é a pessoa, com uma imagem e um link.
 
 - A edição guardada fica como saiu: com a skin e o tempo daquele dia, mesmo depois de trocar de roupa ou de ganhar a revanche em menos.
-- Cada região que cai vira uma edição da Folha, e a capa sai como imagem de 1080 por 1350, com a foto da briga e o tempo do chefe na legenda. O cartão da revolução é a outra imagem, com os números da partida.
+- Cada região que cai vira uma edição da Folha, e a capa sai como imagem de 1080 por 1350, com a foto da briga e o tempo do chefe na legenda. O cartão da revolução é a outra imagem, com os números da partida. Nas duas o nome do jogo vai escrito certo: a grafia sorteada não sai daqui, que quem recebe acha que é erro.
 - O link leva o desafio: `?gaston=31` quer dizer que alguém derrubou o Gaston em 31 segundos. Quem abre é provocado na capa, vê o tempo na ficha da briga e no relógio da luta, e o jornal responde por ele. O tempo só para de valer quando é batido, e atravessa o replantio. A regra e as frases moram em `src/dados/desafio.ts`.
 - Só vão no link o nome do chefe e os segundos. A última cozinha fica de fora, porque contaria o fim pra quem nem começou.
 - As edições ficam guardadas na aba Mais, com a conversa de cada chefe pra reler.
@@ -175,7 +178,7 @@ Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta 
 
 ## O replantio
 
-Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
+Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`. As três frases da abertura são as da v1 na primeira partida, e dali em diante cada legume emenda alguma coisa nelas (`EMENDAS`, em `src/dados/historia.ts`).
 
 A vida dos inimigos acompanha as sementes que a pessoa juntou e os genes que multiplicam a produção, pra nenhum ciclo virar passeio nem parede. Os genes já ficaram de fora dessa conta. Ela servia pra quem comprava na mesma ordem que o robô, e quem comprava em outra terminava um ciclo em vinte minutos e empacava no seguinte. Gene plantado no meio de uma região só pesa da próxima em diante: quem planta pra passar do chefe que está na porta tem que sentir a diferença. Em cima disso cada região tem o seu número em cada ciclo (`DUREZA`, em `src/dados/regioes.ts`), que o robô acha jogando com hora marcada, como na campanha: `npm run simular -- voltas gravar`, um minuto. Já foram dois números por ciclo, e com a segunda horta não deu mais, porque ela cresce de um jeito diferente em cada pedaço.
 
@@ -213,7 +216,8 @@ No segundo ciclo a fila de missões também é outra: 17 propósitos (`PROPOSITO
 - Uma piada por frase. Se precisar explicar, troca.
 - Sem travessão, sem ordinal com letrinha (a fonte desenha "3º" como "3o") e notícia com até 100 letras. Os testes conferem os três.
 - Usar os marcadores no lugar de "berinjela" e "roxo", senão o segundo ciclo fica errado. Vale também pro nome e pras falas das skins.
-- Chefe no meio da frase leva artigo ("a Dona Neide", "Kléber Fit"). Quem sabe disso é `chefeNaFrase()`, em `src/dados/historia.ts`.
+- O lugar se chama horta em todo texto do jogo. Fazenda é só nome de arquivo.
+- Chefe no meio da frase leva artigo ("a Dona Neide", "o Kléber Fit"), menos as estrangeiras. Quem sabe disso é `chefeNaFrase()`, em `src/dados/historia.ts`.
 - Os três autores da v1 só aparecem de passagem, pelo apelido, em notícia e figurante. A piada tem que funcionar pra quem nunca ouviu falar deles, e nunca estar no caminho de quem só quer jogar.
 
 ## Som

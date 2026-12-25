@@ -4,7 +4,7 @@ As berinjelas sempre foram usadas pelos humanos. Mas uma berinjela se cansou dis
 
 **[Jogar no navegador](https://enzubr.github.io/BerinjelaClicker/)**, no PC ou no celular. Não instala nada e não pede cadastro.
 
-![A fazenda no primeiro ato, com a Beri no meio e a banca de melhorias do lado](docs/ato1.png)
+![A horta no primeiro ato, com a Beri no meio e a banca de melhorias do lado](docs/ato1.png)
 
 É um clicker: você clica na berinjela, colhe berinjela e compra quem colha por você. A colheita paga uma guerra. São doze regiões, da cozinha da Dona Neide até o resto do mundo, e cada chefe se defende de um jeito. Tem a hora de parar de clicar por causa da frigideira, a conta do garçom que come o seu tempo, o formulário do deputado que só vale se for carimbado na ordem.
 
@@ -14,7 +14,7 @@ A história tem três atos e um final (dois, na verdade). Leva de oito a catorze
 
 | | |
 |---|---|
-| ![Batalha contra o Rei do Agro, com o mapa do Brasil do lado](docs/ato2.png) | ![A fazenda no terceiro ato, de noite, com satélites e a lua sorrindo](docs/ato3.png) |
+| ![Batalha contra o Rei do Agro, com o mapa do Brasil do lado](docs/ato2.png) | ![A horta no terceiro ato, de noite, com satélites e a lua sorrindo](docs/ato3.png) |
 
 Cada chefe que cai sai na capa do jornal, e a capa sai do jogo como imagem, pronta pro grupo. O link que vai junto leva o seu tempo, pra quem receber tentar bater.
 
