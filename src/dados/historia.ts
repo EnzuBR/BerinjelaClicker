@@ -38,16 +38,26 @@ export interface Quadro {
   arte: 'pratos' | 'cansada' | 'globo'
 }
 
+/** O que cada legume emenda nas três frases. A primeira partida ouve elas limpas. */
+const EMENDAS: Record<string, [string, string, string]> = {
+  berinjela: ['', ' De novo.', ' Agora vai.'],
+  abobrinha: ['', ' E pediu a palavra.', ' Com muito diálogo.'],
+  beterraba: [' De luva.', ' E furou a luva.', ' Não sai na lavagem.'],
+  chuchu: [' Ninguém notou.', ' Também ninguém notou.', ' Depois não digam que ninguém avisou.'],
+  jilo: [' Fazendo careta.', ' Ele já acorda cansado.', ' O mundo que engula.'],
+}
+
 export function abertura(ciclo: number): Quadro[] {
   const g = legumeDoCiclo(ciclo)
   const antes = legumeAnterior(ciclo)
   const as = g.feminino ? 'As' : 'Os'
   const usadas = g.feminino ? 'usadas' : 'usados'
   const por = antes ? `${antes.feminino ? 'pelas' : 'pelos'} ${antes.varios}` : 'pelos humanos'
+  const [a, b, c] = antes ? EMENDAS[g.id] : ['', '', '']
   return [
-    { texto: `${as} ${g.varios} sempre foram ${usadas} ${por}...`, arte: 'pratos' },
-    { texto: `Mas ${g.feminino ? 'uma' : 'um'} ${g.um} se cansou disso...`, arte: 'cansada' },
-    { texto: `E agora vai dominar o mundo.${ehSegunda(ciclo) ? ' Com muito diálogo.' : ciclo > 1 ? ' De novo.' : ''}`, arte: 'globo' },
+    { texto: `${as} ${g.varios} sempre foram ${usadas} ${por}...${a}`, arte: 'pratos' },
+    { texto: `Mas ${g.feminino ? 'uma' : 'um'} ${g.um} se cansou disso...${b}`, arte: 'cansada' },
+    { texto: `E agora vai dominar o mundo.${c}`, arte: 'globo' },
   ]
 }
 
@@ -158,10 +168,16 @@ export const DIARIO: string[] = [
   'Falta uma cozinha só. Eu conheço o endereço. Eu ainda tenho a chave.',
   'Jantei à mesa. A cadeira é alta. Repeti o prato e não perguntei de que era.',
 ]
-/** Quantas páginas dá pra ler. A que fala da última cozinha chega antes dela, e a do jantar, depois. */
-export const paginasDoDiario = (e: Estado): number => e.regioes + 1 + (e.regioes >= 11 ? 1 : 0)
+/**
+ * Quantas páginas já estão como vão ficar. No primeiro ciclo quem cai com a região é a página, e no segundo, a correção dela. Do terceiro em diante
+ * o caderno chega pronto. A que fala da última cozinha chega antes dela, e a do jantar, depois.
+ */
+export const paginasDoDiario = (e: Estado): number => (e.ciclo > 2 ? DIARIO.length : e.regioes + 1 + (e.regioes >= 11 ? 1 : 0))
+/** Quantas dá pra folhear: quem acha o caderno acha ele inteiro. */
+export const folhasDoDiario = (e: Estado): number => (e.ciclo > 1 ? DIARIO.length : paginasDoDiario(e))
 const lida = (pagina: number): string => `ciclo:diario:${pagina}`
-export const lerPagina = (e: Estado, i: number): void => { marcarVisto(e, lida(i + 1)) }
+/** Espiar uma que falta corrigir não conta: quando a correção chegar, ela é nova. */
+export const lerPagina = (e: Estado, i: number): void => { if (i < paginasDoDiario(e)) marcarVisto(e, lida(i + 1)) }
 /** Até onde a pessoa já leu neste ciclo. */
 function lidas(e: Estado): number {
   let n = paginasDoDiario(e)
@@ -176,9 +192,10 @@ export const paginasNovas = (e: Estado): number => (e.ciclo > 2 ? 0 : paginasDoD
 /**
  * A página `i` como está no papel neste ciclo. O diário é um só: a primeira escreveu, a segunda corrigiu a caneta (~riscado~ e _por cima_),
  * e dali em diante quem acha só escreve a primeira página, e se desculpa nas outras. `tinta`: o ciclo de quem pegou a caneta.
+ * `prontas`: até onde a segunda já corrigiu. Dali pra frente está como a primeira deixou.
  */
-export function paginaDoDiario(i: number, ciclo: number): { texto: string; nota: string; pe: string; tinta: number } {
-  if (ciclo < 2) return { texto: falar(DIARIO[i]), nota: '', pe: '', tinta: 1 }
+export function paginaDoDiario(i: number, ciclo: number, prontas = DIARIO.length): { texto: string; nota: string; pe: string; tinta: number } {
+  if (ciclo < 2 || i >= prontas) return { texto: falar(DIARIO[i]), nota: '', pe: ciclo < 2 ? '' : 'Esta eu ainda não corrigi.', tinta: 1 }
   if (!i) return { texto: `_${ciclo > 2 ? DUAS_LETRAS : CANETA[0].nota}_`, nota: '', pe: '', tinta: ciclo }
   const { texto = DIARIO[i], nota } = CANETA[i]
   return { texto: falar(texto), nota: falar(nota, 2), pe: ciclo > 2 ? 'Já estava assim quando eu cheguei.' : '', tinta: 2 }

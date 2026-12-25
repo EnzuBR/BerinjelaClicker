@@ -106,6 +106,14 @@ describe('textos', () => {
   it('a roupa de quem está no poder fala do legume da vez, e só as dos depostos têm dono', () => {
     for (const s of SKINS.filter((x) => x.grupo !== 'legumes')) for (const t of textos([s.nome, s.frase, s.falas])) expect(falar(t, 2), s.id).not.toMatch(/berinjela|\bberi\b|lasanha|\broxa\b/i)
   })
+  it('nenhuma skin leva o nome de outra, em ciclo nenhum', () => {
+    for (let c = 1; c <= 6; c++) expect(new Set(SKINS.map((s) => falar(s.nome, c))).size, `ciclo ${c}`).toBe(SKINS.length)
+  })
+  it('a primeira partida ouve a abertura limpa, e cada ciclo depois dela emenda do seu jeito', () => {
+    const emendas = [1, 2, 3, 4, 5, 6].map((c) => historia.abertura(c).map((q) => q.texto.replace(/^.*?(\.\.\.|mundo\.)/, '')).join('|'))
+    expect(emendas[0]).toBe('||')
+    expect(new Set(emendas).size).toBe(emendas.length)
+  })
   it('cada skin tem assunto de sobra, e cada fala cabe no balão', () => {
     for (const s of SKINS) {
       expect(new Set(s.falas).size, s.id).toBe(s.falas.length)

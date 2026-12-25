@@ -6,7 +6,7 @@ import { montarCartao } from '../cena/cartao'
 import { mandar } from '../cena/imagem'
 import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
-import { CREDITOS, DIARIO, EQUIPE, revolucao, lerPagina, nomeDoChefe, paginaDaVez, paginaDoDiario, paginasDoDiario, paginasNovas, rabiscos, tituloDoDiario } from '../dados/historia'
+import { CREDITOS, DIARIO, EQUIPE, folhasDoDiario, revolucao, lerPagina, nomeDoChefe, paginaDaVez, paginaDoDiario, paginasDoDiario, paginasNovas, rabiscos, tituloDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
@@ -49,8 +49,9 @@ function Menu() {
   const e = app.jogo.e
   const mudo = e.opcoes.musica === 0 && e.opcoes.efeitos === 0
   const novas = paginasNovas(e)
+  const folhas = folhasDoDiario(e)
   const itens: [Pagina, string, string, string][] = [
-    ['diario', 'i_folha', fala('Diário {da} {n}'), novas > 1 ? `${novas} páginas novas` : novas ? 'Página nova' : e.regioes ? `${paginasDoDiario(e)} páginas` : 'Uma página, por enquanto'],
+    ['diario', 'i_folha', fala('Diário {da} {n}'), novas > 1 ? `${novas} páginas novas` : novas ? 'Página nova' : folhas > 1 ? `${folhas} páginas` : 'Uma página, por enquanto'],
     ['cartao', 'i_foto', 'Cartão da revolução', 'Uma imagem pra provocar o grupo'],
     ['numeros', 'i_cesta', 'Números', 'Quanto você já clicou, colheu e apanhou'],
     ['opcoes', 'i_controles', 'Opções', 'Som, tela e salvamento'],
@@ -122,17 +123,17 @@ const Rabiscado = ({ texto }: { texto: string }) => <>{rabiscos(texto).map(({ je
 
 function Diario() {
   const e = app.jogo.e
-  const ultima = paginasDoDiario(e) - 1
+  const folhas = folhasDoDiario(e)
   const [pagina, setP] = useState(() => paginaDaVez(e))
   useEffect(() => lerPagina(e, pagina), [pagina])
-  const { texto, nota, pe, tinta } = paginaDoDiario(pagina, e.ciclo)
+  const { texto, nota, pe, tinta } = paginaDoDiario(pagina, e.ciclo, paginasDoDiario(e))
   return (
     <div class="diario">
       {/* em cima, eles não descem quando a página cresce */}
       <nav class="passar" aria-label="Páginas do diário">
         <Botao tipo="claro" desligado={pagina === 0} aoClicar={() => { app.som.efeito('pagina'); setP(pagina - 1) }}>Anterior</Botao>
-        <span>{pagina + 1} de {ultima + 1}</span>
-        <Botao tipo="claro" desligado={pagina >= ultima} aoClicar={() => { app.som.efeito('pagina'); setP(pagina + 1) }}>Próxima</Botao>
+        <span>{pagina + 1} de {folhas}</span>
+        <Botao tipo="claro" desligado={pagina + 1 >= folhas} aoClicar={() => { app.som.efeito('pagina'); setP(pagina + 1) }}>Próxima</Botao>
       </nav>
       <article class="pagina" style={{ '--caneta': marcaDe(tinta)[1] }}>
         <span class="pagina-numero">{pagina + 1}</span>
@@ -140,7 +141,7 @@ function Diario() {
         {nota && <p class="pagina-nota"><ins>{nota}</ins></p>}
         {pe && <p class="pagina-pe">{pe}</p>}
       </article>
-      {ultima < DIARIO.length - 1 && <p>Cada região tomada rende uma página nova.</p>}
+      {folhas < DIARIO.length && <p>Cada região tomada rende uma página nova.</p>}
     </div>
   )
 }
@@ -172,7 +173,7 @@ function Cartao() {
   const ref = useRef<HTMLCanvasElement>(null)
   const e = app.jogo.e
   useEffect(() => {
-    const t = montarCartao(app.jogo.e, ui.grafia)
+    const t = montarCartao(app.jogo.e)
     const c = ref.current!
     c.width = t.width
     c.height = t.height

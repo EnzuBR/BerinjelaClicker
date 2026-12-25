@@ -69,7 +69,9 @@ export const pratos: Ilustracao = (f) => {
   encher(f, '#160e24')
   // em fila, o facho das pontas vai até 123 do meio
   const largo = f.hw >= 123
-  const lugares = largo ? [[-96, 118], [-32, 118], [32, 118], [96, 118]] : [[-30, 74], [30, 74], [-30, 128], [30, 128]]
+  // em tela baixa os de cima parariam atrás do "Pular"
+  const desce = Math.max(0, Math.min(28, topo - 32))
+  const lugares = largo ? [[-96, 118], [-32, 118], [32, 118], [96, 118]] : [[-30, 74 + desce], [30, 74 + desce], [-30, 128 + desce], [30, 128 + desce]]
   const chegada = (i: number): number => (f.calmo ? 1 : Math.max(0, Math.min(1, (t - 0.35 - i * 0.45) / 0.5)))
   // toda luz antes de todo prato, senão o facho da fila de baixo risca os de cima
   lugares.forEach(([x, y], i) => { if (chegada(i)) facho(g, x, topo, y + 12, 7, 27, '#ffe9a8', 0.16) })

@@ -18,7 +18,7 @@ const P = 10
 /** linha da cena que vai no topo do cartão */
 const TOPO = 76
 /** onde começa o cartaz com os números */
-const CARTAZ = 84
+const CARTAZ = 82
 const TINTA = '#231c35'
 const VERMELHO = '#c81e3a'
 
@@ -44,7 +44,7 @@ function cenaDoCartao(e: Estado, ato: number): Tela {
   return t
 }
 
-export function montarCartao(e: Estado, grafia: string): Tela {
+export function montarCartao(e: Estado): Tela {
   const ato = atoDaRegiao(e.regioes)
   const [t, g] = novaTela(W * P, H * P)
   g.drawImage(cenaDoCartao(e, ato), 0, 0, W * P, H * P)
@@ -53,7 +53,8 @@ export function montarCartao(e: Estado, grafia: string): Tela {
     g.fillRect(x * P, y * P, w * P, h * P)
   }
 
-  const nome = `${grafia} Clicker`
+  // do jeito certo: quem recebe no grupo não sabe que o jogo troca de grafia, e acha que é erro
+  const nome = falar('{L} Clicker', e.ciclo)
   escrever(g, nome, (W * P) / 2, 170, caber(g, nome, 960, [200, 150, 100]), '#ffffff', 'center', P)
 
   // cartaz de promoção, com os números de quem joga

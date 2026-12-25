@@ -49,6 +49,8 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { ara
   const pecas = araras.flatMap((a) => a.pecas)
   const p = pecas.find((x) => x.id === id) ?? pecas[0]
   const falta = !p.tem && p.preco ? p.preco - e.gemas : 0
+  /** nome da arara, e quantas dali a pessoa tem */
+  const faixa = (nome: string, delas: Peca[]) => <h3 class="faixa"><span>{nome}</span><span class={delas.every((x) => x.tem) ? 'completa' : undefined}>{delas.filter((x) => x.tem).length} de {delas.length}</span></h3>
   return (
     <div class="skins">
       <section class={obra ? 'provador provador-obra' : 'provador'} aria-label="Provador">
@@ -65,7 +67,7 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { ara
       {reformasAbertas(e) ? <Lojas /> : <p class="provador-nota">{nota}</p>}
       {araras.map((a) => a.pecas.length > 0 && (
         <section key={a.nome} aria-label={a.nome}>
-          <h3 class="faixa"><span>{a.nome}</span><span class={a.pecas.every((x) => x.tem) ? 'completa' : undefined}>{a.pecas.filter((x) => x.tem).length} de {a.pecas.length}</span></h3>
+          {faixa(a.nome, a.pecas)}
           <ul class="cabides">
             {a.pecas.map((x) => (
               <li key={x.id}>
@@ -80,6 +82,7 @@ function Loja({ araras, chega, verbo: [usar, emUso], nota, obra = false }: { ara
           </ul>
         </section>
       ))}
+      <section class="ao-todo" aria-label="Ao todo">{faixa('Ao todo', pecas)}</section>
     </div>
   )
 }

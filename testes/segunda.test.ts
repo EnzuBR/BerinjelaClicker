@@ -115,6 +115,21 @@ describe('o diário', () => {
     e.regioes = 11
     expect([historia.paginaDaVez(e), historia.paginasNovas(e)]).toEqual([2, 11])
   })
+  it('quem acha o caderno acha ele inteiro, e espiar o que falta corrigir não gasta a novidade', () => {
+    const e = { ...novoEstado(), ciclo: 2, regioes: 1 }
+    const todas = historia.DIARIO.length
+    expect([historia.folhasDoDiario({ ...e, ciclo: 1 }), historia.folhasDoDiario(e)]).toEqual([2, todas])
+    // a segunda corrigiu até aqui, e a próxima está como a primeira deixou
+    const prontas = historia.paginasDoDiario(e)
+    expect(historia.paginaDoDiario(prontas - 1, 2, prontas)).toEqual(historia.paginaDoDiario(prontas - 1, 2))
+    expect(historia.paginaDoDiario(prontas, 2, prontas)).toMatchObject({ texto: falar(historia.DIARIO[prontas]), nota: '', tinta: 1 })
+    for (let i = 0; i < todas; i++) historia.lerPagina(e, i)
+    expect(historia.paginasNovas(e)).toBe(0)
+    e.regioes = 2
+    expect([historia.paginaDaVez(e), historia.paginasNovas(e)]).toEqual([2, 1])
+    // do terceiro em diante está tudo corrigido desde o primeiro dia
+    expect(historia.paginasDoDiario({ ...novoEstado(), ciclo: 3 })).toBe(todas)
+  })
 })
 
 describe('o letreiro', () => {

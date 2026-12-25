@@ -7,7 +7,7 @@ import { patente } from './nomes'
 import { atoDaRegiao, QTD_REGIOES } from './regioes'
 
 export const ENDERECO = 'https://enzubr.github.io/BerinjelaClicker/'
-/** Do jeito certo, pra quem recebe achar. A grafia sorteada fica na imagem. */
+/** Do jeito certo, pra quem recebe achar. A grafia sorteada não sai do jogo. */
 const NOME_DO_JOGO = 'Berinjela Clicker'
 
 /** Como cada chefe se escreve no link. A última cozinha fica de fora: ela contaria o fim pra quem nem começou. */

@@ -194,7 +194,7 @@ export const SKINS: Skin[] = [
       '(escorrega numa casca de parente)', '(foge de um trem bem devagar)', '(tira o chapéu; tem outro embaixo)', '(desmaia com elegância)', '(corre mais rápido que o filme)',
     ],
   },
-  // ------------------------------------------------ corpos de cada ciclo
+  // ------------------------------------------------ corpos de cada ciclo. Quem está no poder já é a primeira da loja, só com o nome: aqui vai também o cargo
   {
     id: 'berinjela', nome: 'Berinjela Deposta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Já mandou em tudo. Hoje vende curso.',
     corpo: 'berinjela', fantasia: 'deposta', particulas: ['projetil_0', 'projetil_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
@@ -204,7 +204,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'abobrinha', nome: 'Brinha', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Foi recheada uma vez. Uma.',
+    id: 'abobrinha', nome: 'Brinha Eleita', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Foi recheada uma vez. Uma.',
     corpo: 'abobrinha', fantasia: 'faixa', particulas: ['p_rodela_0'], voo: 'salto', som: 'pop', reacao: 'amassa',
     falas: [
       'Agora é a minha vez.', 'Eu li a placa. Eu li tudo.', 'Falar abobrinha é cultura.', 'Comigo vai ser diferente.',
@@ -212,7 +212,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'beterraba', nome: 'Beta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 3', frase: 'Mancha tudo que toca.',
+    id: 'beterraba', nome: 'Beta Permanente', grupo: 'legumes', preco: null, como: 'Comece o ciclo 3', frase: 'Mancha tudo que toca.',
     corpo: 'beterraba', fantasia: 'faixa', particulas: ['p_rodela_1'], voo: 'salto', som: 'pop', reacao: 'pula',
     falas: [
       'Não é sangue. Desta vez.', 'Eu mancho a história.', 'Ninguém me pede no rodízio.', 'Comigo vai ser diferente.',
@@ -220,7 +220,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'chuchu', nome: 'Chu', grupo: 'legumes', preco: null, como: 'Comece o ciclo 4', frase: 'Ninguém viu ele chegando. Nem sentiu o gosto.',
+    id: 'chuchu', nome: 'Chu Interino', grupo: 'legumes', preco: null, como: 'Comece o ciclo 4', frase: 'Ninguém viu ele chegando. Nem sentiu o gosto.',
     corpo: 'chuchu', fantasia: 'faixa', particulas: ['p_rodela_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
     falas: [
       'Oi. Eu existo.', 'Dei na cerca e tomei o poder.', 'Pra chuchu!', 'Comigo vai ser diferente.',
@@ -228,7 +228,7 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'jilo', nome: 'Ló', grupo: 'legumes', preco: null, como: 'Comece o ciclo 5', frase: 'Amargurado com razão.',
+    id: 'jilo', nome: 'Ló Vitalício', grupo: 'legumes', preco: null, como: 'Comece o ciclo 5', frase: 'Amargurado com razão.',
     corpo: 'jilo', fantasia: 'faixa', particulas: ['p_rodela_3'], voo: 'salto', som: 'grave', reacao: 'treme',
     falas: [
       'Provaram uma vez e já opinaram.', 'O amargor é da vida.', 'Agora vocês vão me engolir.', 'Comigo vai ser diferente.',
