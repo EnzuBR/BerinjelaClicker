@@ -78,8 +78,10 @@
     .conquista { --resto: 500px; }
     /* na tela estreita cada prêmio quebra em duas linhas */
     @media (max-width: 599px) { .conquista:has(.ganhos li:nth-child(5)) { --resto: 680px; } }
+    /* celular pequeno: com cinco prêmios o mapa encolhe, senão o botão cobre o último */
+    @media (max-width: 379px) and (max-height: 699px) { .conquista:has(.ganhos li:nth-child(5)) { --mapa-minimo: 100px; } }
   }
-  /* seis prêmios num celular pequeno: o mapa sai, senão o botão cobre o último */
+  /* e com seis o mapa sai */
   @media (max-width: 379px) and (max-height: 760px) { .conquista:has(.ganhos li:nth-child(6)) .moldura { display: none; } }
   @media (max-width: 479px) {
     .troca div { grid-template-columns: 1fr; gap: 0; }
