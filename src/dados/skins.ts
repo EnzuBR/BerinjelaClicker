@@ -64,8 +64,8 @@ export const SKINS: Skin[] = [
     ],
   },
   {
-    id: 'zedamanga', nome: 'Zé da Manga', grupo: 'classicas', preco: 15000, frase: 'Fruta infiltrada na causa.',
-    corpo: 'zedamanga', particulas: ['p_manga', 'p_folha'], voo: 'salto', som: 'manga', reacao: 'pula',
+    id: 'zedamanga', nome: 'Zé da Manga', grupo: 'classicas', preco: 15000, frase: 'Fruta infiltrada na causa. Esqueceu a etiqueta.',
+    corpo: 'zedamanga', fantasia: 'disfarce', particulas: ['p_manga', 'p_folha'], voo: 'salto', som: 'manga', reacao: 'pula',
     falas: [
       'Eu sou fruta, mas apoio.', 'Com leite não, hein.', 'Fiapo no dente é carinho.', 'Meu primo é do Osvaldo. Não falo mais com ele.', 'Manga curta, visão longa.',
       'Caí do pé e já entrei na luta.', 'Sou manga-espada. Já vim com a arma.', 'Arregacei as mangas. Eram minhas primas.', 'Nunca fui salada de fruta. Nem vou ser.', 'O caroço ninguém encara.',
@@ -197,7 +197,7 @@ export const SKINS: Skin[] = [
   // ------------------------------------------------ corpos de cada ciclo
   {
     id: 'berinjela', nome: 'Berinjela Deposta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Já mandou em tudo. Hoje vende curso.',
-    corpo: 'berinjela', particulas: ['projetil_0', 'projetil_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    corpo: 'berinjela', fantasia: 'deposta', particulas: ['projetil_0', 'projetil_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
     falas: [
       'No meu tempo era roxo.', 'Eu avisei. Mentira, não avisei.', 'Saudade do desfile.', 'Me chamaram de volta?',
       'Meu curso tá em promoção.', 'A estátua ficou. Alguém pôs um cone nela.', 'Agora sou conselheira. Ninguém pergunta.', 'Eu só queria sair da gaveta.',
@@ -205,7 +205,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'abobrinha', nome: 'Brinha', grupo: 'legumes', preco: null, como: 'Comece o ciclo 2', frase: 'Foi recheada uma vez. Uma.',
-    corpo: 'abobrinha', particulas: ['p_rodela_0'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    corpo: 'abobrinha', fantasia: 'faixa', particulas: ['p_rodela_0'], voo: 'salto', som: 'pop', reacao: 'amassa',
     falas: [
       'Agora é a minha vez.', 'Eu li a placa. Eu li tudo.', 'Falar abobrinha é cultura.', 'Comigo vai ser diferente.',
       'Não sou pepino. Olha direito.', 'Vamos alinhar isso numa reunião.', 'Recheada, nunca mais.', 'Fiz um mural com os nossos valores.',
@@ -213,7 +213,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'beterraba', nome: 'Beta', grupo: 'legumes', preco: null, como: 'Comece o ciclo 3', frase: 'Mancha tudo que toca.',
-    corpo: 'beterraba', particulas: ['p_rodela_1'], voo: 'salto', som: 'pop', reacao: 'pula',
+    corpo: 'beterraba', fantasia: 'faixa', particulas: ['p_rodela_1'], voo: 'salto', som: 'pop', reacao: 'pula',
     falas: [
       'Não é sangue. Desta vez.', 'Eu mancho a história.', 'Ninguém me pede no rodízio.', 'Comigo vai ser diferente.',
       'Encostou, manchou. Agora é da causa.', 'Eu tenho gosto de terra e orgulho disso.', 'Na salada eu ficava por baixo.', 'Lava com água fria. Não sai, mas lava.',
@@ -221,7 +221,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'chuchu', nome: 'Chu', grupo: 'legumes', preco: null, como: 'Comece o ciclo 4', frase: 'Ninguém viu ele chegando. Nem sentiu o gosto.',
-    corpo: 'chuchu', particulas: ['p_rodela_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
+    corpo: 'chuchu', fantasia: 'faixa', particulas: ['p_rodela_2'], voo: 'salto', som: 'pop', reacao: 'amassa',
     falas: [
       'Oi. Eu existo.', 'Dei na cerca e tomei o poder.', 'Pra chuchu!', 'Comigo vai ser diferente.',
       'Reclamaram de mim. Fiquei emocionado.', 'Tô aqui desde cedo.', 'Sabor é opinião.', 'Confundiram meu discurso com silêncio.',
@@ -229,7 +229,7 @@ export const SKINS: Skin[] = [
   },
   {
     id: 'jilo', nome: 'Ló', grupo: 'legumes', preco: null, como: 'Comece o ciclo 5', frase: 'Amargurado com razão.',
-    corpo: 'jilo', particulas: ['p_rodela_3'], voo: 'salto', som: 'grave', reacao: 'treme',
+    corpo: 'jilo', fantasia: 'faixa', particulas: ['p_rodela_3'], voo: 'salto', som: 'grave', reacao: 'treme',
     falas: [
       'Provaram uma vez e já opinaram.', 'O amargor é da vida.', 'Agora vocês vão me engolir.', 'Comigo vai ser diferente.',
       'Com cachaça todo mundo me ama.', 'Quem faz careta são vocês.', 'Guardei o nome de quem cuspiu.', 'Doce era a beterraba. Olha no que deu.',
