@@ -1,5 +1,5 @@
 // Esc e o botão voltar do celular fecham o que está por cima, uma camada de cada vez.
-import { app, avisar, disfarcar, fazendaCoberta, irPara, mudar, ui } from './vivo'
+import { app, avisar, disfarcar, fazendaCoberta, irPara, largarBriga, mudar, ui } from './vivo'
 
 /** As janelas que dá pra fechar. A história passa com toque, e quem não quer ver tem o "Pular". */
 const FECHAM: ReadonlySet<string> = new Set(['placa', 'jornal', 'ausencia', 'semVigia', 'conquista', 'replantio'])
@@ -47,7 +47,7 @@ export function vigiarVoltar(): void {
     if (!voltou) return
     if (jogo.noTitulo) return mudar({ trazendo: false })
     if (voltarUm()) return
-    if (jogo.luta) return jogo.fugir()
+    if (jogo.luta) return largarBriga()
     deixar(0)
     app.salvar()
     avisar({ tipo: 'sistema', titulo: 'Já vai?', texto: 'Volte de novo pra sair. Tá tudo salvo.', icone: 'i_voltar' })

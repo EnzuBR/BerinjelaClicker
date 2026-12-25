@@ -61,7 +61,7 @@ export type Cena =
   | { tipo: 'replantio' }
   | { tipo: 'banco'; comecando: boolean }
 
-/** Como acabou uma escaramuça, ou uma derrota. Fica na própria cena da briga por uns segundos e a fazenda volta sozinha. */
+/** Como acabou uma escaramuça, ou uma derrota. Fica na própria cena da briga: a vitória sai sozinha depois de um tempo, a derrota espera a pessoa resolver o que faz. */
 export interface ResultadoLuta {
   venceu: boolean
   regiao: number
@@ -72,11 +72,9 @@ export interface ResultadoLuta {
   faltou: number
   /** se foi revanche: quantos segundos durou, o recorde que a pessoa já tinha contra ele e o tempo que veio no link de alguém */
   revanche: { tempo: number; antes: number | null; desafio: number | null } | null
-  /** segundos até voltar sozinho pra fazenda */
-  resta: number
-  total: number
-  /** tem um mouse em cima: espera a pessoa ler */
-  parado: boolean
+  /** há quantos segundos está na tela, e com quantos volta sozinho pra fazenda. `Infinity`: só quando a pessoa mandar */
+  idade: number
+  dura: number
 }
 
 export type EventoJogo =
@@ -144,9 +142,8 @@ const MUITO_FORA = 6 * 3600
 const FECHAMENTO = 1.5
 /** o primeiro presente sai logo, pra pessoa ver pra que ele serve: quanto do minuto já vem andado */
 const ESTREIA_DO_ESPANTALHO = 0.9
-/** quanto tempo o resultado espera antes de ir embora; quem perdeu tem mais o que ler */
-const ESPERA_VITORIA = 6
-const ESPERA_DERROTA = 9
+/** quanto tempo uma vitória em que ninguém tocou fica na tela */
+const ESPERA_VITORIA = 10
 /** o toque que passou a última fala não vale como golpe */
 const SEM_QUERER = 0.4
 /** segundos pra quem volta no meio da briga se achar */
@@ -643,8 +640,8 @@ export class Jogo {
     if (!l.fim) return
     const r = this.resultado
     if (r) {
-      if (!r.parado) r.resta -= dt
-      if (r.resta <= 0) this.fecharResultado()
+      r.idade += dt
+      if (r.idade >= r.dura) this.fecharResultado()
       return
     }
     if (l.fim === 'derrota' || !l.chefe || l.jeito === 'bravo') return this.apurar(l)
@@ -674,8 +671,7 @@ export class Jogo {
       const medido = limitar(l.cliques / l.decorrido, 3, 12)
       e.ritmo += (medido - e.ritmo) * (medido > e.ritmo ? 0.5 : 0.2)
     }
-    const total = venceu ? ESPERA_VITORIA : ESPERA_DERROTA
-    this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, revanche, resta: total, total, parado: false }
+    this.resultado = { venceu, regiao: l.regiao, etapa: l.etapa, ...premio, faltou: l.hp / l.hpMax, revanche, idade: 0, dura: venceu ? ESPERA_VITORIA : Infinity }
     e.briga = 'decidida'
     this.avisar({ tipo: 'lutaDecidida', resultado: l.fim!, chefe: l.chefe })
   }

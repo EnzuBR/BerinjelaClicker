@@ -8,11 +8,7 @@
     /* com tudo do mesmo tamanho, o título se separa pela cor */
     :is(.caso, .desfecho) h2 { color: #ffe14d; }
     .caso-quem { color: #c9b8e2; }
-    /* o que se ganhou desce pra baixo do texto, e ele não vira uma coluna de cinco linhas */
-    @container palco (min-width: 700px) and (max-width: 1099px) {
-      .desfecho > .ganhos { grid-area: 2 / 1; }
-      .desfecho > .ganhos ~ .botao { grid-area: 1 / 2 / 3 / 3; }
-    }
+    .desfecho-acoes .botao { line-height: 28px; }
   }
 
   /* no celular em pé o cartão maior passaria do fim da tela. Sai o nome de quem veio, que está logo ali em cima, na horta */

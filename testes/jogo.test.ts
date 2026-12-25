@@ -306,7 +306,7 @@ describe('motor', () => {
     })
   })
 
-  it('o prêmio cai na hora, o resultado fica na cena da briga e vai embora sozinho', () => {
+  it('o prêmio cai na hora, e a vitória em que ninguém tocou vai embora sozinha', () => {
     const { j, ev } = novo()
     j.e.construcoes[0] = 2000
     j.lutar()
@@ -316,15 +316,30 @@ describe('motor', () => {
     const cliques = j.e.contadores.cliques
     j.clicar(24, 130)
     expect(j.e.contadores.cliques).toBe(cliques)
-    // com o mouse em cima ele espera
-    j.resultado!.parado = true
-    passar(j, 20)
+    passar(j, 9)
     expect(j.resultado).not.toBeNull()
-    j.resultado!.parado = false
-    passar(j, 7)
+    passar(j, 1.5)
     expect(j.resultado).toBeNull()
     expect(j.luta).toBeNull()
     expect(ev.filter((x) => x.tipo === 'lutaFechou')).toHaveLength(1)
+  })
+
+  it('quem perdeu, ou encostou na faixa, sai dela quando quiser', () => {
+    const { j } = novo()
+    j.lutar()
+    brigar(j)
+    expect(j.resultado?.venceu).toBe(false)
+    passar(j, 60)
+    expect(j.resultado).not.toBeNull()
+    j.e.construcoes[0] = 2000
+    j.lutar()
+    brigar(j)
+    expect(j.resultado?.venceu).toBe(true)
+    j.resultado!.dura = Infinity
+    passar(j, 60)
+    expect(j.resultado).not.toBeNull()
+    j.fecharResultado()
+    expect(j.luta).toBeNull()
   })
 
   it('a missão que a vitória cumpriu só aparece quando a fazenda volta', () => {

@@ -5,6 +5,8 @@
   grid-template: 'palco toldo' auto 'palco abas' auto 'palco conteudo' minmax(0, 1fr) / minmax(0, 1fr) var(--painel-largura);
 }
 .palco { grid-area: palco; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; overflow: hidden; background: var(--tinta); container: palco / inline-size; }
+/* o foco passa por aqui só pro Tab saber de onde contar */
+.palco:focus-visible { outline: none; }
 .palco-tela { grid-area: 1 / 1; position: relative; overflow: hidden; touch-action: none; }
 .palco-tela canvas { position: absolute; top: 0; left: 0; display: block; cursor: pointer; touch-action: none; }
 
@@ -106,13 +108,22 @@
 
 /* fim da briga: sobe por cima do chão, que é o que sobra embaixo dos pés, pra cena não mudar de altura */
 .desfecho {
-  position: absolute; inset: auto 0 0; z-index: 1; display: grid; gap: 4px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  position: absolute; inset: auto 0 0; z-index: 1; display: grid; align-items: center; gap: 8px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
   background: #231c35; color: #fff6dc; animation: subir 0.2s steps(4) 0.4s both;
 }
 .desfecho-tempo { position: absolute; inset: 0 0 auto; height: 4px; background: #ffe14d; transform-origin: left; transition: transform 0.1s linear; }
-.desfecho h2 { padding-right: 48px; font-size: 30px; line-height: 30px; }
-.desfecho p strong { color: #ffe14d; white-space: nowrap; }
-.desfecho .ganhos { justify-content: start; gap: 4px 20px; }
+.desfecho-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.desfecho h2 { font-size: 30px; line-height: 30px; }
+.desfecho:has(.fechar) .desfecho-topo { padding-right: 48px; }
+.desfecho .ganhos { justify-content: start; gap: 0 20px; }
+/* ficar ou ir embora, lado a lado e do mesmo tamanho */
+.desfecho-acoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.desfecho-acoes .botao { --folga: 4px; flex-direction: column; gap: 0; min-height: 52px; line-height: 20px; }
+/* o próximo leva o nome e a dificuldade, e "Voltar pra horta" cabe em menos */
+@container palco (max-width: 699px) { .desfecho-acoes:has(small) { grid-template-columns: 2fr 3fr; } }
+@container palco (max-width: 359px) { .desfecho-acoes:has(small) { grid-template-columns: 1fr 2fr; } }
+.desfecho-acoes small { color: #a8182b; }
+.desfecho-acoes .botao-forte small { color: #ffe14d; }
 .fechar { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; }
 @media (hover: hover) { .fechar:hover { background: #3f3359; } }
 @keyframes subir { from { transform: translateY(100%); } }
@@ -132,15 +143,12 @@
 .caso-preco { white-space: nowrap; }
 
 @container palco (min-width: 700px) {
-  .desfecho { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 20px; align-items: center; min-height: 72px; padding: 8px 64px 8px 20px; }
-  .desfecho h2 { padding: 0; }
+  .desfecho { grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; min-height: 72px; padding: 8px 20px; }
+  .desfecho:has(.fechar) { padding-right: 64px; }
+  .desfecho:has(.fechar) .desfecho-topo { padding: 0; }
+  .desfecho-acoes { grid-auto-columns: fit-content(260px); }
+  .desfecho-acoes .botao { --folga: 20px; }
   .fechar { top: calc(50% - 22px); right: 8px; }
-}
-/* dois caminhos, lado a lado */
-@container palco (max-width: 699px) {
-  .desfecho:has(.botao ~ .botao) { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
-  .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1 / -1; }
-  .desfecho:has(.botao ~ .botao) > .botao { --folga: 4px; }
 }
 
 /* ------------------------------------------------ tela pequena: placar, missão, bônus e avisos enxutos */
@@ -251,16 +259,17 @@
   .luta-base { min-height: 56px; }
   .proposta { top: 56px; width: min(300px, calc(50% - 144px)); padding: 4px 8px 12px; }
 }
-/* deitado e estreito: o prêmio desce pra baixo do texto e o botão fica do lado, senão o painel come a cena */
+/* deitado e estreito: os botões ficam do lado, senão o painel come a cena */
 @media (max-height: 520px) and (orientation: landscape) {
+  .desfecho-acoes .botao { --folga: 12px; }
   @container palco (min-width: 540px) and (max-width: 699px) {
-    .desfecho { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; padding-right: 64px; }
-    .desfecho h2 { padding: 0; }
-    .desfecho .botao { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-    .desfecho:has(.botao ~ .botao) { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 12px; }
-    .desfecho:has(.botao ~ .botao) > .desfecho-texto { grid-column: 1; }
-    .desfecho:has(.botao ~ .botao) > .botao { --folga: 8px; }
-    .desfecho .botao ~ .botao { grid-column: 3; }
+    .desfecho { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+    .desfecho:has(.fechar) { padding-right: 64px; }
+    .desfecho:has(.fechar) .desfecho-topo { padding: 0; }
+    .desfecho-acoes { grid-auto-columns: auto; }
+    .desfecho-acoes:has(small) { grid-template-columns: 108px minmax(0, 196px); }
+    .desfecho-acoes .botao { --folga: 8px; }
+    .desfecho-conselho { display: none; }
   }
 }
 /* celular pequeno deitado, com as barras do navegador à mostra */

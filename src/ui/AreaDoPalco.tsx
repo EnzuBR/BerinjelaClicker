@@ -13,7 +13,7 @@ import { producao } from '../jogo/economia'
 import type { Luta } from '../jogo/luta'
 import type { ResultadoLuta } from '../jogo/motor'
 import { curto, de, longo } from '../jogo/numeros'
-import type { Dificuldade } from '../jogo/palpite'
+import { NIVEL, type Dificuldade } from '../jogo/palpite'
 import { Barra, Botao, calmo, mostrarItem, soltar, Sprite } from './pecas'
 import { app, fala, fazendaCoberta, irPara, tirarAviso, ui, useTique, type Aba } from './vivo'
 
@@ -22,7 +22,7 @@ export function AreaDoPalco() {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => { app.palco = new Palco(ref.current!, app.jogo) }, [])
   return (
-    <main class="palco">
+    <main class="palco" tabIndex={-1}>
       <div class="palco-tela"><canvas ref={ref} role="img" aria-label="A horta. Clique, ou aperte espaço, pra colher." /></div>
       {fazendaCoberta() && <button type="button" class="ver-fazenda" aria-label="Voltar pra horta" onClick={() => irPara('horta')} />}
       <Placar />
@@ -179,12 +179,14 @@ function LutaBase() {
   useTique('lento')
   const { jogo } = app
   const l = jogo.luta
+  // o Tab passa a contar daqui: quem está brigando quer o "Fugir", e não a banca
+  useEffect(() => { if (l) document.querySelector<HTMLElement>('.palco')!.focus({ preventScroll: true }) }, [l])
   if (!l) return null
   const { dica, torcida } = REGIOES[l.regiao].chefe
   return (
     <div class={l.fim || calou(l) ? 'luta-base luta-calada' : 'luta-base'}>
       <p class="so-leitor">{!l.chefe ? 'Quando o alvo aparecer, acerte. A cada acerto seguido ele vale mais.' : fala(torcida && l.jeito !== 'comum' ? `${dica} ${torcida}` : dica)}</p>
-      <Botao tipo="claro" aoClicar={() => jogo.fugir()}>Fugir</Botao>
+      <Botao tipo={ui.fugindo ? 'perigo' : 'claro'} aoClicar={() => jogo.fugir()}>{ui.fugindo ? 'Fugir mesmo?' : 'Fugir'}</Botao>
     </div>
   )
 }
@@ -197,28 +199,44 @@ const CRESCER: Partial<Record<Dificuldade, string[]>> = {
   suicidio: ['X ainda te [janta|jantam]. Volte pra horta.', 'X nem [levantou|levantaram] da cadeira. Cresça a horta antes.', 'X [viu|viram] sua horta e [riu|riram]. Volte maior.'],
 }
 
-/** Quanto sobrou dele, e o que fazer com isso. */
-function faltaram(quanto: number, conselho: string): string {
+/** Quanto sobrou no relógio de quem ganhou. */
+const sobra = ({ tempo }: Luta): string => (tempo > 1 ? `Sobraram ${Math.ceil(tempo)}s.` : 'No último segundo.')
+
+/** A conta da briga, e o que fazer com ela. Onde a tela é baixa demais só cabe a conta. */
+type Recado = [conta: string, conselho: string]
+const Dito = ({ de: [conta, conselho] }: { de: Recado }) => <p>{conta} <span class="desfecho-conselho">{conselho}</span></p>
+
+/** Quanto sobrou dele. */
+function faltaram(quanto: number, conselho: string): Recado {
   const pct = Math.max(1, Math.round(quanto * 100))
-  return pct < 15 ? `Faltou só ${pct}% da resistência. Quase.` : `Faltaram ${pct}% da resistência. ${conselho}`
+  return pct < 15 ? [`Faltou só ${pct}% da resistência.`, 'Quase.'] : [`Faltaram ${pct}% da resistência.`, conselho]
 }
 
 /** O que dizer depois de uma briga: o que vem agora, ou o que faltou. */
-function recado(r: ResultadoLuta, nivel: Dificuldade): string {
+function recado(r: ResultadoLuta, nivel: Dificuldade): Recado {
   const { e, luta } = app.jogo
   const frases = CRESCER[nivel]
   if (r.venceu) {
-    if (!frases) return e.etapa >= 3 && naCasaDela(e.regioes) ? 'Agora só falta ela.' : ATE_O_CHEFE[e.etapa]
+    const dela = naCasaDela(r.regiao)
+    const conta = dela ? '' : sobra(luta!)
+    if (!frases) return [conta, dela && e.etapa >= 3 ? 'Agora só falta ela.' : ATE_O_CHEFE[e.etapa]]
     const quem = e.etapa >= 3 ? chefeNaFrase(e.regioes, e.ciclo) : nomeDoInimigo(e.regioes, e.etapa, e.ciclo)
     const nome = quem.charAt(0).toUpperCase() + quem.slice(1)
-    return frases[e.contadores.batalhas % frases.length].replace(/\[(.+?)\|(.+?)\]/g, nome.startsWith('Os ') ? '$2' : '$1').replace('X', nome)
+    return [conta, frases[e.contadores.batalhas % frases.length].replace(/\[(.+?)\|(.+?)\]/g, nome.startsWith('Os ') ? '$2' : '$1').replace('X', nome)]
   }
-  if (luta?.truque === 'ultima' && !luta.cliques) return 'Ela esperou. Você também.'
+  if (luta?.truque === 'ultima' && !luta.cliques) return ['Ela esperou. Você também.', '']
   return faltaram(r.faltou, frases ? 'Cresça a horta e volte.' : nivel === 'apertado' ? 'Dá, mas no sufoco.' : r.etapa >= 3 ? 'Força você tem, falta jeito.' : 'Dá pra ir de novo.')
 }
 
+/** O que caiu do bolso dele, com o desenho de cada coisa. */
+function Ganhos({ tampinhas = 0, berinjelas, gemas }: { tampinhas?: number; berinjelas: number; gemas: number }) {
+  const veio = ([['i_tampinha', tampinhas], ['i_berinjela', berinjelas], ['i_gema', gemas]] as const).filter(([, n]) => n > 0)
+  if (!veio.length) return null
+  return <ul class="ganhos">{veio.map(([nome, n]) => <li key={nome}><Sprite nome={nome} escala={2} /><span>+{curto(n)}</span></li>)}</ul>
+}
+
 /** Na revanche não tem o que tomar nem pra onde crescer: quem fala é o relógio. */
-function DaRevanche({ r: { venceu, regiao, gemas, faltou, revanche } }: { r: ResultadoLuta }) {
+function DaRevanche({ r: { venceu, regiao, berinjelas, gemas, faltou, revanche } }: { r: ResultadoLuta }) {
   const { jogo } = app
   const e = jogo.e
   const { tempo, antes, desafio } = revanche!
@@ -226,14 +244,21 @@ function DaRevanche({ r: { venceu, regiao, gemas, faltou, revanche } }: { r: Res
   const foi = desafio === null ? `${tempo} segundos.` : `Desafio ${saldoDoDesafio(tempo, desafio)}: ${tempo}s, contra ${desafio}s.`
   const marca = antes === null ? 'A tampinha é sua.' : tempo < antes ? `Seu recorde era ${antes}s.` : tempo > antes ? `Seu recorde é ${antes}s.` : 'Igual ao seu recorde.'
   const proximo = venceu ? caidos(e).find((i) => e.bravas[i] === null) : undefined
+  const sair = ui.daGrade ? 'Escolher outro' : 'Voltar pra horta'
   return (
     <>
       <div class="desfecho-texto">
-        <h2>{venceu ? `${nome} ${nome.startsWith('Os ') ? 'perderam' : 'perdeu'} de novo` : 'Não foi dessa vez'}</h2>
-        <p>{venceu ? `${foi} ${marca}` : faltaram(faltou, 'Crescer não muda nada: aqui é no jeito.')}{gemas > 0 && <strong> +{gemas} <Sprite nome="i_gema" escala={1} /></strong>}</p>
+        <div class="desfecho-topo">
+          <h2>{venceu ? `${nome} ${nome.startsWith('Os ') ? 'perderam' : 'perdeu'} de novo` : 'Não foi dessa vez'}</h2>
+          <Ganhos tampinhas={venceu && antes === null ? 1 : 0} berinjelas={berinjelas} gemas={gemas} />
+        </div>
+        <Dito de={venceu ? [foi, marca] : faltaram(faltou, 'Crescer não muda nada: aqui é no jeito.')} />
       </div>
-      <Botao foco={proximo === undefined} tipo={proximo === undefined ? 'forte' : 'claro'} aoClicar={() => jogo.revanche(regiao)}>{venceu ? 'De novo' : 'Tentar de novo'}</Botao>
-      {proximo !== undefined && <Botao foco aoClicar={() => jogo.revanche(proximo)}>Próximo</Botao>}
+      <div class="desfecho-acoes">
+        <Botao foco={proximo === undefined} tipo={proximo === undefined ? 'forte' : 'claro'} aoClicar={() => jogo.revanche(regiao)}>{venceu ? 'De novo' : 'Tentar de novo'}</Botao>
+        {proximo !== undefined && <Botao foco aoClicar={() => jogo.revanche(proximo)}>Próximo</Botao>}
+      </div>
+      <button type="button" class="fechar" aria-label={sair} title={sair} onClick={() => jogo.fecharResultado()}><Sprite nome="i_xis" escala={2} /></button>
     </>
   )
 }
@@ -242,28 +267,32 @@ function DaCampanha({ r }: { r: ResultadoLuta }) {
   const { jogo } = app
   const e = jogo.e
   const { nivel } = jogo.veredito()
+  /** o próximo já está ao alcance? Quem ainda está longe dele tem é que voltar pra horta */
   const da = !CRESCER[nivel]
-  /** apanhou de quem ainda está longe: o caminho é a horta */
-  const longe = !r.venceu && !da
+  // comprando com a faixa aberta o conselho muda, mas o foco fica onde a pessoa deixou
+  const [davaNaHora] = useState(da)
+  const dela = naCasaDela(r.regiao)
   return (
     <>
       <div class="desfecho-texto">
-        <h2>{!r.venceu ? 'Não foi dessa vez' : naCasaDela(r.regiao) ? 'Ninguém comemorou' : `${nomeDoInimigo(r.regiao, r.etapa, e.ciclo)} já era`}</h2>
-        <p>{recado(r, nivel)}</p>
+        <div class="desfecho-topo">
+          <h2>{!r.venceu ? 'Não foi dessa vez' : dela ? 'Ninguém comemorou' : `${nomeDoInimigo(r.regiao, r.etapa, e.ciclo)} já era`}</h2>
+          <Ganhos berinjelas={r.berinjelas} gemas={r.gemas} />
+        </div>
+        <Dito de={recado(r, nivel)} />
       </div>
-      {r.venceu && (
-        <ul class="ganhos">
-          <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(r.berinjelas)}</span></li>
-          <li><Sprite nome="i_gema" escala={2} /><span>+{curto(r.gemas)}</span></li>
-        </ul>
-      )}
-      {longe && <Botao foco aoClicar={() => jogo.fecharResultado()}>Voltar pra horta</Botao>}
-      <Botao foco={!longe} tipo={da ? 'forte' : 'claro'} aoClicar={() => jogo.lutar()}>{!r.venceu ? 'Tentar de novo' : e.etapa >= 3 ? `Encarar ${chefeNaFrase(e.regioes, e.ciclo)}` : `Próximo: ${nomeDoInimigo(e.regioes, e.etapa, e.ciclo)}`}</Botao>
+      <div class="desfecho-acoes">
+        <Botao foco={!davaNaHora} tipo={da ? 'claro' : 'forte'} aoClicar={() => jogo.fecharResultado()}>Voltar pra horta</Botao>
+        <Botao foco={davaNaHora} tipo={da ? 'forte' : 'claro'} aoClicar={() => jogo.lutar()}>
+          <span>{!r.venceu ? 'Tentar de novo' : e.etapa >= 3 ? `Encarar ${chefeNaFrase(e.regioes, e.ciclo)}` : `Próximo: ${nomeDoInimigo(e.regioes, e.etapa, e.ciclo)}`}</span>
+          {!dela && <small>{NIVEL[nivel]}</small>}
+        </Botao>
+      </div>
     </>
   )
 }
 
-/** O fim de uma escaramuça, de uma revanche ou de qualquer derrota: a faixa toma o lugar do botão de fugir, conta como foi, espera uns segundos e sai sozinha. */
+/** O fim de uma escaramuça, de uma revanche ou de qualquer derrota: a faixa toma o lugar do botão de fugir e conta como foi. A vitória sai sozinha depois de um tempo, a não ser que alguém toque nela. */
 function Desfecho() {
   useTique('rapido')
   const { jogo } = app
@@ -273,14 +302,14 @@ function Desfecho() {
   useLayoutEffect(() => {
     const el = ref.current
     if (el && app.palco) app.palco.faixa = app.palco.tela.parentElement!.offsetHeight - el.offsetTop
-  }, [!r, innerWidth, innerHeight])
+  }, [!r, r && !r.revanche && jogo.veredito().nivel, innerWidth, innerHeight])
   if (!r) return null
-  const ler = (parado: boolean) => (ev: PointerEvent): void => { if (ev.pointerType === 'mouse') r.parado = parado }
+  // passou o mouse, encostou o dedo ou mexeu no teclado: tem alguém lendo
+  const segurar = (): void => { r.dura = Infinity }
   return (
-    <section class="desfecho" ref={ref} aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={ler(true)} onPointerLeave={ler(false)}>
-      <span class="desfecho-tempo" style={{ transform: `scaleX(${Math.max(0, r.resta / r.total)})` }} />
+    <section class="desfecho" ref={ref} aria-label={r.venceu ? 'Vitória' : 'Derrota'} onPointerEnter={segurar} onKeyDown={segurar}>
+      {r.dura < Infinity && <span class="desfecho-tempo" style={{ transform: `scaleX(${Math.max(0, 1 - r.idade / r.dura)})` }} />}
       {r.revanche ? <DaRevanche r={r} /> : <DaCampanha r={r} />}
-      <button type="button" class="fechar" aria-label="Voltar pra horta" title="Voltar pra horta" onClick={() => jogo.fecharResultado()}><Sprite nome="i_xis" escala={2} /></button>
     </section>
   )
 }

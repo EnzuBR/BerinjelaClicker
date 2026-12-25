@@ -28,7 +28,7 @@ import { Som } from './som/som'
 import { musicaDaVez, sonorizar } from './som/sonoplastia'
 import { App } from './ui/App'
 import { esquece } from './ui/pecas'
-import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, soltarAvisos, ui } from './ui/vivo'
+import { app, atualizar, avisar, bater, cumprir, fala, fazendaCoberta, mudar, naHorta, soltarAvisos, ui } from './ui/vivo'
 import { vigiarVoltar } from './ui/volta'
 
 function nomeDeQuemVeio(c: Caso, ciclo: number): string {
@@ -86,8 +86,15 @@ function anunciar(jogo: Jogo): void {
         else if (ev.valor) ui.dito = `Fatia de panetone: mais ${curto(ev.valor)}.`
         break
       case 'anoNovo': ui.dito = `Feliz ${ev.ano}!`; break
-      // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta
-      case 'lutaComecou': mudar({ aba: 'horta', pagina: 'menu' }); break
+      // comprar no meio da briga ajuda, e quando ela acaba é pra banca que se volta. Quem escolheu o chefe na grade da revanche volta pra ela
+      case 'lutaComecou': mudar({ daGrade: ui.aba === 'batalha' && jogo.luta!.jeito === 'bravo', fugindo: false, aba: 'horta', pagina: 'menu' }); break
+      case 'lutaFechou':
+        if (ui.daGrade && naHorta()) {
+          mudar({ aba: 'batalha' })
+          requestAnimationFrame(() => document.querySelector('.revanches')?.scrollIntoView())
+        }
+        mudar({ daGrade: false, fugindo: false })
+        break
       case 'luta': case 'colheu': case 'cutucou': case 'pingo': case 'bicho': case 'semSaldo': case 'maozinha': case 'presente': return
       case 'replantou':
         pintarMundo(ev.ciclo)

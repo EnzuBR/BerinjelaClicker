@@ -21,7 +21,7 @@ import { Reformas, Skins } from './Skins'
 import { Titulo } from './Titulo'
 import { Trofeus } from './Trofeus'
 import { voltarUm } from './volta'
-import { app, baterNaPorta, disfarcar, irPara, mudar, naHorta, ui, useTique, type Aba } from './vivo'
+import { app, baterNaPorta, disfarcar, irPara, largarBriga, mudar, naHorta, perguntarFuga, ui, useTique, type Aba } from './vivo'
 
 interface Secao {
   id: Aba
@@ -144,8 +144,10 @@ function useTeclado(): void {
       if ((ev.key === 'p' || ev.key === 'P') && !ev.repeat && !alvo.closest('textarea')) return disfarcar(true)
       if (jogo.noTitulo) return
       if (ev.key === 'Escape') {
-        // no meio da briga quem foge é o botão. Sem nada aberto, solta a banca e o espaço volta a ser da horta
-        if (!(jogo.luta && !jogo.luta.fim) && !voltarUm()) alvo.blur()
+        if (voltarUm()) return
+        // sem nada aberto, solta a banca e o espaço volta a ser da horta. No meio da briga, com a banca já solta, é o "Fugir"
+        if (jogo.luta && !jogo.luta.fim && !alvo.closest('button, a, input')) largarBriga()
+        else alvo.blur()
         return
       }
       if (jogo.cena || alvo.closest('textarea')) return
@@ -194,6 +196,7 @@ function useEmbalo(): void {
       if (luta && !luta.fim && luta.decorrido > 0.6 && !(ev.target as Element).closest('.luta-base')) return
       if (embalo.vale(agora) && agora - saiu >= 300) return
       segurar(ev)
+      if (luta && !luta.fim && luta.decorrido > 0.6) perguntarFuga()
       // o botão mostra que sentiu, e que ainda não é a hora
       if (!calmo()) (ev.target as Element).closest('.botao')?.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }], { duration: 160, easing: 'steps(2, jump-none)' })
     }

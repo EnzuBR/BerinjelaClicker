@@ -20,7 +20,7 @@ export function musicaDaVez(jogo: Jogo): NomeMusica | null {
     if (l.truque === 'ultima' && l.fase >= 2) return l.fase === 2 ? null : 'ultima'
     // acabou: a vinheta toca sozinha, e a música da fazenda volta um pouco antes da pessoa
     const r = jogo.resultado
-    if (l.fim) return r && r.total - r.resta > 3 ? daHorta : null
+    if (l.fim) return r && r.idade > 3 ? daHorta : null
     return !l.chefe || l.truque === 'ultima' ? 'batalha' : l.jeito === 'bravo' ? 'brava' : 'chefe'
   }
   switch (c?.tipo) {
