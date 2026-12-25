@@ -282,7 +282,7 @@ export const REGIOES: Regiao[] = [
       nome: 'Dona Neide', artigo: 'a', titulo: '43 anos de fogão. E mais alguns.', truque: 'ultima', sprite: 'neide_velha',
       dica: 'Você já conhece esse truque.',
       antes: [c('Entra, {minha filha|meu filho}. Tá aberta.'), b('...Dona Neide?', 'neutra'), c('Fiz lasanha. De {seguinte}. Achei que de {l} ia ser falta de educação.')],
-      depois: [n('E, por fim, se fez {a} {l}.')],
+      depois: [n('A louça ficou na pia.')],
       vence: 'Senta um pouco. Você tá cansad{a}.',
     },
     tempo: 60, hp: [1.1e21, 4.9e21, 5.9e21, 5.6e22],

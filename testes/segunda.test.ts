@@ -27,11 +27,14 @@ describe('qual das duas', () => {
     expect([1, 2, 3, 4, 5, 6].map((c) => (historia.revolucao(c) === OUTRA ? 2 : 1))).toEqual([1, 2, 1, 2, 1, 2])
     expect(OUTRA).not.toBe(UMA)
   })
-  it('nada se repete de uma pra outra, fora os três bordões', () => {
+  it('nada se repete de uma pra outra, fora os dois bordões', () => {
     const frases = (h: historia.Revolucao): string[] => [...h.capas.flatMap((c) => Object.values(c)), ...h.gritos, ...h.prosas.flatMap((p) => p.falas.map((f) => f.texto)), ...h.conversas.flatMap((c) => [...c.antes, ...c.depois].map((f) => f.texto)), ...Object.values(h.recados), ...h.mandamentos.lista.map((m) => m.depois)] as string[]
     const primeira = new Set(frases(UMA))
-    // o garçom, a Dona Neide na última visita e o fim dizem a mesma coisa, porque é a mesma coisa
-    expect(frases(OUTRA).filter((t) => primeira.has(t)).sort()).toEqual(['E, por fim, se fez {a} {l}.', 'Eu sei quem é.', 'Já vou.'])
+    // o garçom e a Dona Neide na última visita dizem a mesma coisa, porque é a mesma coisa
+    expect(frases(OUTRA).filter((t) => primeira.has(t)).sort()).toEqual(['Eu sei quem é.', 'Já vou.'])
+  })
+  it('a conversa da última cozinha não diz a frase que vem no globo logo depois', () => {
+    for (const h of [UMA, OUTRA]) expect(h.fim[0].texto).not.toContain(h.conversas.at(-1)!.depois.at(-1)!.texto.replace(/\.$/, ''))
   })
   it('cada região tem o seu título no cartão, e o jogo inteiro tem 13 em cada história', () => {
     expect(PATENTES_DA_SEGUNDA).toHaveLength(13)

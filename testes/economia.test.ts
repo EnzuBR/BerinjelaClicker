@@ -25,8 +25,8 @@ describe('números em português', () => {
     expect(longo(2.5e9)).toBe('2,500 bilhões')
   })
   it('mostra durações', () => {
-    expect(duracao(75)).toBe('1min 15s')
-    expect(duracao(3700)).toBe('1h 01min')
+    expect(duracao(75)).toBe('1min\u00a015s')
+    expect(duracao(3700)).toBe('1h\u00a001min')
   })
 })
 

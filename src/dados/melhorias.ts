@@ -106,12 +106,15 @@ const turno = (n: number, nome: string, piada: string, icone: string, horas: num
 })
 
 const daRaposa: Melhoria[] = [
-  { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, vigia por 30min', piada: 'De cada quatro {ls}, três ficam com ela e uma com você.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia', horas: 0.5, ate: 'dar fome' }, exige: { construcao: [1, 1] } },
+  { id: 'raposa', nome: 'Raposa de guarda', faz: 'Com o jogo fechado, vigia por 30min', piada: 'De cada quatro {ls}, três ficam com ela e {uma} com você.', icone: 'raposa_dorme', custo: 1000, efeito: { tipo: 'vigia', horas: 0.5, ate: 'dar fome' }, exige: { construcao: [1, 1] } },
   turno(1, 'Marmita', 'Arroz, feijão e ovo. Ela chorou no ovo.', 'i_marmita', 1, 'a marmita acabar', 7300, 1),
   turno(2, 'Garrafa Térmica', 'O café é de ontem. Ela também.', 'i_garrafa', 2, 'o café esfriar', 1.6e6, 3),
   turno(3, 'Lanterna', 'Ela ilumina o próprio rosto por baixo e se assusta.', 'i_lanterna', 4, 'a lanterna apagar', 3.7e8, 5),
   turno(4, 'Radinho de Pilha', 'Passa a noite discordando do comentarista.', 'i_radinho', 8, 'o jogo do rádio acabar', 1.2e14, 8),
 ]
+
+/** Com o gene Fotossíntese Noturna ela faz outro turno e outra partilha. */
+export const RAPOSA_DA_LUA = { faz: 'Com o jogo fechado, vigia por 8h', piada: 'De cada quatro {ls}, {duas|dois} ficam com ela. A lua é testemunha.' }
 
 const gerais: Melhoria[] = [
   pesticida(1, 'Agora funciona de verdade.', 9700, 1),

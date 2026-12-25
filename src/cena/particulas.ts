@@ -101,6 +101,11 @@ export class Particulas {
     return this.numeros.filter((n) => n.grande).map((n) => ({ ...caixaDe(n), y0: n.y - n.sobe * n.total, y1: n.y + n.h }))
   }
 
+  /** A manchete que está na tela passa por aqui? */
+  tapado(c: Caixa): boolean {
+    return this.grito.some((m) => cruza(m, c))
+  }
+
   /** Manchete no meio do palco: nocaute, Safra de Ouro. Só uma por vez, por cima de tudo. A que demora sobe mais devagar, pra não entrar atrás do cartão da missão. */
   manchete(s: string, y: number, { cor = '#ffe36b', total = 1.5, sub, sobe = MANCHETE.sobe }: { cor?: string; total?: number; sub?: string; sobe?: number } = {}): void {
     const w = Math.max(letreiro(s, { cor, ...GRANDE }).width, sub ? letreiro(sub).width : 0)
@@ -124,12 +129,13 @@ export class Particulas {
       y = Math.max(y, Math.max(...emCima.map((c) => c.y1)) + 1 + sobe * total)
     }
     // atrás de um que quase não anda, vai no passo dele, pra não subir por cima
-    if (!palavra) for (const n of this.numeros) if (!n.palavra && n.sobe < sobe && cruza(caixaDe(n), caminho)) sobe = n.sobe
+    const lentos = this.numeros.filter((n) => !n.grande && n.palavra === palavra && n.sobe < sobe && cruza(caixaDe(n), caminho))
+    sobe = Math.min(sobe, ...lentos.map((n) => n.sobe))
     // a mesma palavra de novo: fica a que acabou de sair
     if (palavra) this.numeros = this.numeros.filter((n) => n.s !== s || n.cor !== cor)
     // clique rápido faz um número nascer em cima do outro: o novo procura vaga no meio, na direita, na esquerda e na outra linha. Quando não tem, toma o lugar do mais velho
     const quem = ([a, b]: number[]): Numero[] => this.numeros.filter((n) => !n.grande && cruza(caixaDe(n), caixa(a, b)))
-    const linhas = coluna ? [0, LINHA, 2 * LINHA] : [0, emCima.length ? LINHA : -LINHA]
+    const linhas = coluna ? [0, LINHA, 2 * LINHA] : [0, emCima.length || lentos.length ? LINHA : -LINHA]
     const vagas = linhas.flatMap((dy) => (coluna ? [0] : [0, w, -w]).map((dx) => [cabe(x + dx), y + dy]))
     const vaga = vagas.find((v) => !quem(v).length) ?? vagas.find((v) => !quem(v).some((n) => n.palavra)) ?? vagas[0]
     const sai = quem(vaga).filter((n) => !n.palavra)

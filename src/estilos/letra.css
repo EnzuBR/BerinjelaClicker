@@ -79,6 +79,8 @@
     /* na tela estreita cada prêmio quebra em duas linhas */
     @media (max-width: 599px) { .conquista:has(.ganhos li:nth-child(5)) { --resto: 680px; } }
   }
+  /* seis prêmios num celular pequeno: o mapa sai, senão o botão cobre o último */
+  @media (max-width: 379px) and (max-height: 760px) { .conquista:has(.ganhos li:nth-child(6)) .moldura { display: none; } }
   @media (max-width: 479px) {
     .troca div { grid-template-columns: 1fr; gap: 0; }
     /* o nome da linha sobe, e embaixo ficam só as duas partidas */
@@ -172,6 +174,9 @@
   @media (max-width: 899px) and (min-height: 521px) and (orientation: portrait), (max-width: 799px) and (min-height: 521px) {
     .letreiro, .aviso, .bonus li { font-size: 30px; line-height: 30px; }
     .letreiro { height: 44px; }
+    /* o nome do bônus e o que ele faz não cabem na mesma linha, e quem sumia eram os segundos */
+    @media (max-width: 519px) { .bonus strong { display: none; } }
+    .app:not(.folheando):has(.bonus) .avisos { margin-bottom: 42px; }
     @media (min-height: 580px) { .app:not(.folheando, :has(.bonus)) .avisos { height: 44px; } }
   }
   /* a banca começa no meio da tela: sem a piada e sem o rótulo, a primeira prateleira aparece. E o provador, que gruda em cima, fica com a letra de sempre */

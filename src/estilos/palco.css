@@ -27,7 +27,7 @@
 .missao-n, .missao-premio { color: var(--marca); }
 .missao > :not(.missao-texto) { white-space: nowrap; }
 [data-ato='3'] :is(.missao-n, .missao-premio) { color: var(--marca-escura); }
-.missao-texto { grid-column: 1 / -1; }
+.missao-texto { grid-column: 1 / -1; text-wrap: balance; }
 .missao-ir { justify-self: start; padding: 0 12px 4px; background: var(--marca); color: #fff; }
 @media (hover: hover) { button.missao:hover { background: #fff; background-clip: padding-box; } }
 /* na chuva o cartão sai da frente: tem o que pegar ali atrás */
@@ -165,7 +165,9 @@
   .missao { top: calc(8px + env(safe-area-inset-top)); right: 8px; width: var(--missao); display: flex; flex-wrap: wrap; justify-content: space-between; padding: 4px 8px 8px; line-height: 20px; }
   .missao-texto { flex: 1 0 100%; order: 1; }
   .missao .barra, .missao:not(.missao-feita) .missao-premio { display: none; }
-  .missao-ir { padding: 0 8px 4px; }
+  /* "Propósito 13" e o botão dividem a linha */
+  .missao:has(.missao-ir) { column-gap: 4px; }
+  .missao-ir { padding: 0 6px 4px; }
   /* bônus aceso toma o lugar das notícias: assim não tapa a fazenda */
   .bonus { inset: auto 0 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 0; width: auto; border-top: 4px solid #231c35; background: #ffe14d; }
   .bonus li { position: relative; flex: 1 0 auto; display: flex; justify-content: center; gap: 8px; padding: 0 8px 8px; border: 0; background: none; line-height: 20px; }

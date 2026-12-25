@@ -216,9 +216,6 @@ function Prosa({ cena }: { cena: Extract<Cena, { tipo: 'prosa' }> }) {
 }
 
 // ------------------------------------------------------------------ região tomada
-/** A hora e o minuto não se separam na quebra de linha. */
-const inteira = (s: number): string => duracao(s).replace(' ', '\u00a0')
-
 function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
   const { regiao, skin, berinjelas, gemas, antes, tempo, desafio } = cena
   const { ciclo } = app.jogo.e
@@ -234,9 +231,9 @@ function Conquista({ cena }: { cena: Extract<Cena, { tipo: 'conquista' }> }) {
         <ul class="ganhos">
           <li><Sprite nome="i_berinjela" escala={2} /><span>+{curto(berinjelas)}</span></li>
           <li><Sprite nome="i_gema" escala={2} /><span>+{curto(gemas)} gemas</span></li>
-          {chegamCom(regiao + 1, ciclo).map((c) => <li key={c.id} class="ganho-largo"><Sprite nome={c.sprite} escala={1} /><span>Chegou na horta: <strong>{fala(c.nome)}</strong></span></li>)}
+          {chegamCom(regiao + 1, ciclo).map((c) => <li key={c.id} class="ganho-largo"><Sprite nome={c.sprite} escala={1} /><span>{'Chegou\u00a0na\u00a0horta: '}<strong>{fala(c.nome)}</strong></span></li>)}
           {s && <li class="ganho-largo"><Retrato skin={s.id} escala={1} /><span>Skin nova: <strong>{fala(s.nome)}</strong></span></li>}
-          {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{inteira(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {inteira(antes)}.</span></li>}
+          {antes !== null && <li class="ganho-largo"><Sprite nome="i_ampulheta" escala={2} /><span>Novo recorde: <strong>{duracao(app.jogo.e.recordes[regiao] ?? 0)}</strong>. Antes, {duracao(antes)}.</span></li>}
           {tempo !== null && desafio !== null && <li class="ganho-largo"><Sprite nome="i_espada" escala={2} /><span>Desafio {saldoDoDesafio(tempo, desafio)}: <strong>{tempo}s</strong>, contra {desafio}s.</span></li>}
         </ul>
         <Botao foco aoClicar={avancar}>Ver o jornal</Botao>

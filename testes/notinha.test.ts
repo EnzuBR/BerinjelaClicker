@@ -61,6 +61,19 @@ describe('notinha', () => {
     expect(notinha(n).partes.flatMap((p) => p.itens).every((i) => i.pagou === null)).toBe(true)
   })
 
+  it('com o gene da lua, a raposa de guarda sai no cupom com o turno e a partilha de agora', () => {
+    const e = rica()
+    comprarMelhoria(e, 'raposa')
+    const [antes] = parte(e, 'raposa').itens
+    expect(antes.faz).toContain(parte(e, 'raposa').soma)
+    e.genes = ['noturna']
+    const [agora] = parte(e, 'raposa').itens
+    expect(parte(e, 'raposa').soma).toBe('8h')
+    expect(agora.faz).toContain('8h')
+    expect(agora.m.piada).not.toBe(antes.m.piada)
+    expect(MELHORIA.get('raposa')!.faz).toBe(antes.faz)
+  })
+
   it('save de antes não cobra o que ela ganhou, e o resto vale o preço da tabela', () => {
     const { pagos: _, ...antigo } = { ...novoEstado(), regioes: 4 }
     const brindes = (e: Estado): string[] => e.melhorias.filter((id) => !(id in e.pagos))

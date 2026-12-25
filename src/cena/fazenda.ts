@@ -503,12 +503,12 @@ export class Fazenda {
   /** Primeiro ele diz a que veio. Depois fica a plaquinha, até a pessoa topar. */
   private convite(v: Visao, q: Visita): void {
     if (q.idade < CHEGOU) return
-    const { g, hw, t, jogo } = v
+    const { g, hw, t, jogo, part } = v
     const e = jogo.e
     const [x, y] = this.lugar('visita', hw)
     const topo = boca(this.quadroDaVisita(e, q), y)
     if (q.idade < FALOU) {
-      if (!this.espera(q, v)) v.part.baloes.push(balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104))
+      if (!this.espera(q, v)) part.baloes.push(balao(g, falar(visitante(q.regiao, q.etapa).fala, e.ciclo), x, topo, hw, v.livre, hw < 100 ? 84 : 104))
       return
     }
     const { nivel } = jogo.veredito()
@@ -518,6 +518,7 @@ export class Fazenda {
     const h = 23
     const px = Math.round(x - w / 2)
     const py = topo - h - (v.calmo || q.idade > 20 ? 0 : Math.floor(t * 3) % 2)
+    if (part.tapado({ x0: px, x1: px + w, y0: py, y1: py + h })) return
     const [escuro, forte, claro] = marca()
     const faixa = (cor: string, dx: number, dy: number, fw: number, fh: number): void => { g.fillStyle = cor; g.fillRect(px + dx, py + dy, fw, fh) }
     faixa('#231c35', 1, 0, w - 2, h)

@@ -154,7 +154,7 @@ export const SEGUNDA: Revolucao = {
     },
     {
       antes: [b('Eu fiz tudo diferente da outra.', 'neutra'), c('Eu vi. A louça é que é a mesma.'), b('...Tem lasanha?', 'neutra'), c('Tem, de {seguinte}. A de {l} foi na outra vez.')],
-      depois: [n('E, por fim, se fez {a} {l}.')],
+      depois: [n('A reunião da louça foi cancelada. Faltou quem lavasse.')],
     },
   ],
 

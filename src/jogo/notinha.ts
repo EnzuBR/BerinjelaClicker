@@ -1,6 +1,6 @@
 // A notinha: tudo que saiu da banca neste ciclo, separado pelo que cada coisa mudou, com o preço que a pessoa pagou.
 import { CONSTRUCOES } from '../dados/construcoes'
-import { MELHORIA, type Efeito, type Melhoria } from '../dados/melhorias'
+import { MELHORIA, RAPOSA_DA_LUA, type Efeito, type Melhoria } from '../dados/melhorias'
 import * as eco from './economia'
 import type { Estado } from './estado'
 import { curto, duracao, longo } from './numeros'
@@ -102,7 +102,8 @@ export function notinha(e: Estado): { partes: Parte[]; total: number } {
   const itens = new Map<string, Item[]>()
   let total = 0
   for (const id of [...e.melhorias].reverse()) {
-    const m = MELHORIA.get(id)!
+    let m = MELHORIA.get(id)!
+    if (id === 'raposa' && eco.temGene(e, 'noturna')) m = { ...m, ...RAPOSA_DA_LUA }
     const dona = donaDe(m.efeito)
     const pagou = e.pagos[id] ?? null
     if (!itens.has(dona)) itens.set(dona, [])

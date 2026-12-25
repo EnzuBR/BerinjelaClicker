@@ -45,14 +45,14 @@ export function longo(n: number): string {
 /** De um milhão em diante a gente fala "de": 2 milhões de berinjelas. */
 export const de = (n: number): string => (n >= 1e6 ? 'de ' : '')
 
-/** 75 -> "1min 15s"; 3700 -> "1h 01min". */
+/** 75 -> "1min 15s"; 3700 -> "1h 01min". A hora e o minuto não se separam na quebra de linha. */
 export function duracao(s: number): string {
   s = Math.max(0, Math.floor(s))
   if (s < 60) return `${s}s`
   const m = Math.floor(s / 60)
-  if (m < 60) return s % 60 ? `${m}min ${String(s % 60).padStart(2, '0')}s` : `${m}min`
+  if (m < 60) return s % 60 ? `${m}min\u00a0${String(s % 60).padStart(2, '0')}s` : `${m}min`
   const h = Math.floor(m / 60)
-  if (h < 48) return m % 60 ? `${h}h ${String(m % 60).padStart(2, '0')}min` : `${h}h`
+  if (h < 48) return m % 60 ? `${h}h\u00a0${String(m % 60).padStart(2, '0')}min` : `${h}h`
   return `${Math.floor(h / 24)} dias`
 }
 

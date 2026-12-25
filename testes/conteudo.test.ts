@@ -9,7 +9,7 @@ import { FALAS_DO_PANETONE, falaDoPanetone, FATIAS, VOTOS } from '../src/dados/d
 import { GENES } from '../src/dados/genetica'
 import * as historia from '../src/dados/historia'
 import { falar, LEGUMES } from '../src/dados/legumes'
-import { MELHORIAS } from '../src/dados/melhorias'
+import { MELHORIAS, RAPOSA_DA_LUA } from '../src/dados/melhorias'
 import { MISSAO_GUERRA, MISSAO_SKIN, MISSOES, MISSOES_SEM_FIM, PORTAS, PROPOSITOS } from '../src/dados/missoes'
 import { GRAFIAS, patente, sortearGrafia } from '../src/dados/nomes'
 import { ESTREIA, NOTICIAS, proximaNoticia } from '../src/dados/noticias'
@@ -81,7 +81,7 @@ describe('portas trancadas', () => {
 
 describe('textos', () => {
   const tudo = textos([
-    CONSTRUCOES, MELHORIAS, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, OBRAS, REFORMAS, TINTA_FRESCA, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
+    CONSTRUCOES, MELHORIAS, RAPOSA_DA_LUA, GENES, CONQUISTAS, MISSOES, MISSOES_SEM_FIM, PROPOSITOS, REGIOES, PROPOSTAS, SKINS, OBRAS, REFORMAS, TINTA_FRESCA, NOTICIAS, ESTREIA, FALAS_DO_PANETONE, VOTOS, HISTORIAS, historia.DIARIO,
     Object.values(planilha), planilha.linhas(novoEstado()), planilha.linhas({ ...novoEstado(), ciclo: 2, regioes: 12 }), planilha.arquivo(2027),
     PRIMEIRO_PRESENTE, CONSTRUCOES.map((c) => [1, 5, 10].map((n) => c.volta?.faz(n, forca(novoEstado())))),
     Object.values(acontecimentos), Object.values(segunda), historia.RECADOS, historia.FIM_EM_PAZ, historia.ULTIMA, historia.CREDITOS, historia.EQUIPE, historia.FIGURANTES,
