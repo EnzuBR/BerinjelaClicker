@@ -30,6 +30,9 @@ const SUCO = [['#d8394a', '#f46a5c', '#ffa58a'], ['#ea8a2c', '#ffb84a', '#ffe08a
 const BALAO = 98
 /** golpe que quase não entra */
 const FRACO = '#9fb0cc'
+/** o tanto que o número de cada golpe abre pro lado, pra não subir na frente da cara dele */
+const DO_LADO = 25
+const ENTRE_OS_DOIS = -9
 
 interface Tiro {
   nome: string
@@ -67,6 +70,8 @@ export class Batalha {
   private queda = 0
   /** já acertou um ponto fraco desde que abriu o jogo */
   private acertou = false
+  /** de que lado dele sai o próximo número: um de cada vez */
+  private lado = 1
   private carimbos: { x: number; y: number; vida: number }[] = []
   /** último número da contagem de quem voltou no meio da briga */
   private contado = 0
@@ -132,7 +137,8 @@ export class Batalha {
         this.bote = 0
         const forte = ev.critico || (l !== null && guardaAberta(l))
         const fraco = !forte && l !== null && amortecido(l)
-        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), x, y - 14, forte ? '#ffe36b' : fraco ? FRACO : '#ffffff', forte ? 1.1 : 0.8)
+        this.lado = -this.lado
+        part.numero(forte ? `${curto(ev.valor)}!` : curto(ev.valor), (l?.truque === 'jurados' ? x : LUGAR.chefe) + this.lado * DO_LADO, y - 14, forte ? '#ffe36b' : fraco ? FRACO : '#ffffff', forte ? 1.1 : 0.8)
         part.estilhaco(cores, x, y, ev.critico ? 9 : 4)
         const s = skinAtual(v.jogo.e.skin)
         if (Math.random() < 0.6) part.soltar(s.particulas[Math.floor(Math.random() * s.particulas.length)], x, y, 1, s.voo)
@@ -294,6 +300,7 @@ export class Batalha {
     if (fim === 'derrota' && l.chefe) this.dizer(falar(REGIOES[l.regiao].chefe.vence, jogo.e.ciclo), 12)
     if (fim !== 'vitoria' || l.truque === 'ultima') return
     this.dizer('', 0)
+    part.calar()
     if (!naCasaDela(l.regiao)) {
       // ganhou do capanga, as barras já saíram da tela
       part.manchete('Nocaute!', Math.max((l.chefe ? v.livre : v.topo) + 8, 54))
@@ -305,11 +312,11 @@ export class Batalha {
     if (r.revanche?.antes === null) part.soltar('i_tampinha', LUGAR.chefe, 112, 3, 'salto')
     if (r.berinjelas) {
       for (let i = 0; i < 9; i++) part.soltar(`projetil_${i % 4}`, LUGAR.chefe, 122, 1, 'salto')
-      part.numero(`+${curto(r.berinjelas)}`, LUGAR.chefe, 116, '#e3c8ff', 2, 14)
+      part.numero(`+${curto(r.berinjelas)}`, ENTRE_OS_DOIS, 118, '#e3c8ff', 2, 14)
     }
     if (r.gemas) {
       part.soltar('i_gema', LUGAR.chefe, 118, 4, 'salto')
-      part.numero(`+${curto(r.gemas)}`, LUGAR.chefe, 128, '#ff9cf0', 2, 14)
+      part.numero(`+${curto(r.gemas)}`, ENTRE_OS_DOIS, 130, '#ff9cf0', 2, 14)
     }
   }
 
@@ -460,8 +467,8 @@ export class Batalha {
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
     if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
     if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) chapado(g, nome, '#ffe36b', Math.round(x) + dx, Math.round(y) + dy)
-    if (this.clarao > 0) chapado(g, nome, '#ffffff', x, y)
-    else desenhar(g, nome, x, y)
+    desenhar(g, nome, x, y)
+    if (this.clarao > 0) clarear(g, nome, x, y)
   }
 
   /** Quem quer revanche passa a briga inteira soltando fumaça. */
@@ -504,14 +511,12 @@ export class Batalha {
       const py = LUGAR.chao - 43 - pulo
       if (l.jeito === 'bravo' && aceso) this.bufar(v, l, x, py + 4)
       sombra(g, x, LUGAR.chao + 1, 20)
-      if (aceso && this.clarao > 0) chapado(g, nome, '#ffffff', px, py)
-      else {
-        desenhar(g, nome, px, py)
-        if (!aceso && !l.fim) {
-          g.globalAlpha = 0.55
-          chapado(g, nome, '#1a1230', px, py)
-          g.globalAlpha = 1
-        }
+      desenhar(g, nome, px, py)
+      if (aceso && this.clarao > 0) clarear(g, nome, px, py)
+      else if (!aceso && !l.fim) {
+        g.globalAlpha = 0.55
+        chapado(g, nome, '#1a1230', px, py)
+        g.globalAlpha = 1
       }
     }
   }
@@ -529,14 +534,14 @@ export class Batalha {
     const e = v.jogo.e
     const k = Math.min(1, this.bote / 0.16)
     const avanco = l.atordoado > 0 ? 0 : Math.round(Math.sin(Math.PI * k) * 9)
-    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(l), virado: true })
+    const im = heroi({ skin: e.skin, ciclo: e.ciclo, rosto: this.rosto(l), virado: true, briga: !l.fim && l.atordoado <= 0 && !(l.truque === 'ultima' && l.fase >= 2) })
     let x = LUGAR.heroi + vindo + avanco - MEIO
     let y = LUGAR.chao - PE
     if (l.atordoado > 0) x += Math.floor(t * 20) % 2 ? 1 : -1
     if (l.fim === 'vitoria' && !v.calmo && !naCasaDela(l.regiao)) y -= Math.round(Math.abs(Math.sin(t * 7)) * 8 * Math.max(0, 1 - this.queda / 2.4))
     sombra(g, LUGAR.heroi + vindo, LUGAR.chao + 1, 24)
     const baixo = !v.calmo && !l.fim && Math.sin(t * 3 + 1) > 0 ? 1 : 0
-    g.drawImage(im, x, y + baixo, LADO, LADO - baixo)
+    g.drawImage(im, x, y + baixo, im.width, LADO - baixo)
     if (l.atordoado > 0) for (let i = 0; i < 3; i++) noMeio(g, 'p_estrela', LUGAR.heroi - 2 + Math.cos(t * 5 + i * 2.1) * 13, 108 + Math.sin(t * 5 + i * 2.1) * 3)
   }
 
@@ -602,6 +607,13 @@ export class Batalha {
 const guardaAberta = (l: Luta): boolean => l.aberta > 0 || (l.truque === 'halter' && l.fase === 1)
 /** O golpe de agora vale menos do que o normal. */
 const amortecido = (l: Luta): boolean => l.truque === 'espuma' && l.alvos.length > 0
+
+/** O clarão de quem levou um golpe. Clareia sem apagar o desenho: branco cheio, várias vezes por segundo, cansa a vista. */
+function clarear(g: Pincel, nome: string, x: number, y: number): void {
+  g.globalAlpha = 0.5
+  chapado(g, nome, '#ffffff', x, y)
+  g.globalAlpha = 1
+}
 
 /** Um quarto de volta de cada vez, que é o que a grade de pixels aguenta sem borrar. */
 const QUARTOS = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]] as const

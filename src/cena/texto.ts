@@ -14,10 +14,14 @@ interface Estilo {
   corpo?: number
   /** da primeira linha até embaixo do pé da letra */
   altura?: number
+  /** letra em cima de uma tarja da cor do contorno: num mundo de poucas cores o contorno sozinho não separa o número do fundo */
+  placa?: boolean
 }
 
-/** Com cinco pixels de altura o 4 da Tiny5 parece um A, e o 8 some dentro do contorno. Estes são da casa. */
-const ALGARISMOS: Record<string, string[]> = { 4: ['#.#', '#.#', '###', '..#', '..#'], 8: ['###', '#.#', '###', '#.#', '###'] }
+/** Com cinco pixels de altura o 4 da Tiny5 parece um A, o 8 some dentro do contorno, o 9 vira 3 e o x vira n. Estes são da casa. */
+const ALGARISMOS: Record<string, string[]> = {
+  4: ['#.#', '#.#', '###', '..#', '..#'], 8: ['###', '#.#', '###', '#.#', '###'], 9: ['###', '#.#', '###', '..#', '##.'], x: ['...', '...', '#.#', '.#.', '#.#'],
+}
 
 /** O navegador suaviza e encavala letra pequena. A letra sai gigante e só o meio de cada pixel é lido. */
 const LUPA = 4
@@ -31,7 +35,7 @@ export function ateOnde(s: string): number {
   return 1 + Math.ceil(lousa.measureText(s).width / LUPA)
 }
 
-function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, familia = 'Tiny5', altura = 9 }: Estilo): Tela {
+function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, familia = 'Tiny5', altura = 9, placa = false }: Estilo): Tela {
   const lousa = aLousa()
   const fonte = `${corpo * LUPA}px "${familia}"`
   lousa.font = fonte
@@ -60,7 +64,11 @@ function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, f
     gm.fillRect(0, 0, w, h)
   }
   const [t, g] = novaTela(w, h)
-  if (contorno) {
+  if (contorno && placa) {
+    g.fillStyle = contorno
+    g.fillRect(1, 1, w - 2, h - 2)
+    g.fillRect(0, 2, w, h - 4)
+  } else if (contorno) {
     pintar(contorno)
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [0, 2]]) g.drawImage(m, dx, dy)
   }
@@ -70,7 +78,7 @@ function render(s: string, { cor = '#ffffff', contorno = '#231c35', corpo = 8, f
 }
 
 export function letreiro(s: string, estilo: Estilo = {}): Tela {
-  const chave = `${s}|${estilo.cor}|${estilo.contorno}|${estilo.familia}|${estilo.corpo}`
+  const chave = `${s}|${estilo.cor}|${estilo.contorno}|${estilo.familia}|${estilo.corpo}|${estilo.placa}`
   let t = guardados.get(chave)
   if (t) return t
   if (guardados.size > 260) guardados.clear() // números de dano são quase infinitos

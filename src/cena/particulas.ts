@@ -49,6 +49,8 @@ export class Particulas {
   reduzido = false
   /** meia largura do palco: número nenhum sai pela beirada */
   hw = 160
+  /** a skin pinta o mundo de uma cor só: número e palavra vão numa tarja, branco no preto */
+  placa = false
 
   soltar(nome: string | null, x: number, y: number, n = 1, voo: Voo = 'salto', extra: Partial<Particula> = {}): void {
     if (this.reduzido) n = Math.min(n, 1)
@@ -135,13 +137,20 @@ export class Particulas {
     for (const n of this.numeros) {
       if ((n.sobe < SOBE) !== palavras) continue
       if (n.vida / n.total > 0.75 && Math.floor(n.vida * 24) % 2) continue
-      escrever(g, n.s, n.x, alturaDe(n), n.grande ? { cor: n.cor, ...GRANDE } : { cor: n.cor })
-      if (n.sub) escrever(g, n.sub, n.x, alturaDe(n) + GRANDE.altura + 2)
+      const { placa } = this
+      const cor = placa ? '#ffffff' : n.cor
+      escrever(g, n.s, n.x, alturaDe(n), n.grande ? { cor, placa, ...GRANDE } : { cor, placa })
+      if (n.sub) escrever(g, n.sub, n.x, alturaDe(n) + GRANDE.altura + 2, { placa })
     }
   }
 
   limpar(): void {
     this.lista = []
+    this.calar()
+  }
+
+  /** Só os números e as palavras: a manchete que vem aí não divide a tela com eles. */
+  calar(): void {
     this.numeros = []
   }
 }

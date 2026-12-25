@@ -135,6 +135,7 @@ export class Palco {
     const hw = Math.floor(this.w / 2)
     this.part.reduzido = calmo
     this.part.hw = hw
+    this.part.placa = skinAtual(this.jogo.e.skin).filtro !== undefined
     const topo = ALTURA_CENA - this.h + this.erguida
     const tecla = document.documentElement.dataset.entrada === 'tecla'
     const cartao = topo + Math.ceil(this.cartao / this.px)

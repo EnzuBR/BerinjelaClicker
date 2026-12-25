@@ -41,6 +41,8 @@ export interface Pose {
   parado?: boolean
   /** olhando pra direita, que é onde fica o inimigo e quem chega pra conversar */
   virado?: boolean
+  /** virada, com o corpo jogado pra frente e a cara mais de lado: é briga. A folha sai mais larga, com a sobra na direita */
+  briga?: boolean
   /** aplica o filtro da skin no próprio sprite (pra loja e cartão; no palco o filtro é na tela toda) */
   comFiltro?: boolean
 }
@@ -52,11 +54,15 @@ function camada(fantasia: string, qual: 'tras' | 'frente', parado: boolean, vira
   return [...(virado ? [`${pose}_virado`] : []), pose].find((n) => QUADROS[n]) ?? nome
 }
 
-export function heroi({ skin: id, ciclo, rosto, parado = false, virado = false, comFiltro = false }: Pose): Tela {
+/** Quanto cada linha do desenho anda pra frente quando ela vai pra cima de alguém: a cabeça mais, o pé nada. */
+const INCLINA = 3
+const inclinar = (y: number): number => Math.max(0, Math.min(INCLINA, Math.round((37 - y) / 8)))
+
+export function heroi({ skin: id, ciclo, rosto, parado = false, briga = false, virado = briga, comFiltro = false }: Pose): Tela {
   const s = skinAtual(id)
   const corpo = s.corpo ?? legumeDoCiclo(ciclo).corpo
   const cara = rosto ?? s.rosto ?? 'feliz'
-  const chave = `${id}|${corpo}|${cara}|${parado}|${virado}|${comFiltro}`
+  const chave = `${id}|${corpo}|${cara}|${parado}|${virado}|${briga}|${comFiltro}`
   let t = prontas.get(chave)
   if (t) return t
   const [c, g] = novaTela(LADO, LADO)
@@ -71,7 +77,7 @@ export function heroi({ skin: id, ciclo, rosto, parado = false, virado = false, 
   vestir('tras')
   desenhar(g, `corpo_${corpo}_${parado ? 'parado' : 'alegre'}`, 0, 0)
   if (cobreRosto) vestir('frente')
-  if (f !== 'mecha') desenhar(g, `rosto_${cara}`, 0, 0)
+  if (f !== 'mecha') desenhar(g, `rosto_${cara}`, briga ? -1 : 0, 0)
   if (s.banguela) {
     // o famoso pixel de 5.000 gemas
     g.fillStyle = '#000000'
@@ -84,6 +90,11 @@ export function heroi({ skin: id, ciclo, rosto, parado = false, virado = false, 
     g.putImageData(im, 0, 0)
   }
   t = c
+  if (briga) {
+    const [torta, gt] = novaTela(LADO + INCLINA, LADO)
+    for (let y = 0; y < LADO; y++) gt.drawImage(c, 0, y, LADO, 1, inclinar(y), y, LADO, 1)
+    t = torta
+  }
   prontas.set(chave, t)
   return t
 }
