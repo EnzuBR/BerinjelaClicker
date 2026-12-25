@@ -27,6 +27,8 @@ export interface Alvo {
   lado?: 1 | -1
   /** de onde a fruta sai, e por onde ela vai */
   voo?: { x: number; y: number; rota: Rota }
+  /** o x de onde ele pulou, se troca de cadeira por cima do outro */
+  pulou?: number
 }
 
 export type EventoLuta =
@@ -111,7 +113,8 @@ export interface Ajuda {
 export const LUGAR = { heroi: -37, chefe: 24, chao: 156 }
 /** Quanto da vida do chefe vai embora quando a pessoa acerta o truque dele. É uma parte, e não tantos golpes, pra valer igual com qualquer horta. */
 const DOI = { fruta: 0.022, aviao: 0.07, refri: 0.03, prato: 0.045, veto: 0.035 }
-const PASSO_JURADO = 28
+/** as cadeiras dos jurados: a distância de uma pra outra, a altura, e a do pulo de quem passa por cima */
+const CADEIRA = { passo: 28, y: 130, pulo: 38 }
 
 export function novaLuta(regiao: number, etapa: number, hp: number, tempoExtra = 0, jeito: Jeito = 'comum'): Luta {
   const g = REGIOES[regiao]
@@ -161,10 +164,11 @@ function longeDaMao(l: Luta, longe: number, sortear: () => Lugar): Lugar {
   return melhor
 }
 
-/** A cena continua uns segundos na tela: o que era pra acertar some, senão a pessoa segue batendo. Os jurados ficam, que eles são o chefe. */
+/** A cena continua uns segundos na tela: o que era pra acertar some, senão a pessoa segue batendo. Os jurados ficam, que eles são o chefe, cada um na sua cadeira. */
 function acabar(l: Luta, fim: NonNullable<Luta['fim']>): void {
   l.fim = fim
   l.alvos = doTipo(l, 'jurado')
+  for (const j of l.alvos) if (j.para) [j.x, j.y] = j.para
 }
 
 /** Bate no chefe respeitando fim de jogo. */
@@ -390,12 +394,12 @@ const naToalha = (l: Luta, { r }: Ajuda): Lugar => longeDaMao(l, 28, () => [entr
 /** as alturas em que o avião voa */
 const FAIXAS = [86, 109, 132]
 /** a bebida pula de um lado do Tio Combo pro outro: de onde até onde, e em que altura */
-const BANDEJA = { x: [-4, 46], y: 133, pulo: 40 }
+const BANDEJA = { x: [LUGAR.chefe - 22, LUGAR.chefe + 22], y: 133, pulo: 40 }
 /** De que é cada camada do Tio Combo: 0 pão, 1 salada, 2 carne. Quem volta encontra ele em dobro. */
 const CAMADAS = { comum: [0, 1, 2], dobro: [0, 1, 0, 1, 2] }
 const camadasDe = (l: Luta): number[] => (torce(l) ? CAMADAS.dobro : CAMADAS.comum)
 /** Pra onde a bebida vai: o lado em que a mão não está. */
-const outroLado = (l: Luta): number => BANDEJA.x[Number(l.mao[0] < LUGAR.chefe - 8)]
+const outroLado = (l: Luta): number => BANDEJA.x[Number(l.mao[0] < LUGAR.chefe)]
 /** Quanto de espuma está na frente. A que rachou vale meia. */
 const espumaDe = (l: Luta): number => doTipo(l, 'espuma').reduce((soma, e) => soma + (e.vidaMax > 1 ? 1 : 0.5), 0)
 
@@ -564,11 +568,12 @@ const TRUQUES: Record<TipoTruque, Truque> = {
   // 6. Jurados: só vale o da luz acesa. Torcido: quando ela muda, dois deles trocam de cadeira.
   jurados: {
     comecar(l) {
-      for (let i = 0; i < 3; i++) novoAlvo(l, 'jurado', LUGAR.chefe - 4 + (i - 1) * PASSO_JURADO, 130, 15, 1, i)
+      for (let i = 0; i < 3; i++) novoAlvo(l, 'jurado', LUGAR.chefe - 4 + (i - 1) * CADEIRA.passo, CADEIRA.y, 15, 1, i)
       l.fase = 1
       l.relogio = 2.6
     },
     passo(l, dt, a) {
+      for (const j of doTipo(l, 'jurado')) if (j.pulou !== undefined) j.y = arco(CADEIRA.y, CADEIRA.y, CADEIRA.pulo, (j.x - j.pulou) / (j.para![0] - j.pulou))
       l.relogio -= dt
       if (l.relogio > 0) return
       l.fase = (l.fase + 1 + Math.floor(a.r() * 2)) % 3
@@ -578,6 +583,10 @@ const TRUQUES: Record<TipoTruque, Truque> = {
         const quieto = Math.floor(a.r() * 3)
         const [um, dois] = doTipo(l, 'jurado').filter((j) => j.dado !== quieto)
         ;[um.para, dois.para] = [dois.para ?? [dois.x, dois.y], um.para ?? [um.x, um.y]]
+        // o da luz vai pelo chão, que é nele que a pessoa está de olho
+        const [chao, alto] = dois.dado === l.fase ? [dois, um] : [um, dois]
+        chao.pulou = undefined
+        alto.pulou = alto.x
       }
       a.emitir({ tipo: 'luzMudou' })
     },

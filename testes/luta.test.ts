@@ -680,7 +680,32 @@ describe('truque torcido', () => {
       const agora = l.alvos.map((j) => Math.round(j.x))
       expect([...agora].sort((p, q) => p - q)).toEqual(cadeiras)
       expect(agora.filter((x, k) => x !== antes[k])).toHaveLength(2)
+      expect(l.alvos.map((j) => Math.round(j.y))).toEqual([130, 130, 130])
     }
+  })
+
+  it('6. na troca, quem está na luz vai pelo chão e o outro passa por cima. E a briga nunca acaba com um deles no ar', () => {
+    const { l, a, ev, ate } = torcida('jurados')
+    const cadeiras = l.alvos.map((j) => j.x)
+    for (let i = 0; i < 20; i++) {
+      const n = ev.length
+      ate(() => ev.length > n)
+      const [aceso, ...escuros] = [...l.alvos].sort((p, q) => Number(q.dado === l.fase) - Number(p.dado === l.fase))
+      let topo = 130
+      for (let t = 0; t < 0.8; t += 0.05) {
+        passoLuta(l, 0.05, a)
+        expect(aceso.y).toBe(130)
+        topo = Math.min(topo, ...escuros.map((j) => j.y))
+      }
+      expect(topo).toBeLessThan(100)
+    }
+    const n = ev.length
+    ate(() => ev.length > n)
+    correr(l, a, 0.2)
+    ferir(l, l.hp)
+    expect(l.fim).toBe('vitoria')
+    expect(l.alvos.map((j) => j.x).sort((p, q) => p - q)).toEqual(cadeiras)
+    expect(l.alvos.map((j) => j.y)).toEqual([130, 130, 130])
   })
 
   it('7. vêm dois aviões, um de cada lado, cada um na sua altura', () => {

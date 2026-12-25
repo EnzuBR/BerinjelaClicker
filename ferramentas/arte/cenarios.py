@@ -696,7 +696,7 @@ def brasilia():
     t.ret(0, 116, L, 8, "#8fc8ea"), t.ret(0, 116, L, 1, "#dff4ff")
     for x in range(4, L, 23):
         t.ret(x, 119 + (x % 3), 9, 1, "#c8eafc")
-    for x in (72, 246):
+    for x in (64, 246):
         t.ret(x, 66, 1, 52, "#8f94ad"), t.ret(x + 1, 66, 18, 12, "#4aa75f"), t.pol([(x + 3, 72), (x + 10, 68), (x + 17, 72), (x + 10, 76)], "#ffe36b"), t.eli(x + 8, 70, x + 12, 74, "#3f78c8")
     chao(t, 124, ["#d8d4cc", "#e4e0d8", "#eeeae2"], 2, 40, "#ccc6bc")
     xs, ys = grade()

@@ -235,9 +235,10 @@ def general(braco, _):
         f.px(26, y, "#ffe066")
     for x in (17, 31):
         f.ret(x - 1, 28, 5, 3, CONTORNO), f.ret(x, 29, 3, 1, "#ffe066"), f.px(x, 30, "#c07f1e"), f.px(x + 2, 30, "#c07f1e"), f.px(x + 1, 30, "#ffe066")
-    # as medalhas sao de tampinha
-    for x, c in ((14, "#d8394a"), (20, "#3f78c8")):
-        f.carimbo(x, 32, [".CMC.", "CMMMC", "MMYMM", "CMMMC", ".CMC."], {"C": "#dfe5ee", "M": c, "Y": "#ffe36b"})
+    # as medalhas sao de tampinha: fita em cima, e a beirada serrilhada
+    for x, c, fita in ((14, "#d8394a", "#6fb0ee"), (20, "#3f78c8", "#f46a5c")):
+        f.ret(x + 1, 31, 3, 2, fita), f.ret(x + 2, 31, 1, 2, "#fff6b8")
+        f.carimbo(x, 33, [".CcC.", "CMMMC", "cMYMc", "CMMMC", ".CcC."], {"C": "#f4fbff", "c": "#787c94", "M": c, "Y": "#ffe36b"})
     vestir(f, braco, 38, 39, ["#5f3a3a", "#8a5742"], xs=(12, 31)), f.ret(20, 38, 3, 1, "#ffe066")
     return None, f
 

@@ -231,13 +231,14 @@ def camera():
     t = tela()
     for x0, x1 in ((19, 9), (19, 19), (19, 29)):
         t.lin(x0, 26, x1, 39, CONTORNO, 2)
-    t.peca(t.caixa(6, 10, 28, 26, 2), "cinza")
-    t.peca(t.poligono([(27, 13), (36, 9), (36, 27), (27, 23)]), "preto")
-    for x in (10, 21):
+    t.peca(t.caixa(10, 10, 32, 26, 2), "cinza")
+    t.peca(t.poligono([(11, 13), (2, 9), (2, 27), (11, 23)]), "preto")
+    t.ret(3, 13, 1, 10, "#3f78c8"), t.ret(3, 14, 1, 3, "#b8e0ff")
+    for x in (17, 28):
         t.peca(t.elipse(x, 6, 5, 4.6), "preto", brilho="#a9b0c2")
         t.px(x, 6, "#dfe5ee")
-    t.ret(8, 12, 2, 2, "#ff2f57")
-    cara(t, 13, 16, boca="reta")
+    t.ret(28, 12, 2, 2, "#ff2f57")
+    cara(t, 16, 16, boca="reta")
     return t
 
 

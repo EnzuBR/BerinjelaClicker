@@ -62,6 +62,8 @@ export class Batalha {
   private tranco = 0
   private bote = 9
   private toin = 0
+  /** de que lado dela está a frigideira: ela apara onde a pessoa bate. Direita é 1 */
+  private apara = -1
   private susto = 0
   private tiros: Tiro[] = []
   private proximoTiro = 0
@@ -158,14 +160,16 @@ export class Batalha {
         part.numero(`${curto(ev.valor)}!`, ev.x, ev.y - 12, '#7dffb0', { total: 1.2 })
         part.estilhaco(['#7dffb0', '#ffffff'], ev.x, ev.y + 6, 10)
         return 0.6
-      case 'toin':
+      case 'toin': {
         this.toin = 0.4
         this.bote = 0
+        this.apara = l && l.mao[0] > LUGAR.chefe ? 1 : -1
         // na frigideira, ou na ponta da barra
-        if (l?.truque === 'halter') part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 19, 130, 6, 1.2)
-        else part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe - 12, 112, 6, 1.2)
-        this.gritar(v, 'TÓIN!', LUGAR.chefe - 21, 119, '#ffffff', 0.7)
+        const [dx, y] = l?.truque === 'halter' ? [19, 130] : [12, 112]
+        part.estilhaco(['#ffffff', '#c4d3e2'], LUGAR.chefe + this.apara * dx, y, 6, 1.2)
+        this.gritar(v, 'TÓIN!', LUGAR.chefe + this.apara * 21, 119, '#ffffff', 0.7)
         return 0.35
+      }
       case 'imune':
         this.bote = 0
         this.gritar(v, 'IMUNE', LUGAR.chefe, 108, '#dfe5ee', 0.6)
@@ -372,10 +376,11 @@ export class Batalha {
       if (a.tipo === 'fruta' && a.lado !== -1) fruta(v, a)
       if (a.idade >= 0) this.alvo(v, l, a)
     }
+    // no chão dela, que o céu é dos aviões
     if (l.fazendaParada > 0 && !l.fim) {
       const estilo = { cor: '#ff7a8a' }
       const meia = Math.ceil(letreiro('Horta parada', estilo).width / 2)
-      escrever(g, 'Horta parada', Math.max(meia + 1 - v.hw, Math.round(-v.hw * 0.45)), Math.max(v.livre + 3, 70), estilo)
+      escrever(g, 'Horta parada', Math.max(meia + 1 - v.hw, LUGAR.heroi), LUGAR.chao + 7, estilo)
     }
     const vez = v.tecla && !l.fim && !noEscuro(l) ? alvoUrgente(l) : null
     if (vez) tecla(g, 'X', vez.x + (vez.tipo === 'jurado' ? 0 : vez.raio + 9), vez.tipo === 'jurado' ? LUGAR.chao + 10 : vez.y)
@@ -479,7 +484,11 @@ export class Batalha {
     if (l.fim !== 'vitoria' || l.chefe) sombra(g, LUGAR.chefe + vindo, LUGAR.chao + 1, l.chefe ? 42 : 28)
     if (l.truque === 'formularios' && l.fase === 0 && !l.fim) this.escudo(g, x + q[6] / 2, y + q[7] / 2, t)
     if (guardaAberta(l) && !l.fim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) chapado(g, nome, '#ffe36b', Math.round(x) + dx, Math.round(y) + dy)
-    desenhar(g, nome, x, y)
+    const guarda = l.pose.endsWith('defesa')
+    if (!guarda) this.apara = -1
+    // o corpo dela não fica bem no meio do quadro: espelhado, volta o que faltava pra não andar
+    if (guarda && this.apara > 0) desenhar(g, nome, x - 3, y, true)
+    else desenhar(g, nome, x, y)
     if (this.clarao > 0) clarear(g, nome, x, y)
   }
 
@@ -500,27 +509,30 @@ export class Batalha {
 
   private jurados(v: Visao, l: Luta, vindo: number): void {
     const { g, t } = v
-    for (const a of l.alvos) {
-      if (a.tipo !== 'jurado') continue
-      const aceso = a.dado === l.fase && !l.fim
+    const eAceso = (a: Alvo): boolean => a.dado === l.fase && !l.fim
+    // o da luz por último, na frente de quem estiver passando por ele
+    const eles = l.alvos.filter((a) => a.tipo === 'jurado').sort((p, q) => Number(eAceso(p)) - Number(eAceso(q)))
+    for (const a of eles.filter(eAceso)) {
+      // cone de luz pontilhado
       const x = a.x + vindo
-      if (aceso) {
-        // cone de luz pontilhado
-        g.fillStyle = 'rgba(255,240,150,.34)'
-        for (let y = v.topo; y < LUGAR.chao; y += 1) {
-          const m = 5 + ((y - v.topo) / (LUGAR.chao - v.topo)) * 11
-          g.fillRect(Math.round(x - m), y, Math.round(m * 2), 1)
-        }
-        g.fillStyle = 'rgba(255,240,150,.5)'
-        g.fillRect(Math.round(x - 17), LUGAR.chao - 2, 34, 4)
+      g.fillStyle = 'rgba(255,240,150,.34)'
+      for (let y = v.topo; y < LUGAR.chao; y += 1) {
+        const m = 5 + ((y - v.topo) / (LUGAR.chao - v.topo)) * 11
+        g.fillRect(Math.round(x - m), y, Math.round(m * 2), 1)
       }
+      g.fillStyle = 'rgba(255,240,150,.5)'
+      g.fillRect(Math.round(x - 17), LUGAR.chao - 2, 34, 4)
+    }
+    for (const a of eles) {
+      const aceso = eAceso(a)
+      const x = a.x + vindo
       const nome = JURADOS[a.dado]
       const q = QUADROS[nome]
-      // trocando de cadeira, vai aos pulinhos
-      const corre = !v.calmo && a.para !== undefined && Math.abs(a.para[0] - a.x) > 1
+      // trocando de cadeira, um vai aos pulinhos e o outro passa por cima
+      const corre = !v.calmo && a.pulou === undefined && a.para !== undefined && Math.abs(a.para[0] - a.x) > 1
       const pulo = l.fim === 'vitoria' ? Math.round(Math.abs(Math.sin(t * 12 + a.dado)) * 5) : corre ? Math.round(Math.abs(Math.sin(t * 16)) * 5) : aceso && !v.calmo && Math.floor(t * 5) % 2 ? 1 : 0
       const px = Math.round(x - q[6] / 2 + (aceso ? this.tranco * 3 : 0))
-      const py = LUGAR.chao - 43 - pulo
+      const py = Math.round(a.y) + LUGAR.chao - 130 - 43 - pulo
       if (l.jeito === 'bravo' && aceso) this.bufar(v, l, x, py + 4)
       sombra(g, x, LUGAR.chao + 1, 20)
       desenhar(g, nome, px, py)
