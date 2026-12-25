@@ -62,6 +62,8 @@ interface Interface {
   planilha: boolean
   /** o "Fugir" está perguntando se é pra valer */
   fugindo: boolean
+  /** como responder "não" pra pergunta aberta na página, que é o que o Esc faz */
+  pergunta: (() => void) | null
   /** a revanche da vez saiu da grade da Batalha, e é pra lá que a pessoa volta */
   daGrade: boolean
   /** outra aba do navegador assumiu a partida */
@@ -72,7 +74,7 @@ interface Interface {
 
 export const app = {} as { jogo: Jogo; som: Som; palco: Palco | null; salvar: () => boolean }
 
-export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', desafio: null, trazendo: false, planilha: false, fugindo: false, daGrade: false, outraAba: false, semSalvar: false }
+export const ui: Interface = { aba: 'horta', pagina: 'menu', longe: false, qtd: 1, grafia: 'Berinjela', aviso: null, cumprida: null, batida: null, notas: [], dito: '', desafio: null, trazendo: false, planilha: false, fugindo: false, pergunta: null, daGrade: false, outraAba: false, semSalvar: false }
 
 type Ritmo = 'rapido' | 'lento'
 const assinantes: Record<Ritmo, Set<() => void>> = { rapido: new Set(), lento: new Set() }

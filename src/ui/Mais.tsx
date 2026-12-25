@@ -257,7 +257,11 @@ function Numeros() {
 /** A pergunta antes do que não tem volta. Rola até ficar à vista, e a saída segura vem primeiro. */
 function Certeza({ fica, vai, aoFicar, aoIr, children }: { fica: string; vai: string; aoFicar: () => void; aoIr: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current!.scrollIntoView({ block: 'nearest' }) }, [])
+  useEffect(() => {
+    ref.current!.scrollIntoView({ block: 'nearest' })
+    ui.pergunta = aoFicar
+    return () => { ui.pergunta = null }
+  }, [])
   return (
     <div class="certeza" ref={ref}>
       {children}
@@ -317,7 +321,31 @@ export function Trazer() {
   )
 }
 
-const resumoDaPartida = (e: Estado): string => `${e.ciclo > 1 ? `Ciclo ${e.ciclo}, ` : ''}${e.regioes} de ${QTD_REGIOES} regiões, ${duracao(e.contadores.tempo)} de jogo`
+const NA_BALANCA: [string, (e: Estado) => number, (n: number) => string][] = [
+  ['Ciclo', (e) => e.ciclo, String],
+  ['Regiões', (e) => e.regioes, (n) => `${n} de ${QTD_REGIOES}`],
+  ['Em caixa', (e) => e.berinjelas, curto],
+  ['Gemas', (e) => e.gemas, curto],
+  ['Skins', (e) => e.skins.length, String],
+  ['Tempo de jogo', (e) => e.contadores.tempo, duracao],
+]
+
+/** O que cada partida tem, lado a lado: o que se perde na troca salta à vista. */
+function Balanca({ agora, texto }: { agora: Estado; texto: Estado }) {
+  // quem ainda não replantou não sabe o que é ciclo
+  const linhas = NA_BALANCA.slice(Number(agora.ciclo === 1 && texto.ciclo === 1))
+  return (
+    <table class="balanca">
+      <thead><tr><td /><th scope="col">A de agora</th><th scope="col">A do texto</th></tr></thead>
+      <tbody>
+        {linhas.map(([nome, conta, diz]) => {
+          const [a, b] = [conta(agora), conta(texto)]
+          return <tr key={nome}><th scope="row">{nome}</th><td class={a > b ? 'mais' : ''}>{diz(a)}</td><td class={b > a ? 'mais' : ''}>{diz(b)}</td></tr>
+        })}
+      </tbody>
+    </table>
+  )
+}
 
 function Opcoes() {
   const { jogo, som } = app
@@ -326,6 +354,8 @@ function Opcoes() {
   const [certeza, setCerteza] = useState(false)
   /** a partida que veio no texto, esperando a pessoa confirmar */
   const [outra, setOutra] = useState<Estado | null>(null)
+  /** o botão que abriu a última pergunta: quando ela fecha, ele volta já com o foco */
+  const abriu = useRef<'trocar' | 'apagar' | null>(null)
   const [erro, setErro] = useState('')
   const mexer = (parte: Partial<typeof o>): void => {
     Object.assign(o, parte)
@@ -345,8 +375,10 @@ function Opcoes() {
   }
   const lerCodigo = (): void => {
     const e = decodificar(codigo)
-    if (e) setOutra(e)
-    else setErro(TEXTO_RUIM)
+    if (!e) return setErro(TEXTO_RUIM)
+    abriu.current = 'trocar'
+    setCerteza(false)
+    setOutra(e)
   }
   const trocar = (e: Estado): void => {
     if (trocarDePartida(e)) return
@@ -372,17 +404,14 @@ function Opcoes() {
       <p>O jogo salva sozinho neste navegador, a cada dez segundos. Pra continuar em outro aparelho, copie daqui e carregue lá.</p>
       {esquece() && <p>Este navegador apaga a horta de quem passa uma semana sem abrir. {matchMedia('(pointer: coarse)').matches ? 'Pela tela de início isso não acontece: ponha o jogo lá, abra e cole a cópia.' : 'Antes de sumir, guarde uma cópia.'}</p>}
       <Botao tipo="claro" aoClicar={() => void copiar()}>Copiar salvamento</Botao>
-      <CaixaDoTexto codigo={codigo} aoMudar={(s) => { setErro(''); setOutra(null); setCodigo(s) }} />
+      <CaixaDoTexto codigo={codigo} aoMudar={(s) => { abriu.current = null; setErro(''); setOutra(null); setCodigo(s) }} />
       {erro && <p class="erro" role="alert">{erro}</p>}
       {outra ? (
         <Certeza fica="Ficar com a de agora" vai="Trocar de partida" aoFicar={() => setOutra(null)} aoIr={() => trocar(outra)}>
-          <dl class="troca">
-            <div><dt>A de agora</dt><dd>{resumoDaPartida(jogo.e)}</dd></div>
-            <div><dt>A do texto</dt><dd>{resumoDaPartida(outra)}</dd></div>
-          </dl>
+          <Balanca agora={jogo.e} texto={outra} />
           <p>Trocando, a de agora some. Não tem volta.</p>
         </Certeza>
-      ) : <Botao tipo="claro" desligado={!codigo.trim()} aoClicar={lerCodigo}>Carregar este salvamento</Botao>}
+      ) : <Botao tipo="claro" foco={abriu.current === 'trocar'} desligado={!codigo.trim()} aoClicar={lerCodigo}>Carregar este salvamento</Botao>}
 
       <div class="so-teclado">
         <h3>Teclado</h3>
@@ -402,7 +431,7 @@ function Opcoes() {
         <Certeza fica="Deixa quieto" vai="Apagar tudo mesmo" aoFicar={() => setCerteza(false)} aoIr={zerar}>
           <p>Apaga tudo: regiões, skins{jogo.e.ciclo > 1 ? ', troféus e sementes' : ' e troféus'}. Não tem volta.</p>
         </Certeza>
-      ) : <Botao tipo="perigo" aoClicar={() => setCerteza(true)}>Apagar meu jogo</Botao>}
+      ) : <Botao tipo="perigo" foco={abriu.current === 'apagar'} aoClicar={() => { abriu.current = 'apagar'; setOutra(null); setCerteza(true) }}>Apagar meu jogo</Botao>}
     </div>
   )
 }

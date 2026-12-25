@@ -81,6 +81,11 @@
   }
   @media (max-width: 479px) {
     .troca div { grid-template-columns: 1fr; gap: 0; }
+    /* o nome da linha sobe, e embaixo ficam só as duas partidas */
+    .balanca tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
+    .balanca tbody :is(th, td) { padding: 0 0 4px; border: 0; }
+    .balanca tbody th { grid-column: 1 / 3; }
+    .balanca thead td { display: none; }
   }
   @media (max-width: 359px) {
     :is(.jornal, .replantio) .pe .botao { font-size: 20px; }
