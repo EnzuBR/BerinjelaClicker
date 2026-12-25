@@ -14,6 +14,7 @@ import { legumeDoCiclo } from '../dados/legumes'
 import { atoDaRegiao, REGIOES, type Fala } from '../dados/regioes'
 import { SKIN } from '../dados/skins'
 import { sementesDoReplantio } from '../jogo/campanha'
+import * as eco from '../jogo/economia'
 import { viu } from '../jogo/estado'
 import type { Cena } from '../jogo/motor'
 import { curto, de, duracao } from '../jogo/numeros'
@@ -294,15 +295,17 @@ function Placa() {
 
 function Ausencia({ cena }: { cena: Extract<Cena, { tipo: 'ausencia' }> }) {
   useAvancar(avancar)
-  const onde = cena.longe && ondeParou(app.jogo.e)
+  const { e } = app.jogo
+  const onde = cena.longe && ondeParou(e)
   const tempo = duracao(cena.segundos)
-  const quanto = <strong>{curto(cena.ganho)} {de(cena.ganho)}{fala('{ls}')}</strong>
+  const parte = eco.parteDaPessoa(e)
   return (
     <Cortina rotulo="Enquanto você esteve fora" classe="ausencia" aoTocar={avancar}>
       <div class="bilhete">
         <Sprite nome={cena.dormiu ? 'raposa_dorme' : 'raposa_acorda'} escala={3} />
         <h2>A raposa cuidou da horta</h2>
-        <p>{cena.dormiu ? <>Ela vigiou por {tempo} e foi dormir.</> : <>Você ficou {tempo} fora.</>} A sua parte: {quanto}.</p>
+        <p>{cena.dormiu ? `Ela vigiou por ${tempo}, até ${eco.turnoDaRaposa(e).ate}.` : `Você ficou ${tempo} fora.`} Colheu {curto(cena.ganho / parte)} e {parte < 0.5 ? 'ficou com três de cada quatro' : 'rachou no meio com você'}.</p>
+        <p>A sua parte: <strong>{curto(cena.ganho)} {de(cena.ganho)}{fala('{ls}')}</strong>.</p>
         {cena.mel > 0 && <p>{fala(`As abelhas guardaram ${cena.mel > 1 ? `${cena.mel} {douradas}` : '{uma} {dourada}'}.`)}</p>}
         {onde && <p>{onde}</p>}
         <div class="pe"><Botao foco aoClicar={avancar}>Pegar minha parte</Botao></div>

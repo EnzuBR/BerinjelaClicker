@@ -183,6 +183,8 @@
   .conquista h2 { font-size: 40px; line-height: 36px; }
   .conquista .ganhos { gap: 4px 16px; padding: 8px 12px 12px; }
   .conquista .ganhos li { font-size: 20px; line-height: 24px; }
+  .bilhete { gap: 12px; padding-top: 16px; }
+  .bilhete h2 { font-size: 30px; line-height: 30px; }
 }
 @media (max-height: 520px) and (orientation: portrait) {
   .titulo-nome { font-size: 60px; }

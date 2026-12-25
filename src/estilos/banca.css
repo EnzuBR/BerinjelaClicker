@@ -205,6 +205,9 @@
 .folha { display: grid; justify-items: start; gap: 12px; padding: 8px 20px 40px; }
 .folha > * { max-width: 100%; }
 .folha > div, .folha > dl { width: 100%; }
+/* a saída fica à vista até o fim da página. O avesso da margem é pra nada aparecer do lado dela */
+.folha-topo { position: sticky; top: 0; z-index: 1; justify-self: stretch; margin: 0 -20px; padding: 0 20px; background: var(--parede); }
+.folha > .folha-topo { max-width: none; }
 .voltar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .folha h2 { font-size: 40px; line-height: 40px; }
 .folha h3 { margin-top: 20px; font-size: 30px; line-height: 30px; }
@@ -250,13 +253,20 @@
 .notinha::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%23fffdf4' d='M0 0h16v4h-4v4H4V4H0z'/%3E%3C/svg%3E") 0 0 / 16px 8px; }
 .notinha-topo, .notinha-pe { display: grid; text-align: center; text-wrap: balance; }
 .notinha-topo strong { font-size: 30px; line-height: 28px; }
-.notinha ol, .notinha-total { padding-top: 16px; background: repeating-linear-gradient(90deg, #231c35 0 8px, #0000 8px 16px) 0 0 / 100% 4px no-repeat; }
-.notinha ol { display: grid; gap: 12px; }
-.notinha li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 12px; line-height: 20px; }
-.notinha li .sprite { grid-row: 1 / 3; justify-self: center; }
-.notinha li strong { color: var(--marca); }
-.notinha li > span:not(.sprite) { grid-column: 2 / 4; }
-.notinha li i { color: #6a6358; }
+.notinha-partes, .notinha-total { padding-top: 16px; background: repeating-linear-gradient(90deg, #231c35 0 8px, #0000 8px 16px) 0 0 / 100% 4px no-repeat; }
+.notinha-partes { display: grid; gap: 8px; }
+/* o nome e no que deu; embaixo, quantos itens e o que mais eles mexem */
+.notinha-parte { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; width: 100%; min-height: 48px; line-height: 20px; }
+.notinha-parte .sprite { grid-row: 1 / 3; place-self: center; }
+.notinha-parte strong, .notinha-parte b { font-size: 30px; line-height: 26px; }
+.notinha-parte strong { color: var(--marca); }
+.notinha-itens { grid-column: 2 / 4; display: flex; justify-content: space-between; color: #6a6358; }
+.notinha-itens i::after { content: ''; display: inline-block; width: 20px; height: 12px; margin-left: 8px; background: currentColor; clip-path: polygon(0 0, 20px 0, 20px 4px, 16px 4px, 16px 8px, 12px 8px, 12px 12px, 8px 12px, 8px 8px, 4px 8px, 4px 4px, 0 4px); }
+[aria-expanded='true'] .notinha-itens i::after { scale: 1 -1; }
+.notinha ol { display: grid; gap: 8px; padding: 8px 0 8px 60px; }
+.notinha ol li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; line-height: 20px; }
+.notinha ol span { grid-column: 1 / 3; }
+.notinha ol i { color: #6a6358; }
 .notinha-total { display: flex; justify-content: space-between; font-size: 30px; line-height: 28px; }
 
 .numeros div, .teclas div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0 8px; border-bottom: 4px solid color-mix(in srgb, var(--letra) 12%, transparent); }
@@ -347,6 +357,7 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
     .item-tinha .item-frase { display: none; }
   }
   /* gruda por baixo do toldo, que tem 24px, e não atrás dele */
+  .folha-topo { top: -24px; margin-top: -32px; padding-top: 32px; }
   .provador { top: -24px; margin-top: -24px; padding-top: 32px; grid-template-columns: 141px 1fr; }
   .provador-palco { height: 141px; }
   .provador-palco .retrato { width: 141px !important; height: 141px !important; }
@@ -369,6 +380,7 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .conteudo { padding-top: 0; }
   .rolagem { margin-top: 4px; }
   .provador { top: 0; margin-top: 0; padding-top: 8px; }
+  .folha-topo { top: 0; margin-top: -8px; padding-top: 0; }
   .fila-pontos:not([hidden]) { display: none; }
 }
 /* o rótulo sai antes de os botões quebrarem */
@@ -422,10 +434,10 @@ kbd { display: inline-block; margin: 4px; font: inherit; padding: 0 8px 4px; bac
   .lojas + section .faixa { --linha: 32px; }
   .lojas button { min-height: 32px; }
   .skins .cabides { padding-top: 4px; }
-  /* voltar e título na mesma linha */
-  .folha { grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding-top: 0; }
-  .folha h2 { font-size: 20px; line-height: 22px; }
-  .folha > :not(.voltar, h2) { grid-column: 1 / -1; }
+  /* voltar e título na mesma linha, e os dois ficam */
+  .folha { grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: center; padding-top: 0; }
+  .folha > .folha-topo, .folha > h2 { grid-area: 1 / 1; }
+  .folha > h2 { position: sticky; top: 0; z-index: 1; padding-left: 108px; font-size: 20px; line-height: 44px; white-space: nowrap; pointer-events: none; }
   .passar .botao { --folga: 8px; }
   .mundo { padding-top: 8px; }
   .proxima { grid-template-columns: auto minmax(0, 1fr); padding-top: 8px; }

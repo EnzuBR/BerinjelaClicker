@@ -8,12 +8,12 @@ import { textoDoCartao } from '../dados/desafio'
 import { BONUS_POR_SEMENTE, GENES } from '../dados/genetica'
 import { CREDITOS, DIARIO, EQUIPE, revolucao, lerDiario, nomeDoChefe, paginaDoDiario, paginaNova, paginasDoDiario, rabiscos, tituloDoDiario } from '../dados/historia'
 import { legumeDoCiclo } from '../dados/legumes'
-import { MELHORIA } from '../dados/melhorias'
 import { PORTAS } from '../dados/missoes'
 import { atoDaRegiao, QTD_REGIOES } from '../dados/regioes'
 import { REVANCHES } from '../jogo/campanha'
 import * as eco from '../jogo/economia'
 import { marcarVisto, type Estado } from '../jogo/estado'
+import { notinha } from '../jogo/notinha'
 import { curto, de, duracao, longo } from '../jogo/numeros'
 import { apagar, codificar, decodificar } from '../jogo/salvar'
 import { Botao, Cadeado, calmo, escalaDe, esquece, Foto, letraGrande, MandarNoGrupo, soltar, Sprite } from './pecas'
@@ -37,7 +37,7 @@ export function Mais() {
 function Folha({ titulo, children }: { titulo: ComponentChildren; children: ComponentChildren }) {
   return (
     <div class="folha">
-      <button type="button" class="voltar" onClick={(ev) => { soltar(ev); irPara(ui.aba) }}><Sprite nome="i_voltar" escala={2} /> Voltar</button>
+      <p class="folha-topo"><button type="button" class="voltar" onClick={(ev) => { soltar(ev); irPara(ui.aba) }}><Sprite nome="i_voltar" escala={2} /> Voltar</button></p>
       <h2>{titulo}</h2>
       {children}
     </div>
@@ -57,7 +57,7 @@ function Menu() {
   const [batida, setBatida] = useState(0)
   const jornais = edicoes(e)
   const compradas = e.melhorias.length
-  if (compradas) itens.splice(2, 0, ['compradas', 'i_notinha', 'Notinha', compradas > 1 ? `${compradas} melhorias compradas` : 'Uma melhoria comprada'])
+  if (compradas) itens.splice(2, 0, ['compradas', 'i_notinha', 'Notinha', compradas > 1 ? `${compradas} melhorias até agora` : 'Uma melhoria, por enquanto'])
   if (jornais) itens.splice(1, 0, ['jornais', 'i_jornal', nomeDaFolha(), jornais > 1 ? `${jornais} edições guardadas` : 'A primeira edição'])
   const aberto = PORTAS.banco.aberta(e)
   if (aberto) itens.unshift(['banco', 'i_semente', 'Banco Genético', `${curto(e.sementes)} sementes pra gastar`])
@@ -126,17 +126,18 @@ function Diario() {
   const { texto, nota, pe, tinta } = paginaDoDiario(pagina, e.ciclo)
   return (
     <div class="diario">
+      {/* em cima, eles não descem quando a página cresce */}
+      <nav class="passar" aria-label="Páginas do diário">
+        <Botao tipo="claro" desligado={pagina === 0} aoClicar={() => { app.som.efeito('pagina'); setP(pagina - 1) }}>Anterior</Botao>
+        <span>{pagina + 1} de {ultima + 1}</span>
+        <Botao tipo="claro" desligado={pagina >= ultima} aoClicar={() => { app.som.efeito('pagina'); setP(pagina + 1) }}>Próxima</Botao>
+      </nav>
       <article class="pagina" style={{ '--caneta': marcaDe(tinta)[1] }}>
         <span class="pagina-numero">{pagina + 1}</span>
         <p><Rabiscado texto={texto} /></p>
         {nota && <p class="pagina-nota"><ins>{nota}</ins></p>}
         {pe && <p class="pagina-pe">{pe}</p>}
       </article>
-      <nav class="passar" aria-label="Páginas do diário">
-        <Botao tipo="claro" desligado={pagina === 0} aoClicar={() => { app.som.efeito('pagina'); setP(pagina - 1) }}>Anterior</Botao>
-        <span>{pagina + 1} de {ultima + 1}</span>
-        <Botao tipo="claro" desligado={pagina >= ultima} aoClicar={() => { app.som.efeito('pagina'); setP(pagina + 1) }}>Próxima</Botao>
-      </nav>
       {ultima < DIARIO.length - 1 && <p>Cada região tomada rende uma página nova.</p>}
     </div>
   )
@@ -184,24 +185,38 @@ function Cartao() {
 }
 
 // ------------------------------------------------------------------ notinha
-/** O que já saiu da banca neste ciclo. A última compra vem em cima: é a que a pessoa quer conferir. */
 function Notinha() {
   const e = app.jogo.e
-  const itens = e.melhorias.map((id) => MELHORIA.get(id)!)
+  const { partes, total } = notinha(e)
+  const [abertas, setAbertas] = useState([partes[0]?.id])
   return (
     <div class="notinha">
       <p class="notinha-topo"><strong>{fala('Banca {da} {n}')}</strong> <span>Cupom não fiscal</span></p>
-      <ol reversed>
-        {itens.map((m) => (
-          <li key={m.id}>
-            <Sprite nome={m.icone} escala={1} />
-            <strong>{fala(m.nome)}</strong>
-            <b>{curto(m.custo)}</b>
-            <span>{fala(m.faz)}. <i>{fala(m.piada)}</i></span>
-          </li>
-        )).reverse()}
-      </ol>
-      <p class="notinha-total"><strong>Total</strong> <b>{curto(itens.reduce((a, m) => a + m.custo, 0))}</b></p>
+      <ul class="notinha-partes">
+        {partes.map(({ id, nome, icone, soma, tambem, itens }) => {
+          const aberta = abertas.includes(id)
+          return (
+            <li key={id}>
+              <button type="button" class="notinha-parte" aria-expanded={aberta} onClick={(ev) => { soltar(ev); app.som.efeito('aba'); setAbertas(aberta ? abertas.filter((x) => x !== id) : [...abertas, id]) }}>
+                <Sprite nome={icone} escala={1} />
+                <strong>{fala(nome)}</strong><b>{soma}</b>
+                <span class="notinha-itens"><i>{itens.length > 1 ? `${itens.length} itens` : '1 item'}</i> {tambem}</span>
+              </button>
+              {aberta && (
+                <ol reversed>
+                  {itens.map(({ m, faz, pagou }) => (
+                    <li key={m.id}>
+                      <strong>{fala(m.nome)}</strong> <b>{pagou === null ? 'brinde' : curto(pagou)}</b>
+                      <span>{fala(faz)}. <i>{fala(m.piada)}</i></span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p class="notinha-total"><strong>Total</strong> <b>{curto(total)}</b></p>
       <p class="notinha-pe">{eco.temRaposa(e) ? 'Segunda via. A primeira a raposa comeu.' : 'Volte sempre.'}</p>
     </div>
   )

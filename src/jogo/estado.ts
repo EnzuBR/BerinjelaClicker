@@ -92,6 +92,8 @@ export interface Estado {
   /** douradas que a Colmeia está guardando */
   mel: number
   melhorias: string[]
+  /** quanto a pessoa pagou em cada melhoria. A que não está aqui veio de brinde */
+  pagos: Record<string, number>
   /** quantas regiões já caíram neste ciclo (0..12) */
   regioes: number
   /** próxima etapa dentro da região: 0..2 escaramuça, 3 chefe */
@@ -177,7 +179,7 @@ export function novoEstado(agora = 0): Estado {
     construcoes: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     deGraca: Array.from({ length: QTD_CONSTRUCOES }, () => 0),
     mel: 0,
-    melhorias: [],
+    melhorias: [], pagos: {},
     regioes: 0, etapa: 0, apanhou: 0, cerco: 0, briga: null, historia: null, ciclo: 1,
     sementes: 0, sementesTotais: 0, genes: [],
     missao: 0, missaoBase: 0, proposito: 0, propositoBase: 0,

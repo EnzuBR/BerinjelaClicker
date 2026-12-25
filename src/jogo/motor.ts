@@ -1014,8 +1014,9 @@ export class Jogo {
     const { fora } = this
     this.naCapa = 0
     if (fora < 60) return
-    if (fora >= 8 * 3600) this.conceder('voltou')
+    // o troféu de quem voltou aumenta a produção: a conta é de antes dele, a mesma que a capa mostrou
     const { segundos, ganho } = eco.ganhoAusente(e, fora)
+    if (fora >= 8 * 3600) this.conceder('voltou')
     eco.colher(e, ganho)
     const mel = eco.forca(e).abelhas ? Math.min(quantas(e, 'colmeia') - e.mel, Math.floor(fora / 3600)) : 0
     e.mel += mel

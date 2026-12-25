@@ -206,24 +206,29 @@ export function comprarMelhoria(e: Estado, id: string): boolean {
   if (e.berinjelas < custo) return false
   e.berinjelas -= custo
   e.melhorias.push(id)
+  e.pagos[id] = custo
   return true
 }
 
 /** A raposa dorme com o jogo aberto e vigia com ele fechado. Sem ela, a fazenda para quando a pessoa sai. */
 export const temRaposa = (e: Estado): boolean => tem(e.melhorias, 'raposa')
 
-/** Quantas horas ela aguenta. */
-export function turnoDaRaposa(e: Estado): number {
-  if (!temRaposa(e)) return 0
-  if (temGene(e, 'noturna')) return 8
-  return Math.max(...e.melhorias.map((id) => {
+/** Quantas horas ela aguenta, e o que acontece quando elas acabam. */
+export function turnoDaRaposa(e: Estado): { horas: number; ate: string } {
+  let maior = { horas: 0, ate: '' }
+  if (temRaposa(e) && temGene(e, 'noturna')) return { horas: 8, ate: 'a lua ir embora' }
+  for (const id of e.melhorias) {
     const ef = MELHORIA.get(id)?.efeito
-    return ef?.tipo === 'vigia' ? ef.horas : 0
-  }))
+    if (ef?.tipo === 'vigia' && ef.horas > maior.horas) maior = ef
+  }
+  return maior
 }
 
-/** A parte da pessoa no que a horta rendeu com o jogo fechado: um agrado pra quem volta, e não um jeito de pular região. */
+/** Que parte do que ela colhe é da pessoa: um agrado pra quem volta, e não um jeito de pular região. */
+export const parteDaPessoa = (e: Estado): number => (temGene(e, 'noturna') ? 0.5 : 0.25)
+
+/** O que a pessoa leva do que a horta rendeu com o jogo fechado. */
 export function ganhoAusente(e: Estado, segundos: number): { segundos: number; ganho: number } {
-  const s = Math.max(0, Math.min(segundos, turnoDaRaposa(e) * 3600))
-  return { segundos: s, ganho: producaoBase(e) * s * (temGene(e, 'noturna') ? 0.5 : 0.25) }
+  const s = Math.max(0, Math.min(segundos, turnoDaRaposa(e).horas * 3600))
+  return { segundos: s, ganho: producaoBase(e) * s * parteDaPessoa(e) }
 }

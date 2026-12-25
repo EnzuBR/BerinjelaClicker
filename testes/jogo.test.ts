@@ -874,10 +874,10 @@ describe('campanha e replantio', () => {
   it('quem contratou a raposa quando o turno era de duas horas continua com duas horas, uma vez só', () => {
     const { briga: _, ...antigo } = { ...novoEstado(), melhorias: ['click_1', 'raposa'] }
     const e = higienizar(antigo)!
-    expect(turnoDaRaposa(e)).toBe(2)
+    expect(turnoDaRaposa(e).horas).toBe(2)
     // no ciclo seguinte ela começa de barriga vazia, como todo mundo
-    expect(turnoDaRaposa(higienizar(JSON.parse(JSON.stringify({ ...e, melhorias: ['raposa'] })))!)).toBe(0.5)
-    expect(turnoDaRaposa(higienizar({ ...antigo, melhorias: [] })!)).toBe(0)
+    expect(turnoDaRaposa(higienizar(JSON.parse(JSON.stringify({ ...e, melhorias: ['raposa'] })))!).horas).toBe(0.5)
+    expect(turnoDaRaposa(higienizar({ ...antigo, melhorias: [] })!).horas).toBe(0)
   })
 
   it('Memória de Planta e Semente Crioula valem na hora, sem acumular', () => {

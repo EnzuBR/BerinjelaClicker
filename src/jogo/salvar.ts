@@ -40,6 +40,16 @@ function pediaAntes(bruto: Record<string, unknown>, ciclo: number): number {
   return 1.5e20 * ('deGraca' in bruto ? [1, 1200, 1000, 1000, 10000, 19000][i] : 1)
 }
 
+/** Save de antes de a notinha guardar o preço: vale o da tabela. O que veio de brinde se entrega pela ordem em que entrou. */
+function pagosAntes(e: Estado): Record<string, number> {
+  const brindes = new Set(e.genes.includes('memoria') ? e.lembranca : [])
+  // no replantio a raposa entra antes de qualquer compra, e quem ganhou dois lanches ganhou um atrás do outro
+  if (e.ciclo > 1 && e.melhorias[0] === 'raposa') brindes.add('raposa')
+  const i = e.melhorias.indexOf('turno_1')
+  if (i >= 0 && e.melhorias[i + 1] === 'turno_2') brindes.add('turno_1').add('turno_2')
+  return Object.fromEntries(e.melhorias.filter((id) => !brindes.has(id)).map((id) => [id, MELHORIA.get(id)!.custo]))
+}
+
 /** Transforma qualquer coisa num Estado válido, ou devolve null se não for um save nosso. */
 export function higienizar(bruto: unknown): Estado | null {
   if (!ehObjeto(bruto) || bruto.versao !== 1) return null
@@ -70,6 +80,8 @@ export function higienizar(bruto: unknown): Estado | null {
   if (e.genes.includes('noturna') && !e.melhorias.includes('raposa')) e.melhorias.push('raposa') // save de antes de ela ter emprego
   // e de quando o turno era de duas horas pra todo mundo: quem já contava com elas não perde
   else if (!('briga' in bruto) && e.melhorias.includes('raposa')) e.melhorias.push('turno_1', 'turno_2')
+  const pagos = ehObjeto(bruto.pagos) ? bruto.pagos : pagosAntes(e)
+  for (const id of e.melhorias) if (numero(pagos[id]) > 0) e.pagos[id] = numero(pagos[id])
   e.missao = inteiro(bruto.missao)
   e.missaoBase = numero(bruto.missaoBase)
   e.proposito = inteiro(bruto.proposito)
