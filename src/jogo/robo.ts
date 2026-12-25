@@ -6,7 +6,7 @@ import { MELHORIA, MELHORIAS, precoDoNivel } from '../dados/melhorias'
 import { andarFila, missaoDaFila } from '../dados/missoes'
 import { DUREZA, REGIOES, TEMPO_ESCARAMUCA } from '../dados/regioes'
 import { SKINS } from '../dados/skins'
-import { aplicarGenesDeInicio, cerco, recompensaBatalha, replantar, vidaInimigo } from './campanha'
+import { cerco, plantarGene, recompensaBatalha, replantar, vidaInimigo } from './campanha'
 import { rende } from './casos'
 import * as eco from './economia'
 import { CASO_VEM, DOURADA_VEM, novoEstado, type Estado } from './estado'
@@ -16,9 +16,9 @@ import { armas, COMUM, palpite, robozada, type Armas, type Nocao, type Perfil } 
 /** Quando cada região deveria cair, em minutos de jogo. */
 export const ALVOS_MIN = [9, 21, 37, 58, 98, 146, 200, 262, 332, 410, 494, 580]
 /** O mesmo no segundo ciclo, pra quem planta os genes. */
-export const ALVOS_DA_VOLTA = [5, 10, 16, 23, 33, 45, 59, 76, 95, 116, 138, 160]
-/** E quanto dura cada ciclo depois do primeiro, sempre nesse compasso. Do 6º em diante a conta é a mesma. */
-export const CICLOS_MIN = [160, 120, 95, 75, 55]
+export const ALVOS_DA_VOLTA = [4.2, 8.5, 13.5, 19.5, 28, 38, 50, 64, 80, 98, 116, 135]
+/** E quanto dura cada ciclo depois do primeiro, sempre nesse compasso. Do 6º em diante a conta é a mesma. O robô chega uns minutos antes. */
+export const CICLOS_MIN = [135, 125, 92, 72, 55]
 /** Cliques por segundo cuidando da horta: menos do que na briga, que ninguém aguenta aquilo por meia hora. */
 const NA_HORTA = 4.5
 
@@ -294,9 +294,8 @@ export function replantarPlantando(e: Estado): Estado {
   for (const g of [...GENES].sort((a, b) => a.custo - b.custo)) {
     if (n.genes.includes(g.id) || n.sementes < g.custo) continue
     n.sementes -= g.custo
-    n.genes.push(g.id)
+    plantarGene(n, g.id)
   }
-  aplicarGenesDeInicio(n)
   return n
 }
 
@@ -334,7 +333,8 @@ export function mudarConstrucao(i: number, custo: number, producao: number): voi
   NIVEIS.forEach(({ unidades }, k) => { MELHORIA.get(`${c.id}_${k + 1}`)!.custo = precoDoNivel(c.custo, unidades) })
 }
 
-const FRACOES = [0.24, 0.5, 0.76, 1]
+/** Em que altura da região cai cada um. O primeiro capanga vem logo depois da festa do chefe, que é quando a vontade de brigar está no máximo, e o muro fica pro chefe seguinte. */
+const FRACOES = [0.08, 0.36, 0.68, 1]
 /** Já está na hora de esta briga acontecer? */
 const naHora = (alvos: number[]) => (e: Estado, regiao: number, etapa: number): boolean => {
   const ini = regiao ? alvos[regiao - 1] * 60 : 0
@@ -351,11 +351,11 @@ const FOLGA = { escaramuca: 0.92, chefe: 1 }
 /** Cada escaramuça aguenta no mínimo isto a mais que a anterior, mesmo onde a fazenda mal cresce entre uma e outra. */
 const DEGRAU = 1.2
 
-/** Joga a campanha com hora marcada e acerta custos, produções e a vida de cada inimigo. */
-export function calibrar(folga = FOLGA): void {
+/** Joga a campanha com hora marcada e acerta custos, produções e a vida de cada inimigo. Sem a `economia`, os preços ficam como estão. */
+export function calibrar(folga = FOLGA, economia = true): void {
   // 1. economia: o que cada região libera custa um tanto de segundos da renda daquele momento
   const chegou = naHora(ALVOS_MIN)
-  simularCampanha({
+  if (economia) simularCampanha({
     semente: 7,
     arbitro: chegou,
     aoCair(e, renda) {

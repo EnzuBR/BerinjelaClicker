@@ -1,18 +1,22 @@
 // A conquista: vida dos inimigos, prêmios, avanço de região e replantio.
-import { BONUS_POR_SEMENTE } from '../dados/genetica'
 import { DUREZA, QTD_REGIOES, REGIOES } from '../dados/regioes'
 import { SKIN_DA_REGIAO, SKIN_DAS_TAMPINHAS, SKINS_DO_CICLO } from '../dados/skins'
-import { producaoBase, tampinhas, temGene, temRaposa } from './economia'
-import { novoEstado, viu, type Estado } from './estado'
+import { dasSementes, dosGenes, producaoBase, tampinhas, temGene, temRaposa } from './economia'
+import { marcarVisto, novoEstado, viu, type Estado } from './estado'
 import type { Jeito } from './luta'
 import { bonito } from './numeros'
 
 /**
- * A herança entra na conta: quem volta com mais sementes volta mais forte, e assim nenhum ciclo vira passeio nem parede.
- * No bairro ela pesa menos, que a volta por lá tem que ser rápida. O resto é o quanto a horta da volta cresce a mais, região por região (`DUREZA`).
+ * O que veio de outro ciclo entra na conta: quem volta com mais sementes e com gene de produção volta mais forte, e assim nenhum ciclo vira passeio nem parede,
+ * em qualquer ordem que a pessoa gaste as sementes. No bairro isso pesa menos, que a volta por lá tem que ser rápida.
+ * O resto é o quanto a horta da volta cresce a mais, região por região (`DUREZA`).
  */
-const dureza = (e: Estado, regiao: number): number => (1 + BONUS_POR_SEMENTE * e.sementesTotais) ** Math.min(1, 0.35 + 0.09 * regiao) * doCiclo(e)[regiao]
-const doCiclo = (e: Pick<Estado, 'ciclo'>): number[] => DUREZA[Math.min(e.ciclo, DUREZA.length) - 1]
+function dureza(e: Estado, regiao: number): number {
+  const antigos = { ...e, genes: e.genes.filter((id) => !viu(e, plantadoEm(id, regiao))) }
+  return (dasSementes(antigos) * dosGenes(antigos)) ** Math.min(1, 0.35 + 0.09 * regiao) * DUREZA[Math.min(e.ciclo, DUREZA.length) - 1][regiao]
+}
+/** Gene plantado no meio de uma região só pesa da próxima em diante: quem planta pra passar do chefe que está na porta tem que sentir a diferença. */
+const plantadoEm = (gene: string, regiao: number): string => `ciclo:gene:${gene}:${regiao}`
 
 /** Quem está cercado enfraquece: 1% da resistência por minuto de jogo, até sobrar 40%. Perto do fim da região a horta quase não cresce mais, e sem isto quem clica devagar ficava preso. */
 export const cerco = (e: Estado): number => Math.min(0.6, e.cerco / 6000)
@@ -107,13 +111,15 @@ export function vencerRevanche(e: Estado, regiao: number, tempo: number): { gema
   return { gemas, antes, skin }
 }
 
-/** Quanto precisa ter colhido pra receber o pacote básico de sementes. A horta da volta colhe mil vezes mais: sem contar isso, o segundo replantio pagava o Banco Genético inteiro. */
-export const colheitaReferencia = (e: Pick<Estado, 'ciclo'>): number => 1.2e24 * doCiclo(e)[QTD_REGIOES - 1]
+/** Quanto precisa ter colhido em cada ciclo pra receber o pacote básico de sementes, do 6º em diante sempre igual. A horta da volta colhe mil vezes mais: sem contar isso, o segundo replantio pagava o Banco Genético inteiro. */
+const COLHEITA = [1.2e24, 2.64e29, 2.76e29, 2.76e29, 1.68e30, 3.12e30]
+export const colheitaReferencia = (e: Pick<Estado, 'ciclo'>): number => COLHEITA[Math.min(e.ciclo, COLHEITA.length) - 1]
 
 /** Doze no primeiro ciclo, e o pacote cresce duas por ciclo: quem segue replantando fecha o Banco Genético lá pelo sexto. */
 export function sementesDoReplantio(e: Estado): number {
   if (e.regioes < QTD_REGIOES) return 0
-  return Math.max(6, Math.floor((10 + 2 * e.ciclo) * (e.colhidas / colheitaReferencia(e)) ** 0.22))
+  // o primeiro nunca paga menos que as doze: é o preço da Transgênica, e com onze ela ficava na vitrine por uma semente
+  return Math.max(e.ciclo > 1 ? 6 : 12, Math.floor((10 + 2 * e.ciclo) * (e.colhidas / colheitaReferencia(e)) ** 0.22))
 }
 
 /** Começa o próximo ciclo. O que é de verdade seu (gemas, skins, reformas, conquistas, sementes) fica. */
@@ -149,6 +155,12 @@ export function replantar(e: Estado): Estado {
   if (temRaposa(e)) n.melhorias.push('raposa') // ela é da casa, não da safra
   aplicarGenesDeInicio(n)
   return n
+}
+
+export function plantarGene(e: Estado, id: string): void {
+  e.genes.push(id)
+  marcarVisto(e, plantadoEm(id, e.regioes))
+  aplicarGenesDeInicio(e)
 }
 
 /** Genes que mexem no começo do ciclo. Chamado de novo a cada gene comprado: não acumula. */

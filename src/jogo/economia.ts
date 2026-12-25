@@ -79,16 +79,16 @@ export function forca(e: Estado): Forca {
   if (temGene(e, 'raiz_forte')) f.cliqueTotal *= 2
   if (temGene(e, 'casca_dura')) f.ataque *= 1.5
   if (temGene(e, 'polinizacao')) f.douradaFrequencia *= 2
-  if (temGene(e, 'transgenica')) f.tudo *= 2
-  if (temGene(e, 'terra_roxa')) f.tudo *= 3
+  f.tudo *= dosGenes(e)
   return f
 }
 
+/** O que as sementes somam na horta inteira, e o que os genes de produção multiplicam em cima. */
+export const dasSementes = (e: Estado): number => 1 + BONUS_POR_SEMENTE * (temGene(e, 'dna') ? 2 : 1) * e.sementesTotais
+export const dosGenes = (e: Estado): number => (temGene(e, 'transgenica') ? 2 : 1) * (temGene(e, 'terra_roxa') ? 3 : 1)
+
 /** Multiplicador que vem de sementes e conquistas (vale pra produção e pro clique). */
-export function heranca(e: Estado): number {
-  const porSemente = BONUS_POR_SEMENTE * (temGene(e, 'dna') ? 2 : 1)
-  return (1 + porSemente * e.sementesTotais) * (1 + POR_CONQUISTA * e.conquistas.length)
-}
+export const heranca = (e: Estado): number => dasSementes(e) * (1 + POR_CONQUISTA * e.conquistas.length)
 
 /** Produção por segundo de cada construção, sem os bônus de tempo limitado. */
 export function producaoPorConstrucao(e: Estado, f = forca(e)): number[] {

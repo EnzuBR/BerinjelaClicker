@@ -507,8 +507,7 @@ export class Jogo {
       return false
     }
     e.sementes -= g.custo
-    e.genes.push(id)
-    campanha.aplicarGenesDeInicio(e)
+    campanha.plantarGene(e, id)
     this.avisar({ tipo: 'comprou', oque: 'gene', id, qtd: 1 })
     return true
   }

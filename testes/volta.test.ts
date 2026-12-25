@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONQUISTAS } from '../src/dados/conquistas'
 import { chegamCom, CONSTRUCOES, indiceDa, QTD_DE_SEMPRE, quantas, regiaoPraLiberar } from '../src/dados/construcoes'
+import { GENES } from '../src/dados/genetica'
 import { MELHORIAS } from '../src/dados/melhorias'
 import { missaoAtual, MISSOES, PROPOSITOS } from '../src/dados/missoes'
 import { colheitaReferencia, REVANCHES, sementesDoReplantio } from '../src/jogo/campanha'
@@ -301,6 +302,8 @@ describe('sementes', () => {
     expect(pacote(2, 10)).toBeGreaterThan(pacote(2) * 1.4)
     expect(pacote(2, 10)).toBeLessThan(pacote(2) * 2)
     expect(pacote(2, 1e-9)).toBe(6)
+    // e o primeiro replantio sempre dá pra Transgênica
+    expect(pacote(1, 1e-9)).toBe(GENES.find((g) => g.id === 'transgenica')!.custo)
   })
 })
 

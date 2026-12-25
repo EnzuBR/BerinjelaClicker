@@ -1,6 +1,7 @@
 // Jogador robô: mede o ritmo da campanha e calibra a economia.
 //   npm run simular               roda a campanha com os números atuais
 //   npm run simular -- calibrar   recalcula custos e vidas pros tempos-alvo (com `gravar` junto, escreve em src/dados)
+//   npm run simular -- vidas      o mesmo, só pras vidas: os preços ficam como estão
 //   npm run simular -- voltas     o mesmo, só pros ciclos depois do primeiro
 //   npm run simular -- ciclos     segue jogando depois do replantio
 //   npm run simular -- inicio     linha do tempo dos primeiros minutos
@@ -19,8 +20,8 @@ const DUREZA_NO_ARQUIVO = /(DUREZA: number\[\]\[\] = \[\n)[\s\S]*?(\n\]\n)/
 /** Uma linha por ciclo, do jeito que fica no arquivo. */
 const daDureza = (): string => DUREZA.map((linha) => `  [${linha.join(', ')}],`).join('\n')
 
-if (quer('calibrar')) {
-  calibrar()
+if (quer('calibrar') || quer('vidas')) {
+  calibrar(undefined, quer('calibrar'))
   console.log('construções')
   for (const c of DE_SEMPRE) console.log(`  ${c.id.padEnd(12)} custo: ${n(c.custo)}, producao: ${n(c.producao)},`)
   console.log('melhorias')

@@ -902,6 +902,22 @@ describe('campanha e replantio', () => {
     for (const r of [10, 11]) expect(vidaInimigo({ ...b, sementesTotais: 30 }, r, 3)).toBeGreaterThan(vidaInimigo(b, r, 3) * 1.5)
   })
 
+  it('gene de produção conta na vida dos inimigos, e quem está na porta quando ele é plantado continua como estava', () => {
+    const { j } = novo({ ...novoEstado(), ciclo: 3, regioes: 9, etapa: 3, sementes: 40, sementesTotais: 40 })
+    const vida = (regiao: number): number => vidaInimigo(j.e, regiao, 3)
+    const antes = [9, 10].map(vida)
+    j.comprarGene('transgenica')
+    expect(vida(9)).toBe(antes[0])
+    expect(vida(10) / antes[1]).toBeCloseTo(2, 1)
+    j.comprarGene('terra_roxa')
+    expect(vida(9)).toBe(antes[0])
+    expect(vida(10) / antes[1]).toBeCloseTo(6, 0)
+    // no ciclo seguinte ele já é de casa
+    const n = replantar({ ...j.e, regioes: 12 })
+    expect(n.genes).toEqual(['transgenica', 'terra_roxa'])
+    expect(vidaInimigo(n, 9, 3)).toBeGreaterThan(vidaInimigo({ ...n, genes: [] }, 9, 3) * 5)
+  })
+
   it('a raposa é da casa: fica no replantio, e vem junto com o gene do turno dela', () => {
     const e = fimDeJogo()
     e.melhorias.push('raposa', 'turno_1', 'pesticida_1')

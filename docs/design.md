@@ -46,7 +46,9 @@ O diário é um só. No segundo ciclo ele vem com a letra da primeira e a caneta
 - Skin nunca mexe em número.
 - Gema só compra aparência: a dela, na loja das skins, e a da horta, com o pintor. Missão paga de 100 a 500, conforme o trabalho que dá, e chefe paga de 1.000 pra cima. A primeira skin sai em uns quatro minutos, a segunda por volta do primeiro chefe, e quem zera ainda deixa umas quatro na loja pros próximos ciclos. Toda missão já pagou 1.000, e em cinco minutos dava pra levar três. O `npm run simular` mostra a que horas cada uma fica ao alcance.
 
-Os custos e as vidas não foram chutados. O comando `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço, produção ou vida, rode de novo. Se a `colheitaReferencia` mudar junto, some um em `TABELA` (`src/jogo/estado.ts`) e anote a antiga em `pediaAntes` (`src/jogo/salvar.ts`), senão quem terminou um ciclo na tabela velha perde as sementes que a tela prometia. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
+Os custos e as vidas não foram chutados. O comando `npm run simular -- calibrar gravar` põe um robô pra jogar com hora marcada e escreve em `src/dados` os valores que fazem cada região cair perto do alvo (`ALVOS_MIN`, em `src/jogo/robo.ts`). Mexeu em preço ou produção, rode de novo. Se a conta é só com os inimigos, `npm run simular -- vidas gravar` acerta as vidas e deixa os preços como estão. Se a colheita de um ciclo inteiro mudar muito, acerte a `COLHEITA` (`src/jogo/campanha.ts`), some um em `TABELA` (`src/jogo/estado.ts`) e anote a antiga em `pediaAntes` (`src/jogo/salvar.ts`), senão quem terminou um ciclo na tabela velha perde as sementes que a tela prometia. Os testes reclamam se a campanha sair de oito a dez horas de robô, ou se a Dona Neide cair antes de sete minutos ou depois de quinze. Gente de verdade demora um pouco mais.
+
+O primeiro capanga de cada região cai de um a sete minutos depois do chefe de antes, que é quando a vontade de brigar está no máximo. O muro fica pro chefe seguinte (`FRACOES`, em `src/jogo/robo.ts`). Do Brasil em diante ele já demorou de oito a vinte e três minutos, e quem saía da festa do chefe dava de cara com um "Nem tenta".
 
 `calibrar` mede com um robô de ritmo comum, mas o jogo tem que servir pra quem clica devagar e pra quem é fera. Depois de mexer, vale conferir os dois, que os testes também jogam.
 
@@ -175,17 +177,17 @@ Data é enfeite. Quem estava viajando não perde força nenhuma, e a skin volta 
 
 Cada ciclo troca o legume no poder (berinjela, abobrinha, beterraba, chuchu, jiló) e tinge o mundo com a cor dele. Quem governava no ciclo passado agora ocupa o lugar dos chefes, e cada um ganhou uma pegadinha no truque. Os textos usam marcadores, tipo `{A} {n}` e `{roxa}`, que concordam em gênero com o legume da vez. Eles passam por `falar()`, em `src/dados/legumes.ts`.
 
-A vida dos inimigos acompanha as sementes que a pessoa juntou, pra nenhum ciclo virar passeio nem parede. Em cima disso cada região tem o seu número em cada ciclo (`DUREZA`, em `src/dados/regioes.ts`), que o robô acha jogando com hora marcada, como na campanha: `npm run simular -- voltas gravar`, um minuto. Já foram dois números por ciclo, e com a segunda horta não deu mais, porque ela cresce de um jeito diferente em cada pedaço.
+A vida dos inimigos acompanha as sementes que a pessoa juntou e os genes que multiplicam a produção, pra nenhum ciclo virar passeio nem parede. Os genes já ficaram de fora dessa conta. Ela servia pra quem comprava na mesma ordem que o robô, e quem comprava em outra terminava um ciclo em vinte minutos e empacava no seguinte. Gene plantado no meio de uma região só pesa da próxima em diante: quem planta pra passar do chefe que está na porta tem que sentir a diferença. Em cima disso cada região tem o seu número em cada ciclo (`DUREZA`, em `src/dados/regioes.ts`), que o robô acha jogando com hora marcada, como na campanha: `npm run simular -- voltas gravar`, um minuto. Já foram dois números por ciclo, e com a segunda horta não deu mais, porque ela cresce de um jeito diferente em cada pedaço.
 
 | Ciclo | Gastando as sementes em gene | Sem gene nenhum |
 |---|---|---|
-| 2 | umas 1h50 | umas 3h20 |
+| 2 | umas 1h55 | umas 3h05 |
 | 3 | 1h35 | |
-| 4 | 1h15 | |
+| 4 | 1h20 | |
 | 5 | uma hora | |
-| 6 em diante | de 40 a 55 minutos | |
+| 6 em diante | de 40 a 50 minutos | |
 
-A horta da volta colhe mil vezes mais, e a conta das sementes desconta isso (`colheitaReferencia`, em `src/jogo/campanha.ts`). Sem o desconto, o segundo replantio pagava o Banco Genético inteiro. O primeiro rende doze, o segundo umas dezessete, e cada um depois dele mais um tanto, o que fecha o banco lá pelo sexto ciclo.
+A horta da volta colhe mil vezes mais, e a conta das sementes desconta isso (`COLHEITA`, em `src/jogo/campanha.ts`). Sem o desconto, o segundo replantio pagava o Banco Genético inteiro. O primeiro rende doze, que é o preço da Transgênica, o segundo umas dezenove, e cada um depois dele mais um tanto, o que fecha o banco lá pelo sexto ciclo.
 
 ### A segunda horta
 
